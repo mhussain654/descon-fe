@@ -31,7 +31,7 @@ interface LookupResponse {
 }
 
 interface MatrixResponse {
-  roles: Array<{ code: string; name: string; locked: boolean }>;
+  roles: Array<{ code: string; name: string; locked: boolean; own_role: boolean }>;
   permissions: Array<{ code: string; name: string; developer_only: boolean }>;
   grants: Record<string, string[]>;
 }
@@ -100,7 +100,7 @@ function toLookup(data: LookupResponse): LookupRecord {
 
 function toMatrix(data: MatrixResponse): RolePermissionsMatrix {
   return {
-    roles: data.roles,
+    roles: data.roles.map((r) => ({ code: r.code, name: r.name, locked: r.locked, ownRole: r.own_role })),
     permissions: data.permissions.map((p) => ({ code: p.code, name: p.name, developerOnly: p.developer_only })),
     grants: data.grants,
   };

@@ -123,7 +123,7 @@ describe('reference data client', () => {
 
   it('reads and saves the role permissions matrix', async () => {
     const matrix = {
-      roles: [{ code: 'hr', name: 'HR', locked: false }],
+      roles: [{ code: 'hr', name: 'HR', locked: false, own_role: false }],
       permissions: [{ code: 'view_job_logs', name: 'View job logs', developer_only: true }],
       grants: { hr: [] },
     };
@@ -131,7 +131,7 @@ describe('reference data client', () => {
     const client = buildClient();
 
     expect(await client.getRolePermissions()).toEqual({
-      roles: [{ code: 'hr', name: 'HR', locked: false }],
+      roles: [{ code: 'hr', name: 'HR', locked: false, ownRole: false }],
       permissions: [{ code: 'view_job_logs', name: 'View job logs', developerOnly: true }],
       grants: { hr: [] },
     });

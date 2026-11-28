@@ -25,6 +25,7 @@ import { WorkflowPanel } from "../../workflow/components/WorkflowPanel";
 import { WorkflowCorrectionsCard } from "../../workflowCorrections/components/WorkflowCorrectionsCard";
 import { FeeSettingsCard } from "../../payments/components/FeeSettingsCard";
 import { CandidateSignInsCard } from "../../authenticationLogs/components/CandidateSignInsCard";
+import { CandidateOtpCard } from "../../candidateOtps/components/CandidateOtpCard";
 
 const SECTIONS = [
   ["overview", "adminCandidateOverviewTab"],
@@ -37,6 +38,7 @@ const SECTIONS = [
   ["sms", "adminCandidateSmsTab"],
   ["activity", "adminCandidateActivityTab"],
   ["signIns", "adminCandidateSignInsTab"],
+  ["otp", "adminCandidateOtpTab"],
 ] as const;
 type Section = (typeof SECTIONS)[number][0];
 export function CandidateWorkspace({ candidateId }: { candidateId: string }) {
@@ -85,12 +87,14 @@ export function CandidateWorkspace({ candidateId }: { candidateId: string }) {
   const canReadFees =
     hasPermission("view_payments") || hasPermission("manage_payments");
   // Only staff who can place calls get the AI calls tab, only staff who
-  // can send SMS get the SMS tab, and only developers get the Sign-ins tab.
+  // can send SMS get the SMS tab, and only developers get the Sign-ins and
+  // OTP tabs.
   const sections = SECTIONS.filter(
     ([id]) =>
       (id !== "aiCalls" || hasPermission("trigger_ai_calls")) &&
       (id !== "sms" || hasPermission("send_candidate_sms")) &&
-      (id !== "signIns" || hasPermission("view_authentication_logs")),
+      (id !== "signIns" || hasPermission("view_authentication_logs")) &&
+      (id !== "otp" || hasPermission("send_candidate_otp")),
   );
   return (
     <div
@@ -251,6 +255,7 @@ export function CandidateWorkspace({ candidateId }: { candidateId: string }) {
           <WorkflowPanel candidateId={candidateId} section="activity" />
         ) : null}
         {section === "signIns" ? <CandidateSignInsCard candidateId={candidateId} /> : null}
+        {section === "otp" ? <CandidateOtpCard candidateId={candidateId} /> : null}
       </section>
     </div>
   );

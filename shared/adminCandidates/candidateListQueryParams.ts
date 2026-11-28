@@ -44,6 +44,9 @@ export function buildCandidateListQuery(
   if (filters.registrationNumber) {
     appendParam(params, 'filter[registration_number]', filters.registrationNumber.replace(/\s+/g, ''));
   }
+  if (filters.smsSender) {
+    appendParam(params, 'filter[sms_sender]', filters.smsSender);
+  }
   appendRegisteredDateParams(params, filters);
   if (sort) {
     appendParam(params, 'sort', sort);

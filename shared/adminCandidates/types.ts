@@ -5,6 +5,7 @@
 
 import type { MobilizationFilters, MobilizationListResult, MobilizationPage, MobilizationSort } from './mobilizations';
 import type { RegisteredDateRange } from './registeredDates';
+import type { SmsSender } from '../adminCandidateSms/types';
 
 export interface ReferenceDataItem {
   code: string;
@@ -192,6 +193,8 @@ export interface AdminCandidateListFilters extends RegisteredDateRange {
   boardingPass?: AdminCandidateBoardingPassFilter;
   /** One file (registration) number or a range such as `900001-900050`. */
   registrationNumber?: string;
+  /** Candidates whose SMS go out from the brand name (`masking`) or the `short_code`. */
+  smsSender?: SmsSender;
 }
 
 export type AdminCandidateBoardingPassFilter = 'uploaded' | 'missing';

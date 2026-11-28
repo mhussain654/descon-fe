@@ -22,6 +22,10 @@ function isBoardingPassFilter(value: string | null): value is 'uploaded' | 'miss
   return value === 'uploaded' || value === 'missing';
 }
 
+function isSmsSenderFilter(value: string | null): value is 'masking' | 'short_code' {
+  return value === 'masking' || value === 'short_code';
+}
+
 function isKnownStageCode(value: string): boolean {
   return Object.hasOwn(CANDIDATE_LIST_STAGE_LABEL_KEYS, value);
 }
@@ -57,6 +61,7 @@ export function readCandidateListStateFromSearchParams(searchParams: URLSearchPa
       craftCode: searchParams.get('craft') || undefined,
       boardingPass: isBoardingPassFilter(searchParams.get('boarding_pass')) ? (searchParams.get('boarding_pass') as 'uploaded' | 'missing') : undefined,
       registrationNumber: readRegistrationNumberFilter(searchParams.get('file_number')),
+      smsSender: isSmsSenderFilter(searchParams.get('sms_sender')) ? (searchParams.get('sms_sender') as 'masking' | 'short_code') : undefined,
       ...readRegisteredDateRange(searchParams),
     },
     sort: sortParam && isCandidateListSort(sortParam) ? sortParam : undefined,
@@ -82,6 +87,7 @@ export function writeCandidateListStateToSearchParams(
   if (filters.craftCode) params.set('craft', filters.craftCode);
   if (filters.boardingPass) params.set('boarding_pass', filters.boardingPass);
   if (filters.registrationNumber) params.set('file_number', filters.registrationNumber);
+  if (filters.smsSender) params.set('sms_sender', filters.smsSender);
   writeRegisteredDateRange(params, filters);
   if (sort) params.set('sort', sort);
   if (page.number && page.number !== 1) params.set('page', String(page.number));

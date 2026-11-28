@@ -31,6 +31,7 @@ describe('buildCandidateListQuery', () => {
     expect(buildCandidateListQuery({ registrationNumber: '900001 - 900050' }, undefined, {})).toBe(
       '?filter%5Bregistration_number%5D=900001-900050'
     );
+    expect(buildCandidateListQuery({ smsSender: 'short_code' }, undefined, {})).toBe('?filter%5Bsms_sender%5D=short_code');
   });
 
   it('serializes sort with its leading `-` for descending', () => {

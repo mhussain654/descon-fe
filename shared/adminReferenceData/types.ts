@@ -45,7 +45,9 @@ export interface ReferenceDataError {
 }
 
 export interface RolePermissionsMatrix {
-  roles: Array<{ code: string; name: string; locked: boolean }>;
+  /** `locked`: the developer role, which always has every permission. `ownRole`: the signed-in staff member's own role, which they cannot change. */
+  roles: Array<{ code: string; name: string; locked: boolean; ownRole: boolean }>;
+  /** `developerOnly`: the developer role's by default; it can still be given to any role. */
   permissions: Array<{ code: string; name: string; developerOnly: boolean }>;
   /** role code -> granted permission codes */
   grants: Record<string, string[]>;

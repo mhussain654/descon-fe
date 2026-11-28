@@ -65,6 +65,7 @@ export const MOCK_STAFF_ACCOUNTS: MockStaffAccount[] = [
       'view_uploaded_documents',
       'manage_reference_data',
       'view_authentication_logs',
+      'send_candidate_otp',
     ],
   },
   {

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -459,6 +459,36 @@ describe("AdminCandidateListPage", () => {
       expect(await screen.findByRole("button", { name: "Hide advanced search" })).toHaveAttribute("aria-expanded", "true");
       expect(screen.getByLabelText("File number")).toHaveValue("900005");
       expect(adminCandidateClient.listCandidates.mock.calls.at(-1)[0].registrationNumber).toBe("900005");
+    });
+
+    it("filters by SMS sender under Advanced search", async () => {
+      adminCandidateClient.listCandidates.mockResolvedValue(listResult([]));
+      renderAt("/admin", await signInAs(HR));
+
+      fireEvent.click(await screen.findByRole("button", { name: "Advanced search" }));
+      const select = screen.getByRole("combobox", { name: "SMS sender" });
+      expect(within(select).getAllByRole("option").map((option) => option.textContent)).toEqual([
+        "All senders",
+        "DESCON MPS (brand name)",
+        "Short code",
+      ]);
+
+      fireEvent.change(select, { target: { value: "short_code" } });
+      await waitFor(() => expect(adminCandidateClient.listCandidates.mock.calls.at(-1)[0].smsSender).toBe("short_code"));
+    });
+
+    it("keeps an SMS sender from the URL, opens Advanced search for it, and ignores an unknown one", async () => {
+      adminCandidateClient.listCandidates.mockResolvedValue(listResult([]));
+      const { unmount } = renderAt("/admin?sms_sender=short_code", await signInAs(HR));
+
+      expect(await screen.findByRole("button", { name: "Hide advanced search" })).toHaveAttribute("aria-expanded", "true");
+      expect(screen.getByRole("combobox", { name: "SMS sender" })).toHaveValue("short_code");
+      expect(adminCandidateClient.listCandidates.mock.calls.at(-1)[0].smsSender).toBe("short_code");
+      unmount();
+
+      renderAt("/admin?sms_sender=whatsapp", await signInAs(HR));
+      expect(await screen.findByRole("button", { name: "Advanced search" })).toHaveAttribute("aria-expanded", "false");
+      expect(adminCandidateClient.listCandidates.mock.calls.at(-1)[0].smsSender).toBeUndefined();
     });
 
     it("opens Advanced search when the URL carries a sort", async () => {

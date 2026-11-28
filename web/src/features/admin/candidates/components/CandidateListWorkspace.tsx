@@ -34,6 +34,7 @@ import { CANDIDATE_LIST_STAGE_LABEL_KEYS } from '../../../../../../shared/adminC
 import { useDebouncedUrlFilter } from '../../documentReviews/hooks/useDebouncedUrlFilter';
 import { useCandidateList } from '../hooks/useCandidateList';
 import { CountryFilterSelect } from '../../shared/CountryFilterSelect';
+import type { SmsSender } from '../../../../../../shared/adminCandidateSms/types';
 import { RegisteredDateRangeInputs } from '../../shared/RegisteredDateRangeInputs';
 import { readCandidateListStateFromSearchParams, writeCandidateListStateToSearchParams } from '../candidateListUrlState';
 
@@ -90,7 +91,7 @@ export function CandidateListWorkspace() {
 
   const query = useCandidateList(filters, sort, page);
   // Opens by itself when the URL already carries an advanced filter, so a shared link never hides one.
-  const [advancedOpen, setAdvancedOpen] = useState(Boolean(filters.boardingPass || filters.registrationNumber || sort));
+  const [advancedOpen, setAdvancedOpen] = useState(Boolean(filters.boardingPass || filters.registrationNumber || filters.smsSender || sort));
 
   // See DocumentReviewQueue.tsx's identical comment -- a confirmed-dead
   // session or a deactivated account must end the local session so
@@ -125,7 +126,7 @@ export function CandidateListWorkspace() {
   };
 
   const hasActiveFilters = Boolean(
-    filters.search || filters.status || filters.countryCode || filters.projectCode || filters.craftCode || filters.boardingPass || filters.registrationNumber || filters.registeredFrom || filters.registeredTo || sort
+    filters.search || filters.status || filters.countryCode || filters.projectCode || filters.craftCode || filters.boardingPass || filters.registrationNumber || filters.smsSender || filters.registeredFrom || filters.registeredTo || sort
   );
   const boardingPassCounts = query.data?.boardingPassSummary;
 
@@ -280,6 +281,16 @@ export function CandidateListWorkspace() {
                 { value: '', label: t('adminCandidateListFilterBoardingPassAll') },
                 { value: 'uploaded', label: interpolate(t('adminCandidateListFilterBoardingPassUploaded'), { count: boardingPassCounts?.uploaded ?? 0 }) },
                 { value: 'missing', label: interpolate(t('adminCandidateListFilterBoardingPassMissing'), { count: boardingPassCounts?.missing ?? 0 }) },
+              ]}
+            />
+            <Select
+              label={t('adminCandidateListFilterSmsSenderLabel')}
+              value={filters.smsSender ?? ''}
+              onChange={(event) => updateFilters({ smsSender: (event.target.value || undefined) as SmsSender | undefined })}
+              options={[
+                { value: '', label: t('adminCandidateListFilterSmsSenderAll') },
+                { value: 'masking', label: t('adminCandidateListFilterSmsSenderMasking') },
+                { value: 'short_code', label: t('adminCandidateListFilterSmsSenderShortCode') },
               ]}
             />
             <Select

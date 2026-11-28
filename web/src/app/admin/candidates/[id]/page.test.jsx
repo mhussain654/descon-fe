@@ -11,6 +11,7 @@ import { adminDocumentReviewsClient } from "../../../../lib/admin-document-revie
 import { adminCandidateAiCallsClient } from "../../../../lib/admin-candidate-ai-calls-client";
 import { adminBulkCallsClient } from "../../../../lib/admin-bulk-calls-client";
 import { adminAuthenticationLogsClient } from "../../../../lib/admin-authentication-logs-client";
+import { adminCandidateOtpsClient } from "../../../../lib/admin-candidate-otps-client";
 import CandidateDetailsPage from "./page";
 
 // Document verification's own role-gating (previously tested against this
@@ -56,6 +57,9 @@ vi.mock("../../../../lib/admin-uploaded-documents-client", () => ({
 }));
 vi.mock("../../../../lib/admin-bulk-calls-client", () => ({
   adminBulkCallsClient: { listVoices: vi.fn() },
+}));
+vi.mock("../../../../lib/admin-candidate-otps-client", () => ({
+  adminCandidateOtpsClient: { getOverview: vi.fn(), send: vi.fn() },
 }));
 vi.mock("../../../../lib/admin-authentication-logs-client", () => ({
   adminAuthenticationLogsClient: { getCandidate: vi.fn() },
@@ -251,11 +255,21 @@ describe("CandidateDetailsPage", () => {
     expect(adminAuthenticationLogsClient.getCandidate).toHaveBeenCalledWith("candidate-1");
   });
 
-  it("does not show the Sign-ins tab to staff who are not developers", async () => {
+  it("does not show the Sign-ins or OTP tab to staff who are not developers", async () => {
     await renderPage(HR);
 
     expect(await screen.findByText("Jane Applicant")).toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: "Sign-ins" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "OTP" })).not.toBeInTheDocument();
+  });
+
+  it("shows a developer the OTP tab", async () => {
+    vi.mocked(adminCandidateOtpsClient.getOverview).mockResolvedValue({ defaultLocale: "en", senderName: "DESCON MPS", otps: [] });
+    await renderPage(DEVELOPER);
+    fireEvent.click(await screen.findByRole("tab", { name: "OTP" }));
+
+    expect(await screen.findByRole("button", { name: "Send new OTP" })).toBeInTheDocument();
+    expect(adminCandidateOtpsClient.getOverview).toHaveBeenCalledWith("candidate-1");
   });
 
   it("opens the Documents tab from the overview's documents card instead of leaving the page", async () => {
