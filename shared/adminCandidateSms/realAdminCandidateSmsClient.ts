@@ -11,6 +11,7 @@ import type {
   CandidateSmsDelivery,
   CandidateSmsOverview,
   SmsLocale,
+  SmsSender,
 } from './types';
 
 interface DeliveryResponse {
@@ -26,6 +27,8 @@ interface DeliveryResponse {
 
 interface OverviewResponse {
   default_locale: SmsLocale;
+  sender: SmsSender;
+  senders: { code: SmsSender; sender_id: string }[];
   messages: {
     message_code: string;
     automatic: boolean;
@@ -58,6 +61,8 @@ function toDelivery(data: DeliveryResponse): CandidateSmsDelivery {
 function toOverview(data: OverviewResponse): CandidateSmsOverview {
   return {
     defaultLocale: data.default_locale,
+    sender: data.sender,
+    senders: data.senders.map((option) => ({ code: option.code, senderId: option.sender_id })),
     messages: data.messages.map((message) => ({
       messageCode: message.message_code,
       automatic: message.automatic,
@@ -129,6 +134,22 @@ export function createAdminCandidateSmsClient(options: RealAdminCandidateSmsClie
         );
         if (!data) throw { code: 'UNKNOWN' } satisfies AdminCandidateSmsError;
         return toDelivery(data);
+      } catch (error) {
+        throw toAdminCandidateSmsError(error);
+      }
+    },
+
+    async updateSender(candidateId, sender) {
+      try {
+        const data = await staffAuthClient.authenticatedDataRequest((token) =>
+          apiClient.patch<{ sender: SmsSender }>(
+            `/admin/candidates/${encodeURIComponent(candidateId)}/sms_sender`,
+            { sms_sender: { sender } },
+            { headers: { Authorization: `Bearer ${token}`, 'X-Locale': getLocale() } }
+          )
+        );
+        if (!data) throw { code: 'UNKNOWN' } satisfies AdminCandidateSmsError;
+        return data.sender;
       } catch (error) {
         throw toAdminCandidateSmsError(error);
       }

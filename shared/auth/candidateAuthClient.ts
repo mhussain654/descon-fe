@@ -13,6 +13,7 @@ export const MOCK_REQUEST_FAILURE_CNIC = '0000000000000';
 export const MOCK_MAX_ATTEMPTS = 3;
 export const MOCK_EXPIRES_IN_SECONDS = 120;
 export const MOCK_RESEND_AFTER_SECONDS = 30;
+export const MOCK_SENDER_NAME = 'DESCON MPS';
 
 interface MockChallenge {
   code: string;
@@ -71,6 +72,7 @@ export function createMockCandidateAuthClient(options: MockCandidateAuthClientOp
         expiresInSeconds: MOCK_EXPIRES_IN_SECONDS,
         resendAfterSeconds: MOCK_RESEND_AFTER_SECONDS,
         maskedDestination: mockMaskedDestination(cnic),
+        senderName: MOCK_SENDER_NAME,
       } satisfies OtpChallenge;
     },
 
@@ -100,6 +102,7 @@ export function createMockCandidateAuthClient(options: MockCandidateAuthClientOp
         expiresInSeconds: MOCK_EXPIRES_IN_SECONDS,
         resendAfterSeconds: MOCK_RESEND_AFTER_SECONDS,
         maskedDestination: mockMaskedDestination(cnic),
+        senderName: MOCK_SENDER_NAME,
       } satisfies OtpChallenge;
     },
 

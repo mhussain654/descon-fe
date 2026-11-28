@@ -47,7 +47,7 @@ describe('createCandidateAuthClient (real)', () => {
     const client = buildClient();
     const challenge = await client.requestOtp(CNIC);
 
-    expect(challenge).toEqual({ expiresInSeconds: 300, resendAfterSeconds: 60 });
+    expect(challenge).toEqual({ expiresInSeconds: 300, resendAfterSeconds: 60, senderName: undefined });
     const [url, init] = fetchCalls[0];
     expect(url).toBe('http://example.test/api/v1/candidate/auth/otp/request');
     expect(JSON.parse(init.body as string)).toEqual({ candidate: { cnic: CNIC } });
@@ -62,6 +62,16 @@ describe('createCandidateAuthClient (real)', () => {
 
     // Unicode isolates keep the digits' order intact inside an Urdu sentence.
     expect(challenge.maskedDestination).toBe('\u2066•••• 4821\u2069');
+  });
+
+  it('passes on the sender the backend names for the code', async () => {
+    stubFetch(async () =>
+      jsonResponse(successEnvelope({ expires_in_seconds: 300, resend_after_seconds: 60, sender_name: '8062050' }))
+    );
+
+    const challenge = await buildClient().requestOtp(CNIC);
+
+    expect(challenge.senderName).toBe('8062050');
   });
 
   it('omits the hint when mobile_last_four is missing or not exactly four digits', async () => {

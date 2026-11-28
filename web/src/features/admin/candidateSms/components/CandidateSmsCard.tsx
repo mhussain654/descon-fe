@@ -10,8 +10,10 @@ import type {
   SendableSmsMessage,
   SmsDeliveryStatus,
   SmsLocale,
+  SmsSender,
+  SmsSenderOption,
 } from '../../../../../../shared/adminCandidateSms/types';
-import { useCandidateSmsOverview, useSendCandidateSms } from '../hooks/useCandidateSms';
+import { useCandidateSmsOverview, useSendCandidateSms, useUpdateCandidateSmsSender } from '../hooks/useCandidateSms';
 
 const STATUS_TONES: Record<SmsDeliveryStatus, 'neutral' | 'success' | 'danger' | 'warning'> = {
   pending: 'warning',
@@ -27,16 +29,21 @@ const STATUS_KEYS: Record<SmsDeliveryStatus, TranslationKey> = {
   skipped: 'adminCandidateSmsStatusSkipped',
 };
 
+const SENDER_KIND_KEYS: Record<SmsSender, TranslationKey> = {
+  masking: 'adminCandidateSmsSenderMasking',
+  short_code: 'adminCandidateSmsSenderShortCode',
+};
+
 const LANGUAGE_KEYS: Record<SmsLocale, TranslationKey> = {
   en: 'adminCandidateSmsLanguageEnglish',
   ur: 'adminCandidateSmsLanguageUrdu',
 };
 
 /**
- * The candidate page's "SMS" tab: send any SMS that has a send.pk template, in
- * English or Urdu (the candidate's own language preselected), filling in the
- * values it needs -- and the history of every SMS the candidate was sent,
- * automatic and manual.
+ * The candidate page's "SMS" tab: choose which sender the candidate's SMS go
+ * out from, send any SMS that has a send.pk template, in English or Urdu (the
+ * candidate's own language preselected), filling in the values it needs --
+ * and the history of every SMS the candidate was sent, automatic and manual.
  */
 export function CandidateSmsCard({ candidateId }: { candidateId: string }) {
   const { t, language } = useLanguage();
@@ -63,6 +70,7 @@ export function CandidateSmsCard({ candidateId }: { candidateId: string }) {
 
   return (
     <>
+      <SmsSenderCard candidateId={candidateId} sender={overview.sender} senders={overview.senders} />
       <SendSmsForm candidateId={candidateId} messages={overview.messages} defaultLocale={overview.defaultLocale} />
       <Card>
         <h2 className="mb-3 text-sm font-semibold text-text-primary">{t('adminCandidateSmsHistoryTitle')}</h2>
@@ -77,6 +85,41 @@ export function CandidateSmsCard({ candidateId }: { candidateId: string }) {
         )}
       </Card>
     </>
+  );
+}
+
+interface SmsSenderCardProps {
+  candidateId: string;
+  sender: SmsSender;
+  senders: SmsSenderOption[];
+}
+
+/** Saves the chosen sender as soon as it is picked; any staff member may change it. */
+function SmsSenderCard({ candidateId, sender, senders }: SmsSenderCardProps) {
+  const { t } = useLanguage();
+  const mutation = useUpdateCandidateSmsSender(candidateId);
+  const shown = mutation.isPending && mutation.variables ? mutation.variables : sender;
+
+  const change = (next: SmsSender) => {
+    if (next === sender || mutation.isPending) return;
+    mutation.mutate(next, { onSuccess: () => toast.success(t('adminCandidateSmsSenderSavedToast')) });
+  };
+
+  return (
+    <Card>
+      <h2 className="text-sm font-semibold text-text-primary">{t('adminCandidateSmsSenderTitle')}</h2>
+      <p className="mt-1 text-sm text-text-secondary">{t('adminCandidateSmsSenderHelp')}</p>
+      <div className="mt-3 max-w-sm">
+        <Select
+          label={t('adminCandidateSmsSenderLabel')}
+          value={shown}
+          disabled={mutation.isPending}
+          onChange={(event) => change(event.target.value as SmsSender)}
+          options={senders.map((option) => ({ value: option.code, label: `${option.senderId} (${t(SENDER_KIND_KEYS[option.code])})` }))}
+          errorMessage={mutation.isError ? mutation.error.message || t('adminCandidateSmsSenderSaveError') : undefined}
+        />
+      </div>
+    </Card>
   );
 }
 

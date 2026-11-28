@@ -76,6 +76,8 @@ export interface OtpChallenge {
   resendAfterSeconds: number;
   /** Masked hint of where the code was sent, e.g. "•••• 4821" -- built from the last four digits the backend returns (never from a full number, which the client never receives). Optional: absent if the backend omits the hint. */
   maskedDestination?: string;
+  /** The sender the code arrives from ("DESCON MPS", or the short code for a candidate whose network blocks it), set per candidate on the backend. Optional: absent if the backend omits it. */
+  senderName?: string;
 }
 
 /**

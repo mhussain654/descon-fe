@@ -47,9 +47,6 @@ const HERO_TEXT_SHADOW = {
   textShadowRadius: 8,
 };
 
-// The sender name every OTP SMS arrives from, shown so candidates know which message to open.
-const OTP_SENDER_NAME = "DESCON MPS";
-
 // A row whose first child sits on the given physical side in the live layout.
 function rowTowards(side) {
   return isStartSide(side) ? styles.row : styles.rowReversed;
@@ -264,11 +261,13 @@ export default function LoginScreen() {
           <View style={{ height: heroHeight }} />
 
           <View style={[styles.sheet, { marginTop: -sheetOverlap, paddingBottom: insets.bottom + spacing[3] }]}>
-            {step === "otp" ? (
+            {step === "otp" && challenge?.senderName ? (
               // On the white sheet, not over the art, so it stays easy to read.
+              // The backend names the sender per candidate ("DESCON MPS" or the
+              // short code), so candidates know which message to open.
               <Text style={[styles.sentFrom, isUrdu ? styles.sentFromUrdu : null, copyTextStyle, font("regular")]}>
                 {sentFromBefore}
-                <Text style={styles.sentFromSender}>{OTP_SENDER_NAME}</Text>
+                <Text style={styles.sentFromSender}>{challenge.senderName}</Text>
                 {sentFromAfter}
               </Text>
             ) : null}

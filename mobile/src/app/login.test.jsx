@@ -48,10 +48,10 @@ jest.mock('@react-native-community/netinfo', () => ({
 // "Resend OTP" button is immediately actionable in every test without
 // needing fake timers -- resend-specific tests below aren't otherwise
 // exercising this cooldown, only the separate server-enforced rate limit.
-function otpRequestSuccessResponse() {
+function otpRequestSuccessResponse(senderName = 'DESCON MPS') {
   return new Response(
     // Rails wraps every 2xx response as `{ data, meta, errors: [] }` (openapi.yaml's SuccessEnvelope).
-    JSON.stringify({ data: { expires_in_seconds: 300, resend_after_seconds: 0 }, meta: {}, errors: [] }),
+    JSON.stringify({ data: { expires_in_seconds: 300, resend_after_seconds: 0, sender_name: senderName }, meta: {}, errors: [] }),
     { status: 200, headers: { 'Content-Type': 'application/json' } }
   );
 }
@@ -196,6 +196,29 @@ describe('LoginScreen', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Switch language' }));
 
     await waitFor(async () => expect(await takeLanguageResumeRoute()).toBe('/login'));
+  });
+
+  it('names the short code when the backend says the code comes from it', async () => {
+    globalThis.fetch = jest.fn(() => Promise.resolve(otpRequestSuccessResponse('8062050')));
+    renderLoginScreen();
+    fireEvent.changeText(await screen.findByLabelText('CNIC Number'), '35202-1234567-1');
+    fireEvent.press(screen.getByRole('button', { name: 'Send OTP' }));
+
+    await waitFor(() => expect(screen.getByLabelText('One-Time Password')).toBeOnTheScreen());
+    expect(
+      screen.getByText('A six digit verification code has been sent from 8062050 to your registered mobile number.')
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/DESCON MPS/)).toBeNull();
+  });
+
+  it('leaves out the sender line when the backend does not name a sender', async () => {
+    globalThis.fetch = jest.fn(() => Promise.resolve(otpRequestSuccessResponse('')));
+    renderLoginScreen();
+    fireEvent.changeText(await screen.findByLabelText('CNIC Number'), '35202-1234567-1');
+    fireEvent.press(screen.getByRole('button', { name: 'Send OTP' }));
+
+    await waitFor(() => expect(screen.getByLabelText('One-Time Password')).toBeOnTheScreen());
+    expect(screen.queryByText(/has been sent from/)).toBeNull();
   });
 
   it('on the OTP step, tells the candidate to check their inbox, offers only Continue and no Change CNIC', async () => {

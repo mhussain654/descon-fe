@@ -8,7 +8,7 @@ import { adminCandidateSmsClient } from "../../../../lib/admin-candidate-sms-cli
 import { CandidateSmsCard } from "./CandidateSmsCard";
 
 vi.mock("../../../../lib/admin-candidate-sms-client", () => ({
-  adminCandidateSmsClient: { getOverview: vi.fn(), send: vi.fn() },
+  adminCandidateSmsClient: { getOverview: vi.fn(), send: vi.fn(), updateSender: vi.fn() },
 }));
 
 const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "hr" && !account.locked && !account.suspended)!;
@@ -31,6 +31,11 @@ const FEE = {
 function overview(overrides: Record<string, unknown> = {}) {
   return {
     defaultLocale: "ur" as const,
+    sender: "masking" as const,
+    senders: [
+      { code: "masking" as const, senderId: "DESCON MPS" },
+      { code: "short_code" as const, senderId: "8062050" },
+    ],
     messages: [FEE, VISA],
     deliveries: [
       { id: "d-1", messageCode: "documents_submitted", locale: "ur" as const, status: "sent" as const, createdAt: "2026-11-04T09:00:00Z" },
@@ -59,7 +64,43 @@ describe("CandidateSmsCard", () => {
   afterEach(() => {
     vi.mocked(adminCandidateSmsClient.getOverview).mockReset();
     vi.mocked(adminCandidateSmsClient.send).mockReset();
+    vi.mocked(adminCandidateSmsClient.updateSender).mockReset();
     sessionStorage.clear();
+  });
+
+  it("shows the candidate's sender, DESCON MPS by default, with both senders to choose from", async () => {
+    vi.mocked(adminCandidateSmsClient.getOverview).mockResolvedValue(overview());
+    await renderCard();
+
+    const select = await screen.findByLabelText("Send SMS from");
+    expect(select).toHaveValue("masking");
+    expect(within(select).getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "DESCON MPS (brand name)",
+      "8062050 (short code)",
+    ]);
+  });
+
+  it("saves the short code as soon as it is chosen", async () => {
+    vi.mocked(adminCandidateSmsClient.getOverview).mockResolvedValueOnce(overview()).mockResolvedValue(overview({ sender: "short_code" }));
+    vi.mocked(adminCandidateSmsClient.updateSender).mockResolvedValue("short_code");
+    await renderCard();
+
+    fireEvent.change(await screen.findByLabelText("Send SMS from"), { target: { value: "short_code" } });
+
+    await waitFor(() => expect(adminCandidateSmsClient.updateSender).toHaveBeenCalledWith("candidate-1", "short_code"));
+    await waitFor(() => expect(screen.getByLabelText("Send SMS from")).toHaveValue("short_code"));
+    expect(screen.getByLabelText("Send SMS from")).not.toBeDisabled();
+  });
+
+  it("keeps the saved sender and explains when saving fails", async () => {
+    vi.mocked(adminCandidateSmsClient.getOverview).mockResolvedValue(overview());
+    vi.mocked(adminCandidateSmsClient.updateSender).mockRejectedValue({ code: "SERVER_ERROR" });
+    await renderCard();
+
+    fireEvent.change(await screen.findByLabelText("Send SMS from"), { target: { value: "short_code" } });
+
+    expect(await screen.findByText("Could not save the SMS sender.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Send SMS from")).toHaveValue("masking");
   });
 
   it("lists every SMS with a template, marking the automatic ones, and shows the SMS history", async () => {

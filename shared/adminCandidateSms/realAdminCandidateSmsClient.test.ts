@@ -49,6 +49,8 @@ describe('createAdminCandidateSmsClient (real)', () => {
       seenHeaders = init.headers as Record<string, string>;
       return jsonResponse(envelope({
         default_locale: 'ur',
+        sender: 'masking',
+        senders: [{ code: 'masking', sender_id: 'DESCON MPS' }, { code: 'short_code', sender_id: '8062050' }],
         messages: [{ message_code: 'visa_issued', automatic: true, locales: ['en', 'ur'], variables: ['country'], prefilled: { ur: { country: 'قطر' } } }],
         deliveries: [{ ...delivery, sent_by: null, status: 'sent' }],
       }));
@@ -61,6 +63,8 @@ describe('createAdminCandidateSmsClient (real)', () => {
     expect(seenHeaders['X-Locale']).toBe('ur');
     expect(overview).toEqual({
       defaultLocale: 'ur',
+      sender: 'masking',
+      senders: [{ code: 'masking', senderId: 'DESCON MPS' }, { code: 'short_code', senderId: '8062050' }],
       messages: [{ messageCode: 'visa_issued', automatic: true, locales: ['en', 'ur'], variables: ['country'], prefilled: { ur: { country: 'قطر' } } }],
       deliveries: [{ id: 'd-1', messageCode: 'visa_issued', locale: 'ur', status: 'sent', errorCode: undefined, sentBy: undefined, createdAt: '2026-11-04T09:10:00Z', sentAt: undefined }],
     });
@@ -92,5 +96,23 @@ describe('createAdminCandidateSmsClient (real)', () => {
     await expect(buildClient().send('candidate-1', { messageCode: 'visa_issued', locale: 'en', variables: {} }, 'key-2')).rejects.toEqual({
       code: 'VALIDATION_FAILED', message: 'Fill in every value the SMS needs.', field: 'sms_message.variables.country',
     });
+  });
+
+  it("saves the candidate's sender with a PATCH and returns it", async () => {
+    let seenUrl = '';
+    let seenInit: RequestInit = {};
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      seenUrl = String(url);
+      seenInit = init;
+      return jsonResponse(envelope({ sender: 'short_code' }));
+    }) as typeof fetch;
+
+    const sender = await buildClient().updateSender('candidate-1', 'short_code');
+
+    expect(seenUrl).toBe('http://example.test/api/v1/admin/candidates/candidate-1/sms_sender');
+    expect(seenInit.method).toBe('PATCH');
+    expect(JSON.parse(String(seenInit.body))).toEqual({ sms_sender: { sender: 'short_code' } });
+    expect((seenInit.headers as Record<string, string>).Authorization).toBe('Bearer staff-access-token');
+    expect(sender).toBe('short_code');
   });
 });

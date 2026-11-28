@@ -2,6 +2,7 @@
 // mirroring descon-be's openapi.yaml:
 //   GET  /api/v1/admin/candidates/{candidate_id}/sms_messages
 //   POST /api/v1/admin/candidates/{candidate_id}/sms_messages
+//   PATCH /api/v1/admin/candidates/{candidate_id}/sms_sender
 import type { Language } from '../i18n/translations';
 
 export type SmsLocale = Language;
@@ -33,8 +34,23 @@ export interface CandidateSmsDelivery {
   sentAt?: string;
 }
 
+/**
+ * Which sender a candidate's SMS (the login code included) go out from: the
+ * "DESCON MPS" brand name (masking, every candidate's default) or the short
+ * code, for a number whose network blocks the brand name.
+ */
+export type SmsSender = 'masking' | 'short_code';
+
+export interface SmsSenderOption {
+  code: SmsSender;
+  /** What the candidate sees the SMS come from, e.g. "DESCON MPS". */
+  senderId: string;
+}
+
 export interface CandidateSmsOverview {
   defaultLocale: SmsLocale;
+  sender: SmsSender;
+  senders: SmsSenderOption[];
   messages: SendableSmsMessage[];
   deliveries: CandidateSmsDelivery[];
 }
@@ -69,4 +85,6 @@ export interface AdminCandidateSmsError {
 export interface AdminCandidateSmsClient {
   getOverview(candidateId: string): Promise<CandidateSmsOverview>;
   send(candidateId: string, input: SendCandidateSmsInput, idempotencyKey: string): Promise<CandidateSmsDelivery>;
+  /** Saves the candidate's sender and returns it. */
+  updateSender(candidateId: string, sender: SmsSender): Promise<SmsSender>;
 }

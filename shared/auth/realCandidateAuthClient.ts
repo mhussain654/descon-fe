@@ -17,6 +17,8 @@ interface CandidateOtpRequestResponse {
   resend_after_seconds: number;
   /** Last four digits of the registered mobile -- the backend never sends more. */
   mobile_last_four?: string;
+  /** The sender the code arrives from, per the candidate's SMS sender. */
+  sender_name?: string;
 }
 
 // Wrapped in Unicode isolates (LRI ... PDI) so "•••• 4821" keeps its
@@ -129,6 +131,7 @@ function toOtpChallenge(data: CandidateOtpRequestResponse): OtpChallenge {
     expiresInSeconds: data.expires_in_seconds,
     resendAfterSeconds: data.resend_after_seconds,
     maskedDestination: maskMobileHint(data.mobile_last_four),
+    senderName: data.sender_name?.trim() || undefined,
   };
 }
 

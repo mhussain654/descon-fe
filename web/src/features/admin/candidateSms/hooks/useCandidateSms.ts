@@ -8,6 +8,7 @@ import type {
   CandidateSmsDelivery,
   CandidateSmsOverview,
   SendCandidateSmsInput,
+  SmsSender,
 } from '../../../../../../shared/adminCandidateSms/types';
 
 /** The SMS staff can send this candidate, the language to preselect, and the candidate's SMS history. */
@@ -53,4 +54,20 @@ export function useSendCandidateSms(candidateId: string) {
   );
 
   return { send, mutation };
+}
+
+/** Saves which sender this candidate's SMS go out from; the new value shows once saved. */
+export function useUpdateCandidateSmsSender(candidateId: string) {
+  const { language } = useLanguage();
+  const queryClient = useQueryClient();
+
+  return useMutation<SmsSender, AdminCandidateSmsError, SmsSender>({
+    mutationFn: (sender) => adminCandidateSmsClient.updateSender(candidateId, sender),
+    onSuccess: (sender) => {
+      queryClient.setQueryData<CandidateSmsOverview>(adminCandidateSmsQueries.overview(candidateId, language), (current) =>
+        current ? { ...current, sender } : current
+      );
+      queryClient.invalidateQueries({ queryKey: ['adminCandidateSms', 'overview', candidateId] });
+    },
+  });
 }
