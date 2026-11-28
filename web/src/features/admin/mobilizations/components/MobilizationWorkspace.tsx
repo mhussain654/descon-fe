@@ -1,6 +1,6 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { AlertTriangle, CalendarCheck, CheckCircle2, Clock3, PlaneTakeoff, SlidersHorizontal, Users } from 'lucide-react';
+import { AlertTriangle, CalendarCheck, CheckCircle2, ChevronDown, Clock3, PlaneTakeoff, SlidersHorizontal, Users } from 'lucide-react';
 import { useLanguage } from '../../../../contexts/LanguageContext';
 import { useStaffAuth } from '../../../../contexts/StaffAuthContext';
 import {
@@ -132,6 +132,7 @@ export function MobilizationWorkspace() {
   );
 
   const [searchDraft, setSearchDraft] = useDebouncedUrlFilter(filters.search ?? '', (value) => updateFilters({ search: value || undefined }));
+  const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
   const clearFilters = () => {
     setSearchDraft('');
     setSearchParams(new URLSearchParams());
@@ -224,7 +225,7 @@ export function MobilizationWorkspace() {
 
   return (
     <div className="mx-auto max-w-[1400px] px-4 py-5 sm:px-6 sm:py-6" dir={language === 'ur' ? 'rtl' : 'ltr'}>
-      <div className="relative mb-5 overflow-hidden rounded-2xl bg-brand shadow-md">
+      <div className="admin-page-hero relative mb-5 overflow-hidden rounded-2xl bg-brand shadow-md">
         <div aria-hidden="true" className="absolute -right-14 -top-20 h-52 w-52 rounded-full border-[28px] border-white/10" />
         <div className="relative px-6 py-5 lg:px-8">
           <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-white/70">{t('adminMobilizationEyebrow')}</p>
@@ -238,9 +239,9 @@ export function MobilizationWorkspace() {
           onStatus={(state) => updateFilters({ status: filters.status === state ? undefined : state })} t={t} />
       ) : null}
 
-      <Card className="mb-5 p-5">
-        <div className="mb-4 flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-subtle text-brand">
+      <Card noPadding className="mb-5 p-4 sm:p-5">
+        <div className="mb-3 flex items-center gap-3 sm:mb-4">
+          <div className="hidden h-9 w-9 items-center justify-center rounded-xl bg-brand-subtle text-brand sm:flex">
             <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
           </div>
           <h2 className="font-semibold text-text-primary">{t('adminCandidateListFilterTitle')}</h2>
@@ -252,6 +253,8 @@ export function MobilizationWorkspace() {
             value={searchDraft}
             onChange={(event) => setSearchDraft(event.target.value)}
           />
+          {/* On phones only Search shows until "Advanced search" is opened. */}
+          <div id="mobilization-more-filters" className={moreFiltersOpen ? 'contents' : 'hidden sm:contents'}>
           <Input
             type="date"
             label={t('adminMobilizationFilterFlightDate')}
@@ -300,12 +303,23 @@ export function MobilizationWorkspace() {
               { value: 'departure_at', label: t('adminMobilizationSortEarliest') },
             ]}
           />
+          </div>
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <button
+            type="button"
+            aria-expanded={moreFiltersOpen}
+            aria-controls="mobilization-more-filters"
+            onClick={() => setMoreFiltersOpen((open) => !open)}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline sm:hidden"
+          >
+            {t(moreFiltersOpen ? 'adminCandidateListHideAdvancedSearch' : 'adminCandidateListAdvancedSearch')}
+            <ChevronDown className={`h-4 w-4 transition-transform ${moreFiltersOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </button>
           <button
             type="button"
             onClick={() => updateFilters({ flightDate: flightDateToday() }, 'departure_at')}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-background px-3.5 text-sm font-medium text-brand transition-colors hover:border-brand/40 hover:bg-brand-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <PlaneTakeoff className="h-4 w-4" aria-hidden="true" />
             {t('adminMobilizationFilterToday')}
@@ -316,7 +330,7 @@ export function MobilizationWorkspace() {
               const today = flightDateToday();
               updateFilters({ mobilizedFrom: today, mobilizedTo: today });
             }}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-background px-3.5 text-sm font-medium text-brand transition-colors hover:border-brand/40 hover:bg-brand-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <CalendarCheck className="h-4 w-4" aria-hidden="true" />
             {t('adminMobilizationFilterMobilizedToday')}
@@ -376,7 +390,7 @@ interface SummaryCardsProps {
 /** Totals for the current filters; the boarding pass and status cards double as quick filters. */
 function SummaryCards({ summary, boardingPass, status, onBoardingPass, onStatus, t }: SummaryCardsProps) {
   return (
-    <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+    <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5">
       <SummaryCard label={t('adminMobilizationSummaryTotal')} value={summary.total} icon={<Users className="h-4 w-4" aria-hidden="true" />} />
       <SummaryCard
         label={t('adminMobilizationSummaryUploaded')}

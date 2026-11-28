@@ -8,6 +8,7 @@ import { CANDIDATE_LIST_STAGE_LABEL_KEYS } from '../../../../../shared/adminCand
 import type { AdminCandidateListFilters, AdminCandidateListPage, AdminCandidateListSort } from '../../../lib/admin-candidates-client';
 
 import { readRegisteredDateRange, writeRegisteredDateRange } from '../../../../../shared/adminCandidates/registeredDates';
+import { isRegistrationNumberFilter } from '../../../../../shared/registrationNumber';
 
 export const DEFAULT_PAGE_SIZE = 20;
 
@@ -55,6 +56,7 @@ export function readCandidateListStateFromSearchParams(searchParams: URLSearchPa
       projectCode: searchParams.get('project') || undefined,
       craftCode: searchParams.get('craft') || undefined,
       boardingPass: isBoardingPassFilter(searchParams.get('boarding_pass')) ? (searchParams.get('boarding_pass') as 'uploaded' | 'missing') : undefined,
+      registrationNumber: readRegistrationNumberFilter(searchParams.get('file_number')),
       ...readRegisteredDateRange(searchParams),
     },
     sort: sortParam && isCandidateListSort(sortParam) ? sortParam : undefined,
@@ -79,10 +81,16 @@ export function writeCandidateListStateToSearchParams(
   if (filters.projectCode) params.set('project', filters.projectCode);
   if (filters.craftCode) params.set('craft', filters.craftCode);
   if (filters.boardingPass) params.set('boarding_pass', filters.boardingPass);
+  if (filters.registrationNumber) params.set('file_number', filters.registrationNumber);
   writeRegisteredDateRange(params, filters);
   if (sort) params.set('sort', sort);
   if (page.number && page.number !== 1) params.set('page', String(page.number));
   if (page.size && page.size !== DEFAULT_PAGE_SIZE) params.set('size', String(page.size));
 
   return params;
+}
+
+/** A file number or range from the URL, dropped when malformed so a hand-edited link never causes a 400. */
+function readRegistrationNumberFilter(value: string | null): string | undefined {
+  return value && isRegistrationNumberFilter(value) ? value.trim() : undefined;
 }

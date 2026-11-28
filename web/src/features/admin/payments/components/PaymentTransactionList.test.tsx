@@ -176,6 +176,23 @@ describe('PaymentTransactionList', () => {
       expect(screen.getByRole('group', { name: 'Paid date' })).toBeInTheDocument();
     });
 
+    it('keeps only search showing on phones until Advanced filters is opened', async () => {
+      adminPaymentsClient.listPayments.mockResolvedValue(listResult([]));
+      await renderAt('/admin/finance/payments', FINANCE);
+
+      const toggle = await screen.findByRole('button', { name: /Advanced filters/ });
+      const moreFilters = document.getElementById(toggle.getAttribute('aria-controls')!)!;
+      expect(moreFilters).toContainElement(screen.getByLabelText('Status'));
+      expect(moreFilters).not.toContainElement(screen.getByLabelText('Search'));
+      // Hidden below the sm breakpoint only; wider screens always show it.
+      expect(moreFilters).toHaveClass('hidden', 'sm:contents');
+
+      fireEvent.click(toggle);
+      expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      expect(moreFilters).toHaveClass('contents');
+      expect(moreFilters).not.toHaveClass('hidden');
+    });
+
     it('links each row to its payment detail page', async () => {
       adminPaymentsClient.listPayments.mockResolvedValue(listResult([paymentSummary()]));
       await renderAt('/admin/finance/payments', FINANCE);

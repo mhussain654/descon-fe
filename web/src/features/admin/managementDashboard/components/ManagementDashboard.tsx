@@ -37,7 +37,7 @@ export function ManagementDashboard() {
 
   return (
     <div className="mx-auto max-w-[1400px] px-4 py-5 sm:px-6 sm:py-6" dir={language === 'ur' ? 'rtl' : 'ltr'}>
-      <div className="relative mb-5 overflow-hidden rounded-2xl bg-gradient-to-br from-brand to-blue-700 shadow-md">
+      <div className="admin-page-hero relative mb-5 overflow-hidden rounded-2xl bg-gradient-to-br from-brand to-blue-700 shadow-md">
         <div aria-hidden="true" className="absolute -right-14 -top-20 h-52 w-52 rounded-full border-[28px] border-white/10" />
         <div aria-hidden="true" className="absolute -bottom-16 right-40 h-36 w-36 rounded-full bg-white/5" />
         <div className="relative flex flex-col gap-4 px-6 py-5 sm:flex-row sm:items-center sm:justify-between lg:px-8">
@@ -90,7 +90,7 @@ function DashboardContent({ query, granularity, onGranularityChange, t, language
           <h2 id="management-key-metrics" className="text-base font-semibold text-text-primary"><span aria-hidden="true">✨ </span>{t('managementDashboardKeyMetricsTitle')}</h2>
           <p className="text-xs text-text-secondary">{t('managementDashboardKeyMetricsSubtitle')}</p>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 2xl:gap-5">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4 2xl:gap-5">
           <StatTile labelClassName="text-current" value={percentage(documentsUploaded?.percentage)} label={t('managementDashboardDocumentCompletion')} className={`${KPI_TILE_CLASSNAME} border-t-brand bg-brand-subtle text-brand`} icon={<FileCheck2 />} />
           <StatTile labelClassName="text-current" value={percentage(verified?.percentage)} label={t('managementDashboardVerificationRate')} className={`${KPI_TILE_CLASSNAME} border-t-success bg-success-subtle text-success-emphasis`} icon={<BadgeCheck />} />
           <StatTile labelClassName="text-current" value={mobilized?.count ?? 0} label={stageLabel('mobilized', t)} className={`${KPI_TILE_CLASSNAME} border-t-info bg-info-subtle text-info-emphasis`} icon={<Plane />} />
@@ -98,7 +98,7 @@ function DashboardContent({ query, granularity, onGranularityChange, t, language
         </div>
       </section>
 
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(340px,0.75fr)]">
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(340px,0.75fr)]">
         <Card className="shadow-sm">
           <h2 className="text-base font-semibold text-text-primary"><span aria-hidden="true">🎯 </span>{t('managementDashboardConversionTitle')}</h2>
           <p className="mb-5 text-xs text-text-secondary">{t('managementDashboardConversionSubtitle')}</p>

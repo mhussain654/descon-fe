@@ -175,10 +175,11 @@ export function DocumentReviewQueue() {
       ),
     },
   ];
+  const documentTotal = SUMMARY_ROWS.reduce((total, row) => total + (query.data?.summary?.[row.key] ?? 0), 0);
 
   return (
     <div className="mx-auto max-w-[1400px] px-4 py-5 sm:px-6 sm:py-6">
-      <div className="relative mb-5 overflow-hidden rounded-2xl bg-brand shadow-md">
+      <div className="admin-page-hero relative mb-5 overflow-hidden rounded-2xl bg-brand shadow-md">
         <div aria-hidden="true" className="absolute -right-14 -top-20 h-52 w-52 rounded-full border-[28px] border-white/10" />
         <div aria-hidden="true" className="absolute -bottom-16 right-40 h-36 w-36 rounded-full bg-white/5" />
         <div className="relative flex items-center gap-4 px-6 py-7 lg:px-8">
@@ -194,7 +195,7 @@ export function DocumentReviewQueue() {
       </div>
 
       {query.data?.summary ? (
-        <Card className="mb-5 p-5">
+        <Card noPadding className="mb-5 p-4 sm:p-5">
           <div className="mb-3 flex items-end justify-between gap-4">
             <div>
               <h2 className="font-semibold text-text-primary">{t('adminDocumentReviewSummaryTitle')}</h2>
@@ -202,7 +203,9 @@ export function DocumentReviewQueue() {
             </div>
           </div>
           <div className="grid items-center gap-5 lg:grid-cols-[170px_minmax(0,1fr)]">
-            <div className="relative mx-auto">
+            {/* Phones skip the donut: the tiles beside it carry the same numbers. With
+                nothing to chart there is no donut, so its centre total is left out too. */}
+            <div className={`relative mx-auto hidden ${documentTotal > 0 ? 'sm:block' : ''}`}>
               <CategoryDonutChart
                 data={SUMMARY_ROWS.map((row) => ({
                   key: row.key,
@@ -212,13 +215,11 @@ export function DocumentReviewQueue() {
                 }))}
               />
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-2xl font-bold tracking-tight text-text-primary">
-                  {SUMMARY_ROWS.reduce((total, row) => total + (query.data?.summary[row.key] ?? 0), 0)}
-                </span>
+                <span className="text-2xl font-bold tracking-tight text-text-primary">{documentTotal}</span>
                 <span className="text-[11px] font-medium text-text-tertiary">{t('adminDocumentReviewTotalLabel')}</span>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 xl:grid-cols-5">
               {SUMMARY_ROWS.map((row) => {
                 const style = DOCUMENT_REVIEW_ROW_STYLE[row.key];
                 const tone = style?.tone ?? 'neutral';
@@ -226,12 +227,12 @@ export function DocumentReviewQueue() {
                 return (
                   <div
                     key={row.key}
-                    className={`relative overflow-hidden rounded-xl border border-border border-t-4 px-4 py-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${SUMMARY_CARD_STYLE[tone]}`}
+                    className={`relative overflow-hidden rounded-xl border border-border border-t-4 p-3 shadow-sm sm:p-4 transition hover:-translate-y-0.5 hover:shadow-md ${SUMMARY_CARD_STYLE[tone]}`}
                   >
-                    <div className="mb-3 flex h-8 w-8 items-center justify-center rounded-lg bg-surface-raised/75">
+                    <div className="mb-1.5 flex h-7 w-7 items-center justify-center rounded-lg bg-surface-raised/75 sm:mb-3 sm:h-8 sm:w-8">
                       <Icon className="h-4 w-4" aria-hidden="true" />
                     </div>
-                    <div className="text-3xl font-bold tracking-tight">{query.data?.summary[row.key] ?? 0}</div>
+                    <div className="text-2xl font-bold tracking-tight sm:text-3xl">{query.data?.summary[row.key] ?? 0}</div>
                     <div className="mt-0.5 text-xs font-semibold text-text-secondary">{t(row.labelKey as TranslationKey)}</div>
                   </div>
                 );

@@ -3,7 +3,7 @@ import { Navigate, useNavigate } from "react-router";
 import { useLanguage } from "../../../contexts/LanguageContext";
 import { useStaffAuth } from "../../../contexts/StaffAuthContext";
 import { Button, Input, ValidationMessage, toast } from "../../../design-system";
-import { STAFF_AUTH_ERROR_KEYS } from "../../../../../shared/auth/staffErrorMessages";
+import { STAFF_AUTH_ERROR_KEYS, staffAuthErrorReference } from "../../../../../shared/auth/staffErrorMessages";
 import { useStaffSignIn } from "../../../../../shared/auth/useStaffSignIn";
 import { staffAuthClient } from "../../../lib/staff-auth-client";
 
@@ -86,7 +86,16 @@ export default function StaffLoginPage() {
             disabled={isSubmitting}
           />
 
-          {error ? <ValidationMessage tone="error">{t(STAFF_AUTH_ERROR_KEYS[error.code])}</ValidationMessage> : null}
+          {error ? (
+            <ValidationMessage tone="error">
+              {t(STAFF_AUTH_ERROR_KEYS[error.code])}
+              {staffAuthErrorReference(error) ? (
+                <span className="mt-1 block text-xs text-text-secondary">
+                  {t("staffAuthErrorReference").replace("%{code}", staffAuthErrorReference(error))}
+                </span>
+              ) : null}
+            </ValidationMessage>
+          ) : null}
 
           <Button type="submit" variant="primary" size="lg" fullWidth loading={isSubmitting}>
             {t("staffAuthSignIn")}

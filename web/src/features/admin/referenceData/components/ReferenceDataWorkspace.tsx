@@ -34,7 +34,7 @@ export function ReferenceDataWorkspace() {
 
   return (
     <div className="mx-auto max-w-[1400px] px-4 py-5 sm:px-6 sm:py-6">
-      <div className="relative mb-5 overflow-hidden rounded-2xl bg-brand shadow-md">
+      <div className="admin-page-hero relative mb-5 overflow-hidden rounded-2xl bg-brand shadow-md">
         <div aria-hidden="true" className="absolute -right-14 -top-20 h-52 w-52 rounded-full border-[28px] border-white/10" />
         <div className="relative flex items-center gap-4 px-5 py-6 sm:px-6 lg:px-8">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white">

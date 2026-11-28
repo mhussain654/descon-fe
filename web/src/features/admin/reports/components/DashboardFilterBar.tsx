@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { ChevronDown, SlidersHorizontal } from 'lucide-react';
 import { Card, Select } from '../../../../design-system';
 import { useCountries, useCrafts, useProjects } from '../../candidates/hooks/useReferenceData';
 import type { DashboardFilters } from '../../../../../../shared/adminReports/types';
@@ -18,10 +20,26 @@ export function DashboardFilterBar({
   const projectsQuery = useProjects();
   const craftsQuery = useCrafts();
   const hasActiveFilters = Boolean(filters.countryCode || filters.projectCode || filters.craftCode || filters.registeredFrom || filters.registeredTo);
+  // Phones start with the filters folded so the dashboard itself is on screen;
+  // wider screens always show them.
+  const [open, setOpen] = useState(false);
 
   return (
-    <Card className="mb-4">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+    <Card noPadding className="mb-4 p-4 sm:p-6">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="dashboard-filters"
+        onClick={() => setOpen((value) => !value)}
+        className="flex w-full items-center justify-between gap-2 text-sm font-semibold text-brand sm:hidden"
+      >
+        <span className="inline-flex items-center gap-2">
+          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+          {t(open ? 'adminDashboardHideFilters' : 'adminDashboardShowFilters')}
+        </span>
+        <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+      <div id="dashboard-filters" className={`${open ? 'mt-4 grid' : 'hidden'} grid-cols-1 gap-4 sm:mt-0 sm:grid sm:grid-cols-2 lg:grid-cols-5`}>
         <Select
           label={t('adminCandidateListFilterCountryLabel')}
           value={filters.countryCode ?? ''}

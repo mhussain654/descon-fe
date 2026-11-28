@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { Activity, AlertTriangle, BarChart3, Download, Filter, Hammer, Plane, TrendingUp, Table2, CheckCircle2 } from 'lucide-react';
+import { Activity, AlertTriangle, BarChart3, Download, FileSpreadsheet, FileText, FileType2, Filter, Hammer, Plane, TrendingUp, Table2, CheckCircle2 } from 'lucide-react';
 import { useLanguage } from '../../../../contexts/LanguageContext';
 import { useStaffAuth } from '../../../../contexts/StaffAuthContext';
 import { Button, Card, ErrorState, ForbiddenState, LoadingState, OfflineState, Select, ValidationMessage } from '../../../../design-system';
@@ -31,10 +31,12 @@ const GRANULARITY_OPTIONS: { value: TrendGranularity; labelKey: TranslationKey }
   { value: 'monthly', labelKey: 'reportsGranularityMonthly' },
 ];
 
-const EXPORT_FORMATS: { format: ReportExportFormat; labelKey: TranslationKey }[] = [
-  { format: 'csv', labelKey: 'reportsExportCsv' },
-  { format: 'xlsx', labelKey: 'reportsExportXlsx' },
-  { format: 'pdf', labelKey: 'reportsExportPdf' },
+// Outline buttons; the coloured file icon tells the formats apart. Button
+// takes no className (it would replace the button's own styling).
+const EXPORT_FORMATS: { format: ReportExportFormat; labelKey: TranslationKey; icon: typeof FileText; iconClassName: string }[] = [
+  { format: 'csv', labelKey: 'reportsExportCsv', icon: FileText, iconClassName: 'text-success-emphasis' },
+  { format: 'xlsx', labelKey: 'reportsExportXlsx', icon: FileSpreadsheet, iconClassName: 'text-brand' },
+  { format: 'pdf', labelKey: 'reportsExportPdf', icon: FileType2, iconClassName: 'text-danger-emphasis' },
 ];
 
 const ALL_REPORT_TYPES = Object.keys(REPORT_TYPE_LABEL_KEYS) as ReportType[];
@@ -89,7 +91,7 @@ export function ReportsWorkspace() {
 
   return (
     <div className="mx-auto max-w-[1400px] px-4 py-5 sm:px-6 sm:py-6" dir={language === 'ur' ? 'rtl' : 'ltr'}>
-      <div className="relative mb-5 overflow-hidden rounded-2xl bg-gradient-to-br from-brand to-blue-700 shadow-md">
+      <div className="admin-page-hero relative mb-5 overflow-hidden rounded-2xl bg-gradient-to-br from-brand to-blue-700 shadow-md">
         <div aria-hidden="true" className="absolute -right-14 -top-20 h-52 w-52 rounded-full border-[28px] border-white/10" />
         <div aria-hidden="true" className="absolute -bottom-16 right-40 h-36 w-36 rounded-full bg-white/5" />
         <div className="relative flex items-center gap-4 px-6 py-5 lg:px-8">
@@ -109,7 +111,7 @@ export function ReportsWorkspace() {
           <h2 id="report-library-title" className="font-semibold text-text-primary"><span aria-hidden="true">🗂️ </span>{t('reportsLibraryTitle')}</h2>
           <p className="text-xs text-text-secondary">{t('reportsLibrarySubtitle')}</p>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3">
           {reportTypes.map((type) => {
             const meta = REPORT_META[type];
             const Icon = meta.icon;
@@ -120,13 +122,13 @@ export function ReportsWorkspace() {
                 type="button"
                 onClick={() => setReportType(type)}
                 aria-pressed={selected}
-                className={`rounded-xl border border-t-4 p-4 text-start shadow-sm transition motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand hover:-translate-y-0.5 hover:shadow-md ${meta.accent} ${selected ? meta.active : 'border-border'}`}
+                className={`rounded-xl border border-t-4 p-3 text-start shadow-sm sm:p-4 transition motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand hover:-translate-y-0.5 hover:shadow-md ${meta.accent} ${selected ? meta.active : 'border-border'}`}
               >
-                <div className="mb-3 flex items-center justify-between">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-current/10"><Icon className="h-5 w-5" aria-hidden="true" /></span>{selected ? <CheckCircle2 className="h-5 w-5" aria-hidden="true" /> : null}
+                <div className="mb-2 flex items-center justify-between sm:mb-3">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-current/10 sm:h-10 sm:w-10"><Icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" /></span>{selected ? <CheckCircle2 className="h-5 w-5" aria-hidden="true" /> : null}
                 </div>
-                <div className="font-semibold text-text-primary">{t(REPORT_TYPE_LABEL_KEYS[type] as TranslationKey)}</div>
-                <div className="mt-1 text-xs leading-5 text-text-secondary">{t(meta.descriptionKey)}</div>
+                <div className="text-sm font-semibold text-text-primary sm:text-base">{t(REPORT_TYPE_LABEL_KEYS[type] as TranslationKey)}</div>
+                <div className="mt-1 hidden text-xs leading-5 text-text-secondary sm:block">{t(meta.descriptionKey)}</div>
               </button>
             );
           })}
@@ -163,7 +165,7 @@ export function ReportsWorkspace() {
                 <Button
                   key={option.format}
                   variant="outline"
-                  className={option.format === 'csv' ? 'border-success/30 bg-success-subtle text-success-emphasis' : option.format === 'xlsx' ? 'border-brand/30 bg-brand-subtle text-brand' : 'border-danger/30 bg-danger-subtle text-danger-emphasis'}
+                  leadingIcon={<option.icon className={`h-4 w-4 ${option.iconClassName}`} aria-hidden="true" />}
                   size="sm"
                   loading={exportMutation.isPending && exportMutation.variables?.format === option.format}
                   onClick={() => exportMutation.mutate({ reportType, format: option.format, params: reportParams })}

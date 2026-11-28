@@ -19,7 +19,7 @@ import {
   type DataTableColumn,
 } from '../../../../design-system';
 import { ADMIN_CANDIDATE_ERROR_KEYS } from '../../../../../../shared/adminCandidates/errorMessages';
-import { displayRegistrationNumber } from '../../../../../../shared/registrationNumber';
+import { displayRegistrationNumber, isRegistrationNumberFilter } from '../../../../../../shared/registrationNumber';
 import type {
   AdminCandidateDetail,
   AdminCandidateListFilters,
@@ -90,7 +90,7 @@ export function CandidateListWorkspace() {
 
   const query = useCandidateList(filters, sort, page);
   // Opens by itself when the URL already carries an advanced filter, so a shared link never hides one.
-  const [advancedOpen, setAdvancedOpen] = useState(Boolean(filters.boardingPass || sort));
+  const [advancedOpen, setAdvancedOpen] = useState(Boolean(filters.boardingPass || filters.registrationNumber || sort));
 
   // See DocumentReviewQueue.tsx's identical comment -- a confirmed-dead
   // session or a deactivated account must end the local session so
@@ -112,14 +112,20 @@ export function CandidateListWorkspace() {
   );
 
   const [searchDraft, setSearchDraft] = useDebouncedUrlFilter(filters.search ?? '', (value) => updateFilters({ search: value || undefined }));
+  // Only a whole number or a range (900001-900050) is sent; anything else stays in the box with an error.
+  const [fileNumberDraft, setFileNumberDraft] = useDebouncedUrlFilter(filters.registrationNumber ?? '', (value) => {
+    if (!value.trim() || isRegistrationNumberFilter(value)) updateFilters({ registrationNumber: value.trim() || undefined });
+  });
+  const fileNumberInvalid = fileNumberDraft.trim() !== '' && !isRegistrationNumberFilter(fileNumberDraft);
 
   const clearFilters = () => {
     setSearchDraft('');
+    setFileNumberDraft('');
     setSearchParams(new URLSearchParams());
   };
 
   const hasActiveFilters = Boolean(
-    filters.search || filters.status || filters.countryCode || filters.projectCode || filters.craftCode || filters.boardingPass || filters.registeredFrom || filters.registeredTo || sort
+    filters.search || filters.status || filters.countryCode || filters.projectCode || filters.craftCode || filters.boardingPass || filters.registrationNumber || filters.registeredFrom || filters.registeredTo || sort
   );
   const boardingPassCounts = query.data?.boardingPassSummary;
 
@@ -127,24 +133,38 @@ export function CandidateListWorkspace() {
     {
       key: 'candidate',
       header: t('adminCandidateListColumnCandidate'),
+      phone: 'title',
       render: (row) => (
-        <div className="flex min-w-[190px] items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-subtle text-sm font-semibold text-brand">
+        <div className="flex items-center gap-3 sm:min-w-[190px]">
+          <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-subtle text-sm font-semibold text-brand sm:flex">
             {row.fullName.trim().charAt(0).toUpperCase() || 'C'}
           </div>
           <div className="min-w-0">
-            <Link to={`/admin/candidates/${row.id}`} className="block truncate font-semibold text-brand hover:underline">
+            <Link to={`/admin/candidates/${row.id}`} className="block break-words font-semibold text-brand hover:underline sm:truncate">
               {row.fullName}
             </Link>
-            <div className="mt-0.5 text-xs text-text-tertiary">{row.cnic}</div>
+            <div className="mt-0.5 hidden text-xs text-text-tertiary sm:block">{row.cnic}</div>
           </div>
         </div>
       ),
     },
-    { key: 'mobile', header: t('adminCandidateListColumnMobile'), render: (row) => row.mobileNumber },
+    // Phones only: the registration number, country and craft under the name.
+    {
+      key: 'phoneSummary',
+      header: t('adminCandidateListColumnRegistrationNumber'),
+      phone: 'meta',
+      headerClassName: 'sm:hidden',
+      cellClassName: 'sm:hidden',
+      render: (row) =>
+        row.assignment
+          ? `${displayRegistrationNumber(row.assignment.registrationNumber) || t('adminCandidateRegistrationNumberNotSet')} · ${row.assignment.country.name} · ${row.assignment.craft.name}`
+          : t('notAvailable'),
+    },
+    { key: 'mobile', header: t('adminCandidateListColumnMobile'), phone: 'hidden', render: (row) => row.mobileNumber },
     {
       key: 'reference',
       header: t('adminCandidateListColumnRegistrationNumber'),
+      phone: 'hidden',
       render: (row) =>
         row.assignment
           ? displayRegistrationNumber(row.assignment.registrationNumber) || t('adminCandidateRegistrationNumberNotSet')
@@ -153,6 +173,7 @@ export function CandidateListWorkspace() {
     {
       key: 'assignment',
       header: t('adminDocumentReviewColumnAssignment'),
+      phone: 'hidden',
       render: (row) =>
         row.assignment ? (
           <div className="min-w-[170px]">
@@ -168,6 +189,7 @@ export function CandidateListWorkspace() {
     {
       key: 'campaign',
       header: t('adminCampaignFieldLabel'),
+      phone: 'hidden',
       render: (row) =>
         row.assignment?.campaign ? (
           <span className="whitespace-nowrap" title={row.assignment.campaign.name}>
@@ -180,13 +202,14 @@ export function CandidateListWorkspace() {
     {
       key: 'stage',
       header: t('adminCandidateListColumnStage'),
+      phone: 'aside',
       render: (row) => (row.assignment ? <Badge tone="info">{row.assignment.currentWorkflowStage.name}</Badge> : t('notAvailable')),
     },
   ];
 
   return (
     <div className="mx-auto max-w-[1400px] px-4 py-5 sm:px-6 sm:py-6">
-      <div className="relative mb-5 overflow-hidden rounded-2xl bg-brand shadow-md">
+      <div className="admin-page-hero relative mb-5 overflow-hidden rounded-2xl bg-brand shadow-md">
         <div aria-hidden="true" className="absolute -right-14 -top-20 h-52 w-52 rounded-full border-[28px] border-white/10" />
         <div aria-hidden="true" className="absolute -bottom-16 right-40 h-36 w-36 rounded-full bg-white/5" />
         <div className="relative flex flex-col gap-4 px-6 py-5 sm:flex-row sm:items-center sm:justify-between lg:px-8">
@@ -206,9 +229,9 @@ export function CandidateListWorkspace() {
         </div>
       </div>
 
-      <Card className="mb-4 p-5">
-        <div className="mb-4 flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-subtle text-brand">
+      <Card noPadding className="mb-4 p-4 sm:p-5">
+        <div className="mb-3 flex items-center gap-3 sm:mb-4">
+          <div className="hidden h-9 w-9 items-center justify-center rounded-xl bg-brand-subtle text-brand sm:flex">
             <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
           </div>
           <h2 className="font-semibold text-text-primary">{t('adminCandidateListFilterTitle')}</h2>
@@ -220,6 +243,9 @@ export function CandidateListWorkspace() {
             value={searchDraft}
             onChange={(event) => setSearchDraft(event.target.value)}
           />
+          {/* On phones only Search shows until Advanced search is opened, so the
+              list itself starts near the top; wider screens always show these. */}
+          <div className={advancedOpen ? 'contents' : 'hidden sm:contents'}>
           {/* Country and registration date together pick out one import batch. */}
           <CountryFilterSelect value={filters.countryCode} onChange={(countryCode) => updateFilters({ countryCode })} t={t} />
           <RegisteredDateRangeInputs value={filters} onChange={updateFilters} t={t} />
@@ -232,9 +258,20 @@ export function CandidateListWorkspace() {
               ...Object.keys(CANDIDATE_LIST_STAGE_LABEL_KEYS).map((code) => ({ value: code, label: stageLabel(code, t) })),
             ]}
           />
+          </div>
         </div>
         <div id="candidate-list-advanced-search" hidden={!advancedOpen} className="mt-4 border-t border-border pt-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <Input
+              label={t('adminCandidateListFilterFileNumberLabel')}
+              placeholder={t('adminCandidateListFilterFileNumberPlaceholder')}
+              inputMode="numeric"
+              dir="ltr"
+              value={fileNumberDraft}
+              onChange={(event) => setFileNumberDraft(event.target.value)}
+              helperText={fileNumberInvalid ? undefined : t('adminCandidateListFilterFileNumberHelp')}
+              errorMessage={fileNumberInvalid ? t('adminCandidateListFilterFileNumberInvalid') : undefined}
+            />
             <Select
               label={t('adminCandidateListFilterBoardingPassLabel')}
               value={filters.boardingPass ?? ''}
@@ -379,7 +416,7 @@ function ListContent({ graphical, selected, onStageSelect, query, columns, page,
         </div>
       ) : null}
       <Card noPadding className="min-w-0 overflow-hidden [&_tbody_tr:nth-child(even)]:bg-surface-sunken/45 [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-brand-subtle/40">
-        <DataTable columns={columns} rows={items} getRowId={(row) => row.id} />
+        <DataTable columns={columns} rows={items} getRowId={(row) => row.id} phoneLayout="list" />
       </Card>
       {pagination ? (
         <div className="mt-4">

@@ -12,6 +12,7 @@ import {
   FileUp,
   GraduationCap,
   History,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -260,6 +261,12 @@ function StaffShellContent({ children }: { children: ReactNode }) {
           labelKey: 'staffNavJobLogs',
           visible: hasPermission('view_job_logs'),
           icon: ServerCog,
+        },
+        {
+          href: '/admin/authentication',
+          labelKey: 'staffNavAuthentication',
+          visible: hasPermission('view_authentication_logs'),
+          icon: KeyRound,
         },
         {
           href: '/admin/reference-data',

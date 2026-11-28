@@ -54,7 +54,7 @@ export function TrainingSettingPage() {
     setMessage(''); setProgress(0); upload.mutate();
   };
   return <div className="mx-auto max-w-[1000px] px-4 py-5 sm:px-6 sm:py-6">
-    <div className="mb-5 flex items-center gap-4 rounded-2xl bg-brand px-6 py-7 text-white"><GraduationCap className="h-7 w-7" /><div><h1 className="text-2xl font-semibold">{t('adminTrainingSettingTitle')}</h1><p>{t('trainingAdminIntro')}</p></div></div>
+    <div className="admin-page-hero mb-5 flex items-center gap-4 rounded-2xl bg-brand px-6 py-7 text-white"><GraduationCap className="h-7 w-7" /><div><h1 className="text-2xl font-semibold">{t('adminTrainingSettingTitle')}</h1><p>{t('trainingAdminIntro')}</p></div></div>
     <form onSubmit={submit} className="mb-6 space-y-4 rounded-2xl border border-border-subtle bg-white p-5">
       <h2 className="font-semibold">{t('trainingUpload')}</h2>
       {(['title_en', 'title_ur', 'description_en', 'description_ur'] as const).map(name => <label key={name} className="block text-sm">{t(`training_${name}`)}<input value={fields[name]} onChange={event => change(name, event.target.value)} required={name.startsWith('title')} maxLength={name.startsWith('title') ? 150 : undefined} className="mt-1 block w-full rounded-lg border border-border-subtle p-3" /></label>)}

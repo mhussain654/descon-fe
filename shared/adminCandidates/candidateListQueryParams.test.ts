@@ -28,6 +28,9 @@ describe('buildCandidateListQuery', () => {
 
   it('serializes filter[boarding_pass]', () => {
     expect(buildCandidateListQuery({ boardingPass: 'missing' }, undefined, {})).toBe('?filter%5Bboarding_pass%5D=missing');
+    expect(buildCandidateListQuery({ registrationNumber: '900001 - 900050' }, undefined, {})).toBe(
+      '?filter%5Bregistration_number%5D=900001-900050'
+    );
   });
 
   it('serializes sort with its leading `-` for descending', () => {

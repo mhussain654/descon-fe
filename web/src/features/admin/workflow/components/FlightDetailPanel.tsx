@@ -154,7 +154,7 @@ export function FlightDetailPanel({
     <div className="mt-6 border-t border-border pt-6">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-sm font-semibold text-text-primary">{t('adminWorkflowFlightPanelTitle')}</h3>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid w-full grid-cols-2 gap-2 empty:hidden sm:flex sm:w-auto sm:flex-wrap [&>*:only-child]:col-span-2">
           {canAttemptFlight && canTransition ? (
             <Button type="button" variant="secondary" onClick={() => actions.openRecordDialog(flightDetailDefaults(flightTransition))}>
               {t('adminWorkflowFlightAddDetailsAction')}

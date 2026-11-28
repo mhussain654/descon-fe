@@ -22,6 +22,12 @@ export interface DataTableColumn<T> {
   render: (row: T) => ReactNode;
   headerClassName?: string;
   cellClassName?: string;
+  /**
+   * Where the cell goes in the phone `list` layout: `title` (top left),
+   * `aside` (right), `meta` (small line under the title) or `hidden`.
+   * Ignored by the default `cards` layout.
+   */
+  phone?: 'title' | 'aside' | 'meta' | 'hidden';
 }
 
 export interface DataTableProps<T> {
@@ -30,6 +36,12 @@ export interface DataTableProps<T> {
   getRowId: (row: T) => string | number;
   /** Rendered instead of the table when `rows` is empty, e.g. an EmptyState. */
   emptyState?: ReactNode;
+  /**
+   * How rows look on phones: `cards` (default) stacks every column as
+   * "column: value" lines; `list` is a dense one-tap row built from the
+   * columns' `phone` roles, for long lists people scan for one entry.
+   */
+  phoneLayout?: 'cards' | 'list';
 }
 
 // A tinted, small-caps header row -- the "modern SaaS table" treatment
@@ -41,14 +53,19 @@ export interface DataTableProps<T> {
 const HEADER_ROW_CLASSNAME = 'bg-surface-sunken/60 hover:bg-surface-sunken/60';
 const HEADER_CELL_CLASSNAME = 'text-xs font-semibold uppercase tracking-wide text-text-secondary';
 
-/** Generic data table: columns + rows in, a horizontally-scrollable table (or empty state) out. */
-export function DataTable<T>({ columns, rows, getRowId, emptyState }: DataTableProps<T>) {
+/**
+ * Generic data table: columns + rows in, a table (or empty state) out. On
+ * phones (`data-table-cards` in global.css) each row shows as a card of
+ * "column: value" lines instead of a sideways-scrolling table, using each
+ * cell's `data-label`; the first column is the card's title.
+ */
+export function DataTable<T>({ columns, rows, getRowId, emptyState, phoneLayout = 'cards' }: DataTableProps<T>) {
   if (rows.length === 0 && emptyState) {
     return <>{emptyState}</>;
   }
 
   return (
-    <TableRoot>
+    <TableRoot className={phoneLayout === 'list' ? 'data-table-list' : 'data-table-cards'}>
       <TableHeader>
         <TableRow className={HEADER_ROW_CLASSNAME}>
           {columns.map((column) => (
@@ -62,7 +79,7 @@ export function DataTable<T>({ columns, rows, getRowId, emptyState }: DataTableP
         {rows.map((row) => (
           <TableRow key={getRowId(row)}>
             {columns.map((column) => (
-              <TableCell key={column.key} className={column.cellClassName}>
+              <TableCell key={column.key} className={column.cellClassName} data-label={column.header} data-phone={column.phone}>
                 {column.render(row)}
               </TableCell>
             ))}

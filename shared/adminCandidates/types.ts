@@ -190,6 +190,8 @@ export interface AdminCandidateListFilters extends RegisteredDateRange {
   craftCode?: string;
   /** Candidates with a recorded flight who have (`uploaded`) or have not (`missing`) uploaded their boarding pass. */
   boardingPass?: AdminCandidateBoardingPassFilter;
+  /** One file (registration) number or a range such as `900001-900050`. */
+  registrationNumber?: string;
 }
 
 export type AdminCandidateBoardingPassFilter = 'uploaded' | 'missing';

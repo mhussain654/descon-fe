@@ -146,6 +146,19 @@ describe('StaffShell sidebar navigation', () => {
     expect(screen.queryByRole('link', { name: 'Job logs' })).not.toBeInTheDocument();
   });
 
+  it('shows the developer-only Authentication link only to staff with view_authentication_logs', async () => {
+    await renderShellAs(FINANCE, ['/'], ['view_authentication_logs']);
+
+    expect(await screen.findByRole('link', { name: 'Authentication' })).toHaveAttribute('href', '/admin/authentication');
+  });
+
+  it('never shows the Authentication link to an admin without view_authentication_logs', async () => {
+    await renderShellAs(ADMIN);
+
+    expect(await screen.findByText('page content')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Authentication' })).not.toBeInTheDocument();
+  });
+
   it('shows no Communications-section link to a staff member without those permissions', async () => {
     await renderShellAs(FINANCE);
 

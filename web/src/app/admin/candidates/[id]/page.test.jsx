@@ -10,6 +10,7 @@ import { adminWorkflowClient } from "../../../../lib/admin-workflow-client";
 import { adminDocumentReviewsClient } from "../../../../lib/admin-document-reviews-client";
 import { adminCandidateAiCallsClient } from "../../../../lib/admin-candidate-ai-calls-client";
 import { adminBulkCallsClient } from "../../../../lib/admin-bulk-calls-client";
+import { adminAuthenticationLogsClient } from "../../../../lib/admin-authentication-logs-client";
 import CandidateDetailsPage from "./page";
 
 // Document verification's own role-gating (previously tested against this
@@ -55,6 +56,9 @@ vi.mock("../../../../lib/admin-uploaded-documents-client", () => ({
 }));
 vi.mock("../../../../lib/admin-bulk-calls-client", () => ({
   adminBulkCallsClient: { listVoices: vi.fn() },
+}));
+vi.mock("../../../../lib/admin-authentication-logs-client", () => ({
+  adminAuthenticationLogsClient: { getCandidate: vi.fn() },
 }));
 
 const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "hr");
@@ -218,6 +222,40 @@ describe("CandidateDetailsPage", () => {
 
     expect(await screen.findByText("No document submissions yet.")).toBeInTheDocument();
     expect(screen.queryByText("Uploaded documents")).not.toBeInTheDocument();
+  });
+
+  it("shows a developer the candidate's sign-ins and OTPs on the Sign-ins tab", async () => {
+    vi.mocked(adminAuthenticationLogsClient.getCandidate).mockResolvedValue({
+      id: "candidate-1",
+      fullName: "Jane Applicant",
+      maskedCnic: "35202-*******-1",
+      active: true,
+      storeReviewAccount: false,
+      otpCount: 2,
+      loginCount: 1,
+      lastLoginAt: "2026-11-27T08:02:00Z",
+      lastSeenAt: "2026-11-28T06:40:00Z",
+      signIns: [{ signedInAt: "2026-11-27T08:02:00Z", lastSeenAt: "2026-11-28T06:40:00Z", userAgent: "okhttp/4" }],
+      otps: [
+        { sentAt: "2026-11-27T08:01:00Z", status: "used", wrongAttempts: 0 },
+        { sentAt: "2026-11-26T08:01:00Z", status: "expired", wrongAttempts: 0 },
+      ],
+    });
+    await renderPage(DEVELOPER);
+    fireEvent.click(await screen.findByRole("tab", { name: "Sign-ins" }));
+
+    expect(await screen.findByText("Sign-ins and OTPs")).toBeInTheDocument();
+    expect(await screen.findByText("okhttp/4")).toBeInTheDocument();
+    expect(screen.getByText("Used")).toBeInTheDocument();
+    expect(screen.getByText("Expired")).toBeInTheDocument();
+    expect(adminAuthenticationLogsClient.getCandidate).toHaveBeenCalledWith("candidate-1");
+  });
+
+  it("does not show the Sign-ins tab to staff who are not developers", async () => {
+    await renderPage(HR);
+
+    expect(await screen.findByText("Jane Applicant")).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Sign-ins" })).not.toBeInTheDocument();
   });
 
   it("opens the Documents tab from the overview's documents card instead of leaving the page", async () => {

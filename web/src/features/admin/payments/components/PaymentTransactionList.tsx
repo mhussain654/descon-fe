@@ -162,7 +162,7 @@ export function PaymentTransactionList() {
 
   return (
     <div className="mx-auto max-w-[1400px] px-4 py-5 sm:px-6 sm:py-6">
-      <div className="relative mb-5 overflow-hidden rounded-2xl bg-brand shadow-md">
+      <div className="admin-page-hero relative mb-5 overflow-hidden rounded-2xl bg-brand shadow-md">
         <div aria-hidden="true" className="absolute -right-14 -top-20 h-52 w-52 rounded-full border-[28px] border-white/10" />
         <div aria-hidden="true" className="absolute -bottom-16 right-40 h-36 w-36 rounded-full bg-white/5" />
         <div className="relative flex items-center gap-4 px-6 py-7 lg:px-8">
@@ -181,7 +181,7 @@ export function PaymentTransactionList() {
       <PaidTotalCard paidTotal={query.data?.paidTotal} t={t} language={language} />
       <PaymentStatusSummaryCard summary={query.data?.summary} t={t} />
 
-      <Card className="mb-5 p-5">
+      <Card noPadding className="mb-5 p-4 sm:p-5">
         <div className="mb-4 flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-subtle text-brand">
             <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
@@ -198,6 +198,8 @@ export function PaymentTransactionList() {
             value={searchDraft}
             onChange={(event) => setSearchDraft(event.target.value)}
           />
+          {/* On phones only search shows until "Advanced filters" is opened, like the other admin lists; wider screens always show these. */}
+          <div id="payment-more-filters" className={showAdvancedFilters ? 'contents' : 'hidden sm:contents'}>
           {/* The day the fee was paid, in Pakistan time: "who paid today" is both dates set to today. */}
           <DateRangeField
             label={t('adminFinancePaymentFilterPaidDate')}
@@ -240,15 +242,16 @@ export function PaymentTransactionList() {
               ...SORT_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) })),
             ]}
           />
+          </div>
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
           <button
             type="button"
             onClick={() => {
               const today = pakistanToday();
               updateFilters({ paidFrom: today, paidTo: today });
             }}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-background px-3.5 text-sm font-medium text-brand transition-colors hover:border-brand/40 hover:bg-brand-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <CalendarCheck className="h-4 w-4" aria-hidden="true" />
             {t('adminFinancePaymentFilterPaidToday')}
@@ -258,6 +261,7 @@ export function PaymentTransactionList() {
             onClick={() => setShowAdvancedFilters((value) => !value)}
             className="inline-flex items-center gap-2 text-sm font-medium text-brand hover:underline"
             aria-expanded={showAdvancedFilters}
+            aria-controls="payment-more-filters"
           >
             <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
             {t('adminFinancePaymentAdvancedFilters')}
@@ -346,10 +350,11 @@ function PaymentStatusSummaryCard({ summary, t }: { summary?: PaymentStatusSumma
   if (!hasAnyCount) return null;
 
   return (
-    <Card className="mb-5 p-5">
+    <Card noPadding className="mb-5 p-4 sm:p-5">
       <h2 className="mb-3 font-semibold text-text-primary">{t('adminFinancePaymentStatusSummaryTitle')}</h2>
       <div className="grid items-center gap-5 sm:grid-cols-[170px_minmax(0,1fr)]">
-        <div className="relative mx-auto">
+        {/* Phones skip the donut: the tiles below carry the same numbers. */}
+        <div className="relative mx-auto hidden sm:block">
           <CategoryDonutChart
             data={summary.map((row) => ({
               key: row.code,
@@ -363,13 +368,13 @@ function PaymentStatusSummaryCard({ summary, t }: { summary?: PaymentStatusSumma
             <span className="text-[11px] font-medium text-text-tertiary">{t('adminFinancePaymentTransactionsLabel')}</span>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
           {summary.map((row) => {
             const Icon = PAYMENT_STATUS_ICON[row.code];
             const tone = ADMIN_PAYMENT_STATUS_TONES[row.code];
             return (
-              <div key={row.code} className={`rounded-xl border border-t-4 p-4 shadow-sm ${STATUS_TILE_CLASSNAME[tone]}`}>
-                <div className="mb-3 flex items-center justify-between gap-3">
+              <div key={row.code} className={`rounded-xl border border-t-4 p-3 shadow-sm sm:p-4 ${STATUS_TILE_CLASSNAME[tone]}`}>
+                <div className="mb-1.5 flex items-center justify-between gap-3 sm:mb-3">
                   <span className="text-xs font-semibold uppercase tracking-wide text-text-secondary">{t(ADMIN_PAYMENT_STATUS_KEYS[row.code])}</span>
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </div>
@@ -436,24 +441,30 @@ function ListContent({ query, columns, page, onPageChange, hasActiveFilters, t, 
         </div>
       ) : null}
       <div className="mb-5 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-border border-t-4 border-t-brand bg-brand-subtle/55 px-4 py-4 shadow-sm">
-          <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg bg-surface-raised/75 text-brand"><WalletCards className="h-4 w-4" aria-hidden="true" /></div>
-          <div className="text-2xl font-bold text-brand">{pagination?.totalCount ?? items.length}</div>
-          <div className="text-xs font-semibold text-text-secondary">{t('adminFinancePaymentTransactionsLabel')}</div>
-        </div>
-        <div className="rounded-xl border border-border border-t-4 border-t-success bg-success-subtle/65 px-4 py-4 shadow-sm">
-          <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg bg-surface-raised/75 text-success-emphasis"><CircleDollarSign className="h-4 w-4" aria-hidden="true" /></div>
-          <div className="text-2xl font-bold text-success-emphasis">
-            {formatCurrency(items.filter((item) => item.status === 'paid').reduce((total, item) => total + Number(item.amount), 0), language, items[0]?.currencyCode ?? 'PKR')}
+        <div className="rounded-xl border border-border border-t-4 border-t-brand bg-brand-subtle/55 flex items-center gap-3 px-3 py-3 shadow-sm sm:block sm:px-4 sm:py-4">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-raised/75 sm:mb-2 text-brand"><WalletCards className="h-4 w-4" aria-hidden="true" /></div>
+          <div className="min-w-0">
+            <div className="text-xl font-bold text-brand sm:text-2xl">{pagination?.totalCount ?? items.length}</div>
+            <div className="text-xs font-semibold text-text-secondary">{t('adminFinancePaymentTransactionsLabel')}</div>
           </div>
-          <div className="text-xs font-semibold text-text-secondary">{t('adminFinancePaymentVisiblePaidLabel')}</div>
         </div>
-        <div className="rounded-xl border border-border border-t-4 border-t-danger bg-danger-subtle/65 px-4 py-4 shadow-sm">
-          <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg bg-surface-raised/75 text-danger-emphasis"><AlertTriangle className="h-4 w-4" aria-hidden="true" /></div>
-          <div className="text-2xl font-bold text-danger-emphasis">
-            {items.filter((item) => item.status === 'failed' || item.reconciliationState === 'open').length}
+        <div className="rounded-xl border border-border border-t-4 border-t-success bg-success-subtle/65 flex items-center gap-3 px-3 py-3 shadow-sm sm:block sm:px-4 sm:py-4">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-raised/75 sm:mb-2 text-success-emphasis"><CircleDollarSign className="h-4 w-4" aria-hidden="true" /></div>
+          <div className="min-w-0">
+            <div className="text-xl font-bold text-success-emphasis sm:text-2xl">
+              {formatCurrency(items.filter((item) => item.status === 'paid').reduce((total, item) => total + Number(item.amount), 0), language, items[0]?.currencyCode ?? 'PKR')}
+            </div>
+            <div className="text-xs font-semibold text-text-secondary">{t('adminFinancePaymentVisiblePaidLabel')}</div>
           </div>
-          <div className="text-xs font-semibold text-text-secondary">{t('adminFinancePaymentVisibleAttentionLabel')}</div>
+        </div>
+        <div className="rounded-xl border border-border border-t-4 border-t-danger bg-danger-subtle/65 flex items-center gap-3 px-3 py-3 shadow-sm sm:block sm:px-4 sm:py-4">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-raised/75 sm:mb-2 text-danger-emphasis"><AlertTriangle className="h-4 w-4" aria-hidden="true" /></div>
+          <div className="min-w-0">
+            <div className="text-xl font-bold text-danger-emphasis sm:text-2xl">
+              {items.filter((item) => item.status === 'failed' || item.reconciliationState === 'open').length}
+            </div>
+            <div className="text-xs font-semibold text-text-secondary">{t('adminFinancePaymentVisibleAttentionLabel')}</div>
+          </div>
         </div>
       </div>
       <Card noPadding className="min-w-0 overflow-hidden [&_tbody_tr:nth-child(even)]:bg-surface-sunken/45 [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-brand-subtle/40">

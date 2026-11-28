@@ -77,11 +77,20 @@ export type StaffAuthErrorCode =
   | 'FORBIDDEN'
   | 'NETWORK_ERROR'
   | 'OFFLINE'
+  /** 502/503/504 -- the API is down or restarting (deploy, maintenance), not a bug in the request. */
   | 'SERVICE_UNAVAILABLE'
+  /** Any other 5xx -- the server failed while handling the request. */
+  | 'SERVER_ERROR'
+  /** A reply that isn't the API's own (a 4xx with no API error envelope, or a non-JSON body) -- typically an office firewall/proxy block page sitting between the browser and the API. */
+  | 'BLOCKED_BY_NETWORK'
   | 'UNKNOWN';
 
 export interface StaffAuthError {
   code: StaffAuthErrorCode;
+  /** HTTP status of the failed reply, when there was one -- shown to staff as an error code they can pass to support. Named `httpStatus`, not `status`, because realStaffAuthClient tells an already-mapped StaffAuthError apart from a raw ApiError by `status`. */
+  httpStatus?: number;
+  /** The API's request id, when the reply carried one -- lets support find the exact request in the server logs. */
+  requestId?: string;
 }
 
 export interface StaffAuthClient {

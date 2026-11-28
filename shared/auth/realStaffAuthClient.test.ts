@@ -204,6 +204,50 @@ describe('createStaffAuthClient (real)', () => {
       expect(allStoredValues.some((value) => value?.includes('access-1'))).toBe(false);
     });
 
+    describe('unexpected sign-in failures', () => {
+      async function signInWithLoginReply(reply: () => Response) {
+        stubFetch(async (url) => {
+          if (String(url).includes('/auth/login')) return reply();
+          throw new Error(`unexpected fetch to ${url}`);
+        });
+        return buildClient().signIn({ email: 'admin@descon.com', password: 'Passw0rd!' });
+      }
+
+      it('maps an empty 500 (e.g. a crash before the API could answer) to SERVER_ERROR with its status', async () => {
+        await expect(signInWithLoginReply(() => new Response('', { status: 500 }))).rejects.toEqual({
+          code: 'SERVER_ERROR',
+          httpStatus: 500,
+        });
+      });
+
+      it('keeps the API request id on a 500 that carries an error envelope', async () => {
+        await expect(
+          signInWithLoginReply(() =>
+            jsonResponse({ errors: [{ code: 'internal_error', message: 'Something broke.' }], request_id: 'abcdef1234567890' }, { status: 500 })
+          )
+        ).rejects.toEqual({ code: 'SERVER_ERROR', httpStatus: 500, requestId: 'abcdef1234567890' });
+      });
+
+      it.each([502, 503, 504])('maps a %i to SERVICE_UNAVAILABLE', async (status) => {
+        await expect(signInWithLoginReply(() => new Response('<html>Bad gateway</html>', { status }))).rejects.toEqual({
+          code: 'SERVICE_UNAVAILABLE',
+          httpStatus: status,
+        });
+      });
+
+      it('maps a 403 HTML page (an office firewall block page, not the API) to BLOCKED_BY_NETWORK', async () => {
+        await expect(
+          signInWithLoginReply(() => new Response('<html>Access denied by policy</html>', { status: 403, headers: { 'Content-Type': 'text/html' } }))
+        ).rejects.toEqual({ code: 'BLOCKED_BY_NETWORK', httpStatus: 403 });
+      });
+
+      it('maps a 200 that is not JSON (a proxy page in place of the API) to BLOCKED_BY_NETWORK', async () => {
+        await expect(
+          signInWithLoginReply(() => new Response('<html>Sign in to the guest network</html>', { status: 200, headers: { 'Content-Type': 'text/html' } }))
+        ).rejects.toEqual({ code: 'BLOCKED_BY_NETWORK', httpStatus: 200 });
+      });
+    });
+
     it('rejects safely (does not crash or fabricate a session) when the profile response is malformed', async () => {
       stubHappyPathFetch({ profile: () => profileResponse({ role: 'not-a-real-role' }) });
       const client = buildClient();

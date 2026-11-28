@@ -64,7 +64,7 @@ export function MpsDashboard() {
 
   return (
     <div className="mx-auto max-w-[1400px] px-4 py-5 sm:px-6 sm:py-6">
-      <div className="relative mb-5 overflow-hidden rounded-2xl bg-gradient-to-br from-brand to-blue-700 shadow-md">
+      <div className="admin-page-hero relative mb-5 overflow-hidden rounded-2xl bg-gradient-to-br from-brand to-blue-700 shadow-md">
         <div aria-hidden="true" className="absolute -right-14 -top-20 h-52 w-52 rounded-full border-[28px] border-white/10" />
         <div aria-hidden="true" className="absolute -bottom-16 right-40 h-36 w-36 rounded-full bg-white/5" />
         <div className="relative flex flex-col gap-4 px-6 py-5 sm:flex-row sm:items-center sm:justify-between lg:px-8">
@@ -167,7 +167,7 @@ function DashboardContent({
           </h2>
           <p className="text-xs text-text-secondary">{t('mpsDashboardKeyMetricsSubtitle')}</p>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 2xl:gap-5">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4 2xl:gap-5">
           <StatTile
             labelClassName="text-current"
             value={data.delayedCases.critical}

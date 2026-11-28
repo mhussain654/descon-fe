@@ -97,3 +97,154 @@
     @apply outline-none focus:outline-none;
   }
 }
+
+/* Admin page banners (marked `admin-page-hero`) on phones: keep the title and
+   the main action, drop the eyebrow, subtitle, icon tile and decoration, so the
+   page's own data starts near the top of the screen. Desktop is unchanged. */
+@media (max-width: 639px) {
+  .admin-page-hero {
+    margin-bottom: 1rem;
+  }
+  .admin-page-hero > div.relative:not([aria-hidden]),
+  .admin-page-hero.flex {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.625rem;
+    padding: 0.875rem 1rem;
+  }
+  .admin-page-hero > [aria-hidden='true'],
+  .admin-page-hero > svg,
+  .admin-page-hero p.uppercase,
+  .admin-page-hero h1 ~ p,
+  .admin-page-hero div.bg-white\/15:has(> svg) {
+    display: none;
+  }
+  .admin-page-hero h1 {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+  }
+  .admin-page-hero a.h-11,
+  .admin-page-hero button.h-11 {
+    height: 2.25rem;
+    padding-inline: 0.875rem;
+  }
+}
+
+/* DataTable on phones: each row becomes a card of "column: value" lines, so
+   every column is readable without scrolling sideways (design-system/Table). */
+@media (max-width: 639px) {
+  table.data-table-cards,
+  table.data-table-cards tbody,
+  table.data-table-cards tr,
+  table.data-table-cards td {
+    display: block;
+    width: 100%;
+  }
+  table.data-table-cards thead {
+    display: none;
+  }
+  table.data-table-cards tr {
+    margin-bottom: 0.625rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.75rem;
+    background: var(--surface-raised);
+    padding: 0.5rem 0.875rem;
+  }
+  table.data-table-cards tbody tr:last-child {
+    margin-bottom: 0;
+    border: 1px solid hsl(var(--border));
+  }
+  table.data-table-cards td {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+    border: 0;
+    padding: 0.375rem 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: end;
+  }
+  table.data-table-cards td::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    max-width: 45%;
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: start;
+  }
+  table.data-table-cards td[data-label='']::before {
+    content: none;
+  }
+  table.data-table-cards td:first-child {
+    display: block;
+    border-bottom: 1px solid hsl(var(--border));
+    margin-bottom: 0.25rem;
+    padding-bottom: 0.5rem;
+    text-align: start;
+  }
+  table.data-table-cards td:first-child::before {
+    content: none;
+  }
+}
+
+/* DataTable `phoneLayout="list"` on phones: one dense row per entry -- title
+   and a small meta line on the left, a badge on the right -- and the whole
+   row opens the title's link. Columns marked `hidden` stay on wider screens. */
+@media (max-width: 639px) {
+  table.data-table-list,
+  table.data-table-list tbody {
+    display: block;
+    width: 100%;
+  }
+  table.data-table-list thead,
+  table.data-table-list td[data-phone='hidden'] {
+    display: none;
+  }
+  table.data-table-list tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 0.75rem;
+    row-gap: 0.125rem;
+    border-bottom: 1px solid hsl(var(--border));
+    padding: 0.625rem 1rem;
+  }
+  table.data-table-list td {
+    display: block;
+    min-width: 0;
+    border: 0;
+    padding: 0;
+  }
+  table.data-table-list td[data-phone='title'] {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  table.data-table-list td[data-phone='meta'] {
+    grid-column: 1;
+    grid-row: 2;
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+  }
+  table.data-table-list td[data-phone='aside'] {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    justify-self: end;
+    max-width: 9.5rem;
+    text-align: end;
+  }
+  table.data-table-list td[data-phone='aside'] > * {
+    white-space: normal;
+  }
+  table.data-table-list td[data-phone='title'] a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+}

@@ -175,7 +175,9 @@ describe("AdminCandidateListPage", () => {
       expect(screen.getByText("DES-000123")).toBeInTheDocument();
       expect(screen.getByText("2026-11-26-QATAR")).toBeInTheDocument();
       // Country and craft render together in one text node ("Qatar · Electrician"), not as separate nodes.
-      expect(screen.getByText(/Qatar · Electrician/)).toBeInTheDocument();
+      expect(screen.getByText("Qatar · Electrician")).toBeInTheDocument();
+      // The phone-only summary under the name carries the registration number, country and craft.
+      expect(screen.getByText(/^\S+ · Qatar · Electrician$/)).toBeInTheDocument();
       expect(screen.getByText("Qatar Infrastructure")).toBeInTheDocument();
       // "Documents Pending" appears twice: once as the row's own stage
       // badge, once as an option in the status filter select.
@@ -431,6 +433,32 @@ describe("AdminCandidateListPage", () => {
       fireEvent.click(toggle);
       expect(screen.getByRole("button", { name: "Hide advanced search" })).toHaveAttribute("aria-expanded", "true");
       expect(screen.getByRole("combobox", { name: "Sort by" })).toBeInTheDocument();
+    });
+
+    it("filters by a file number or range under Advanced search, and holds back an invalid one", async () => {
+      adminCandidateClient.listCandidates.mockResolvedValue(listResult([]));
+      renderAt("/admin", await signInAs(HR));
+
+      fireEvent.click(await screen.findByRole("button", { name: "Advanced search" }));
+      const input = screen.getByLabelText("File number");
+
+      fireEvent.change(input, { target: { value: "9000a" } });
+      expect(await screen.findByText("Enter a number such as 900005, or a range such as 900001-900050.")).toBeInTheDocument();
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      expect(adminCandidateClient.listCandidates.mock.calls.at(-1)[0].registrationNumber).toBeUndefined();
+
+      fireEvent.change(input, { target: { value: "900001-900050" } });
+      await waitFor(() => expect(adminCandidateClient.listCandidates.mock.calls.at(-1)[0].registrationNumber).toBe("900001-900050"));
+      expect(screen.queryByText("Enter a number such as 900005, or a range such as 900001-900050.")).not.toBeInTheDocument();
+    });
+
+    it("keeps a file number from the URL and opens Advanced search for it", async () => {
+      adminCandidateClient.listCandidates.mockResolvedValue(listResult([]));
+      renderAt("/admin?file_number=900005", await signInAs(HR));
+
+      expect(await screen.findByRole("button", { name: "Hide advanced search" })).toHaveAttribute("aria-expanded", "true");
+      expect(screen.getByLabelText("File number")).toHaveValue("900005");
+      expect(adminCandidateClient.listCandidates.mock.calls.at(-1)[0].registrationNumber).toBe("900005");
     });
 
     it("opens Advanced search when the URL carries a sort", async () => {

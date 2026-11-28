@@ -41,6 +41,9 @@ export function buildCandidateListQuery(
   if (filters.boardingPass) {
     appendParam(params, 'filter[boarding_pass]', filters.boardingPass);
   }
+  if (filters.registrationNumber) {
+    appendParam(params, 'filter[registration_number]', filters.registrationNumber.replace(/\s+/g, ''));
+  }
   appendRegisteredDateParams(params, filters);
   if (sort) {
     appendParam(params, 'sort', sort);

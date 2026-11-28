@@ -74,7 +74,7 @@ export function VisaDecisionPanel({ canTransition, visaTransition, decisionsQuer
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-sm font-semibold text-text-primary">{t('adminWorkflowVisaPanelTitle')}</h3>
         {canAttempt && canTransition ? (
-          <div className="flex flex-wrap gap-2">
+          <div className="grid w-full grid-cols-2 gap-2 empty:hidden sm:flex sm:w-auto sm:flex-wrap [&>*:only-child]:col-span-2">
             <Button type="button" variant="secondary" onClick={() => actions.openRecordDialog('issued')}>
               {t('adminWorkflowVisaIssuedAction')}
             </Button>

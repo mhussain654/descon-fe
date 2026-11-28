@@ -191,6 +191,47 @@ describe("StaffLoginPage", () => {
     );
   });
 
+  it("explains a server failure and shows the error code to send to support", async () => {
+    stubLoginFetch(() => new Response("", { status: 500 }));
+    renderLoginPage();
+
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: ADMIN.email } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: MOCK_STAFF_PASSWORD } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await waitFor(() =>
+      expect(screen.getByText(/The server ran into a problem while signing you in/)).toBeInTheDocument()
+    );
+    expect(screen.getByText("Error code: 500")).toBeInTheDocument();
+    expect(screen.queryByText("Something went wrong.")).not.toBeInTheDocument();
+  });
+
+  it("tells staff their network is blocking the site when a firewall page answers instead of the API", async () => {
+    stubLoginFetch(() => new Response("<html>Blocked by policy</html>", { status: 403, headers: { "Content-Type": "text/html" } }));
+    renderLoginPage();
+
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: ADMIN.email } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: MOCK_STAFF_PASSWORD } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await waitFor(() =>
+      expect(screen.getByText(/Your network blocked the connection to MPS Connect/)).toBeInTheDocument()
+    );
+    expect(screen.getByText("Error code: 403")).toBeInTheDocument();
+  });
+
+  it("shows no error code for a wrong password", async () => {
+    stubLoginFetch(() => errorResponse(401, "unauthorized", "Invalid credentials."));
+    renderLoginPage();
+
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: ADMIN.email } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: MOCK_STAFF_PASSWORD } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await waitFor(() => expect(screen.getByText("Incorrect email or password.")).toBeInTheDocument());
+    expect(screen.queryByText(/Error code/)).not.toBeInTheDocument();
+  });
+
   it("shows the rate-limited message after too many sign-in attempts", async () => {
     stubLoginFetch(() => errorResponse(429, "rate_limited", "Too many authentication attempts."));
     renderLoginPage();

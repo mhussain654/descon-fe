@@ -27,6 +27,25 @@ describe('DataTable', () => {
     expect(screen.getByText('علی حسن')).toBeInTheDocument();
   });
 
+  // global.css turns rows into cards on phones and shows each value next to this label.
+  it('labels every cell with its column header for the phone card layout', () => {
+    render(<DataTable columns={columns} rows={rows} getRowId={(row) => row.id} />);
+    expect(screen.getByRole('table')).toHaveClass('data-table-cards');
+    expect(screen.getByText('Documents Uploaded').closest('td')).toHaveAttribute('data-label', 'Stage');
+    expect(screen.getByText('Ahmed Khan').closest('td')).toHaveAttribute('data-label', 'Candidate');
+  });
+
+  it('uses the dense phone list when asked, tagging each cell with its phone role', () => {
+    const listColumns: DataTableColumn<Candidate>[] = [
+      { ...columns[0], phone: 'title' },
+      { ...columns[1], phone: 'aside' },
+    ];
+    render(<DataTable columns={listColumns} rows={rows} getRowId={(row) => row.id} phoneLayout="list" />);
+    expect(screen.getByRole('table')).toHaveClass('data-table-list');
+    expect(screen.getByText('Ahmed Khan').closest('td')).toHaveAttribute('data-phone', 'title');
+    expect(screen.getByText('Documents Uploaded').closest('td')).toHaveAttribute('data-phone', 'aside');
+  });
+
   it('renders the empty state instead of the table when there are no rows', () => {
     render(
       <DataTable

@@ -105,12 +105,31 @@ function toStaffAuthError(error: unknown): StaffAuthError {
   const mapped = apiError.serverCode ? SERVER_CODE_TO_AUTH_ERROR[apiError.serverCode] : undefined;
   if (mapped) return { code: mapped };
 
+  // From here on the reply is an unexpected failure, so carry its status and
+  // request id through: staff see them as an error code to send to support.
+  const reference = {
+    ...(apiError.status ? { httpStatus: apiError.status } : {}),
+    ...(apiError.requestId ? { requestId: apiError.requestId } : {}),
+  };
+
+  if (SERVICE_UNAVAILABLE_STATUSES.has(apiError.status)) return { code: 'SERVICE_UNAVAILABLE', ...reference };
+  if (apiError.code === 'HTTP_5XX') return { code: 'SERVER_ERROR', ...reference };
+
+  // The API always answers a 4xx with its JSON error envelope (so a
+  // serverCode). A 4xx without one, or a body that isn't JSON at all, came
+  // from something in between -- usually an office firewall or proxy.
+  if (apiError.code === 'PARSE_ERROR' || (apiError.code === 'HTTP_4XX' && !apiError.serverCode)) {
+    return { code: 'BLOCKED_BY_NETWORK', ...reference };
+  }
+
   // A 403 without a recognized serverCode -- forward-compatible with any
   // future protected endpoint.
   if (apiError.status === 403) return { code: 'FORBIDDEN' };
 
-  return { code: 'UNKNOWN' };
+  return { code: 'UNKNOWN', ...reference };
 }
+
+const SERVICE_UNAVAILABLE_STATUSES = new Set([502, 503, 504]);
 
 export interface RealStaffAuthClientOptions {
   apiClient: ApiClient;
