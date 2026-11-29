@@ -21,7 +21,7 @@ const TAB_LABEL_KEYS: Record<ReferenceDataTab, TranslationKey> = {
 };
 
 /**
- * Developer-only Reference data: countries, projects, crafts, role
+ * Advanced settings (route /admin/reference-data): countries, projects, crafts, role
  * permissions, document checklists and workflow stage names. The tab is kept
  * in the URL (?tab=). The backend (manage_reference_data) is the real
  * boundary; the route and nav link are hidden from everyone else.

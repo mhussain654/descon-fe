@@ -47,6 +47,7 @@ export const MOCK_STAFF_ACCOUNTS: MockStaffAccount[] = [
     role: 'developer',
     permissions: [
       'manage_staff_users',
+      'manage_candidates',
       'manage_candidate_documents',
       'view_admin_dashboard',
       'manage_backups',
@@ -66,6 +67,7 @@ export const MOCK_STAFF_ACCOUNTS: MockStaffAccount[] = [
       'manage_reference_data',
       'view_authentication_logs',
       'send_candidate_otp',
+      'edit_candidate_cnic',
     ],
   },
   {

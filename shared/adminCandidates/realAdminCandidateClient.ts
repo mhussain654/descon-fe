@@ -407,6 +407,7 @@ export function createAdminCandidateClient(options: RealAdminCandidateClientOpti
             `/admin/candidates/${encodeURIComponent(input.candidateId)}`,
             {
               candidate: compactBody({
+                cnic: input.cnic,
                 full_name: input.fullName,
                 mobile_number: input.mobileNumber,
                 email: input.email,

@@ -33,6 +33,7 @@ vi.mock("../../../../lib/admin-candidates-client", () => ({
 
 const HR = MOCK_STAFF_ACCOUNTS.find((a) => a.role === "hr")!;
 const MPS = MOCK_STAFF_ACCOUNTS.find((a) => a.role === "mps")!;
+const DEVELOPER = MOCK_STAFF_ACCOUNTS.find((a) => a.role === "developer" && !a.locked && !a.suspended)!;
 
 async function signInAs(account: { email: string }) {
   const client = createMockStaffAuthClient({ delayMs: 0 });
@@ -276,6 +277,45 @@ describe("CandidateProfileCard", () => {
         expect.objectContaining({ mobileNumber: "+923009998877" })
       )
     );
+  });
+
+  it("lets a developer correct the CNIC after confirming it changes the candidate's sign-in", async () => {
+    adminCandidateClient.getCandidate.mockResolvedValue(candidateDetail());
+    adminCandidateClient.updateCandidate.mockResolvedValue(candidateDetail({ cnic: "42101-7654321-9" }));
+    renderCard(await signInAs(DEVELOPER));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+
+    const cnic = screen.getByLabelText("CNIC Number");
+    fireEvent.change(cnic, { target: { value: "42101-12" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Enter a valid CNIC in the format 00000-0000000-0.")).toBeInTheDocument();
+    expect(adminCandidateClient.updateCandidate).not.toHaveBeenCalled();
+
+    fireEvent.change(cnic, { target: { value: "4210176543219" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText("Confirm CNIC change");
+    expect(adminCandidateClient.updateCandidate).not.toHaveBeenCalled();
+
+    const confirmButtons = screen.getAllByRole("button", { name: "Save" });
+    fireEvent.click(confirmButtons[confirmButtons.length - 1]);
+
+    await waitFor(() =>
+      expect(adminCandidateClient.updateCandidate).toHaveBeenCalledWith(expect.objectContaining({ cnic: "42101-7654321-9" }))
+    );
+  });
+
+  it("never offers the CNIC to staff who are not developers, nor sends it", async () => {
+    adminCandidateClient.getCandidate.mockResolvedValue(candidateDetail());
+    adminCandidateClient.updateCandidate.mockResolvedValue(candidateDetail({ fullName: "Changed" }));
+    renderCard(await signInAs(HR));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+
+    expect(screen.queryByLabelText("CNIC Number")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Changed" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(adminCandidateClient.updateCandidate).toHaveBeenCalled());
+    expect(adminCandidateClient.updateCandidate.mock.calls[0][0]).not.toHaveProperty("cnic");
   });
 
   it("clears the passport number when the field is emptied", async () => {

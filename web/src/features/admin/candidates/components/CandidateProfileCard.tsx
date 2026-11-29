@@ -45,6 +45,7 @@ import { useCountries, useCrafts, useProjects } from '../hooks/useReferenceData'
 const ASSIGNMENT_FIELDS_EDITABLE_STAGE_CODES = new Set(['registered', 'documents_pending']);
 
 const FIELD_ERROR_MAP: Record<string, string> = {
+  cnic: 'cnicDigits',
   full_name: 'fullName',
   mobile_number: 'mobileNumber',
   email: 'email',
@@ -147,16 +148,24 @@ export function CandidateProfileCard({ candidateId }: CandidateProfileCardProps)
     );
   }
 
-  return <CandidateProfileCardBody candidate={detailQuery.data} canManage={canManage} update={update} />;
+  return (
+    <CandidateProfileCardBody
+      candidate={detailQuery.data}
+      canManage={canManage}
+      canEditCnic={hasPermission('edit_candidate_cnic')}
+      update={update}
+    />
+  );
 }
 
 interface CandidateProfileCardBodyProps {
   candidate: AdminCandidateDetail;
   canManage: boolean;
+  canEditCnic: boolean;
   update: ReturnType<typeof useUpdateCandidateProfile>;
 }
 
-function CandidateProfileCardBody({ candidate, canManage, update }: CandidateProfileCardBodyProps) {
+function CandidateProfileCardBody({ candidate, canManage, canEditCnic, update }: CandidateProfileCardBodyProps) {
   const { t } = useLanguage();
   const [isEditing, setIsEditing] = useState(false);
 
@@ -233,6 +242,7 @@ function CandidateProfileCardBody({ candidate, canManage, update }: CandidatePro
     <CandidateProfileEditForm
       candidate={candidate}
       canEditAssignmentFields={canEditAssignmentFields}
+      canEditCnic={canEditCnic}
       update={update}
       onDone={() => setIsEditing(false)}
     />
@@ -253,16 +263,19 @@ function Field({ label, value, dir }: { label: string; value: string; dir?: 'ltr
 interface CandidateProfileEditFormProps {
   candidate: AdminCandidateDetail;
   canEditAssignmentFields: boolean;
+  /** Developers only (`edit_candidate_cnic`): the CNIC is the candidate's login identifier. */
+  canEditCnic: boolean;
   update: ReturnType<typeof useUpdateCandidateProfile>;
   onDone: () => void;
 }
 
-function CandidateProfileEditForm({ candidate, canEditAssignmentFields, update, onDone }: CandidateProfileEditFormProps) {
+function CandidateProfileEditForm({ candidate, canEditAssignmentFields, canEditCnic, update, onDone }: CandidateProfileEditFormProps) {
   const { t } = useLanguage();
   const countriesQuery = useCountries();
   const projectsQuery = useProjects();
   const craftsQuery = useCrafts();
 
+  const [cnicDigits, setCnicDigits] = useState(toCnicDigits(candidate.cnic));
   const [fullName, setFullName] = useState(candidate.fullName);
   const [mobileNumber, setMobileNumber] = useState(candidate.mobileNumber);
   const [email, setEmail] = useState(candidate.email ?? '');
@@ -286,6 +299,8 @@ function CandidateProfileEditForm({ candidate, canEditAssignmentFields, update, 
   };
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [confirmingMobileChange, setConfirmingMobileChange] = useState(false);
+  const [confirmingCnicChange, setConfirmingCnicChange] = useState(false);
+  const cnicChanged = canEditCnic && formatCnic(cnicDigits) !== candidate.cnic;
 
   const mutationError = update.mutation.error;
   const mappedField = mutationError?.field ? FIELD_ERROR_MAP[mutationError.field] : undefined;
@@ -299,6 +314,7 @@ function CandidateProfileEditForm({ candidate, canEditAssignmentFields, update, 
 
   const buildValues = (): UpdateCandidateFormValues => {
     const values: UpdateCandidateFormValues = {};
+    if (cnicChanged) values.cnic = formatCnic(cnicDigits);
     if (fullName.trim() !== candidate.fullName) values.fullName = fullName.trim();
     const normalizedMobile = normalizeMobileNumber(mobileNumber);
     if (normalizedMobile !== candidate.mobileNumber) values.mobileNumber = normalizedMobile;
@@ -342,6 +358,7 @@ function CandidateProfileEditForm({ candidate, canEditAssignmentFields, update, 
 
   const validate = (): Record<string, string> => {
     const errors: Record<string, string> = {};
+    if (canEditCnic && !isValidCnic(cnicDigits)) errors.cnicDigits = t('adminCandidateCnicInvalidError');
     if (!fullName.trim()) errors.fullName = t('adminCandidateFullNameRequiredError');
     if (!isValidMobileNumber(normalizeMobileNumber(mobileNumber))) errors.mobileNumber = t('adminCandidateMobileNumberInvalidError');
     if (!isAcceptableEmail(email)) errors.email = t('adminCandidateEmailInvalidError');
@@ -386,7 +403,12 @@ function CandidateProfileEditForm({ candidate, canEditAssignmentFields, update, 
 
     // Changing the candidate's stored mobile number changes where their own
     // sign-in verification code is delivered -- confirm before submitting
-    // (ticket: "Confirm sensitive changes where appropriate").
+    // (ticket: "Confirm sensitive changes where appropriate"). Changing the
+    // CNIC changes what the candidate signs in with, so it is confirmed too.
+    if (cnicChanged) {
+      setConfirmingCnicChange(true);
+      return;
+    }
     if (normalizeMobileNumber(mobileNumber) !== candidate.mobileNumber) {
       setConfirmingMobileChange(true);
       return;
@@ -403,6 +425,15 @@ function CandidateProfileEditForm({ candidate, canEditAssignmentFields, update, 
     <Card>
       <h2 className="mb-4 text-lg font-semibold text-text-primary">{t('adminCandidateEditAction')}</h2>
       <div className="space-y-4">
+        {canEditCnic ? (
+          <CnicField
+            label={t('cnic')}
+            helperText={t('adminCandidateCnicEditHelper')}
+            value={cnicDigits}
+            onValueChange={setCnicDigits}
+            errorMessage={errorFor('cnicDigits')}
+          />
+        ) : null}
         <Input
           label={t('adminCandidateFullNameLabel')}
           value={fullName}
@@ -546,6 +577,22 @@ function CandidateProfileEditForm({ candidate, canEditAssignmentFields, update, 
         onConfirm={() => {
           setConfirmingMobileChange(false);
           performSubmit();
+        }}
+        isConfirming={update.mutation.isPending}
+      />
+
+      <ConfirmDialog
+        open={confirmingCnicChange}
+        onOpenChange={(open) => (!open ? setConfirmingCnicChange(false) : undefined)}
+        title={t('adminCandidateConfirmCnicChangeTitle')}
+        description={t('adminCandidateConfirmCnicChangeDescription')}
+        confirmLabel={t('adminCandidateSaveAction')}
+        cancelLabel={t('dsDialogCancel')}
+        closeLabel={t('dsClose')}
+        onConfirm={() => {
+          setConfirmingCnicChange(false);
+          if (normalizeMobileNumber(mobileNumber) !== candidate.mobileNumber) setConfirmingMobileChange(true);
+          else performSubmit();
         }}
         isConfirming={update.mutation.isPending}
       />

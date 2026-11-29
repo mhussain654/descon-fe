@@ -8,6 +8,8 @@ import { adminCandidateQueries } from '../../../../../../shared/queryKeys/adminC
 import type { NextOfKinInput } from '../../../../../../shared/adminCandidates/types';
 
 export interface UpdateCandidateFormValues {
+  /** Only developers (`edit_candidate_cnic`) may send it. */
+  cnic?: string;
   fullName?: string;
   mobileNumber?: string;
   email?: string;

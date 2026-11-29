@@ -110,7 +110,8 @@ export interface CreateCandidateInput {
  * Every field but `candidateId` is optional -- only fields actually being
  * changed should be set, since the real client only sends the keys present
  * on this object (never defaulting an omitted field to null/blank). `cnic`
- * is never accepted here; it is immutable once the candidate is created.
+ * (the candidate's login identifier) is accepted only from staff with the
+ * developer-only `edit_candidate_cnic` permission.
  * `registrationNumber` can be changed at any stage. `countryCode`/`projectCode`/`craftCode` are only
  * accepted by the backend while the candidate's assignment has not moved
  * past `documents_pending` -- submitting them later surfaces
@@ -118,6 +119,8 @@ export interface CreateCandidateInput {
  */
 export interface UpdateCandidateInput {
   candidateId: string;
+  /** Corrects the CNIC (`00000-0000000-0`); needs `edit_candidate_cnic`. */
+  cnic?: string;
   fullName?: string;
   mobileNumber?: string;
   /** Send an empty string to clear the candidate's email. */
