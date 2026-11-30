@@ -6,9 +6,8 @@ import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, ForbiddenSt
 import { formatDate } from '../../../../../../shared/i18n/locale';
 import type { TranslationKey } from '../../../../../../shared/i18n/translations';
 import { smsMessageLabel } from '../../../../../../shared/adminCandidateSms/messageLabels';
-import { smsVariableLabelKey } from '../../../../../../shared/adminCandidateSms/messageLabels';
 import { ORDERED_WORKFLOW_STAGE_CODES, workflowStageLabelKey } from '../../../../../../shared/adminCandidates/workflowStageLabels';
-import { CUSTOM_SMS_VARIABLES, type CustomSmsVariable } from '../../../../../../shared/adminAppSettings/types';
+import { CUSTOM_SMS_VARIABLE_SETS, customSmsVariableSet, type CustomSmsVariableSet } from '../../../../../../shared/adminAppSettings/types';
 import type { SmsTemplate } from '../../../../lib/admin-app-settings-client';
 import { useSmsTemplates } from '../hooks/useSmsTemplates';
 import { useCreateSmsTemplate, useDeleteSmsTemplate, useUpdateSmsTemplate } from '../hooks/useUpdateSmsTemplate';
@@ -117,6 +116,12 @@ function ViewMode({ template, onEdit }: { template: SmsTemplate; onEdit: () => v
   );
 }
 
+const VARIABLE_SET_OPTIONS: { value: CustomSmsVariableSet; labelKey: TranslationKey }[] = [
+  { value: 'none', labelKey: 'adminSmsTemplatesVariableSetNone' },
+  { value: 'name', labelKey: 'adminSmsTemplatesVariableSetName' },
+  { value: 'name_country', labelKey: 'adminSmsTemplatesVariableSetNameCountry' },
+];
+
 /** Edits a message, or adds a new custom one when no `template` is given. */
 function EditMode({ template, onDone }: { template?: SmsTemplate; onDone: () => void }) {
   const { t, language } = useLanguage();
@@ -129,7 +134,7 @@ function EditMode({ template, onDone }: { template?: SmsTemplate; onDone: () => 
   const [templateIdUr, setTemplateIdUr] = useState(template?.templateIdUr ?? '');
   const [enabled, setEnabled] = useState(template?.enabled ?? false);
   const [stageCode, setStageCode] = useState(template?.workflowStageCode ?? '');
-  const [variables, setVariables] = useState<CustomSmsVariable[]>((template?.variables ?? []) as CustomSmsVariable[]);
+  const [variableSet, setVariableSet] = useState<CustomSmsVariableSet>(customSmsVariableSet(template?.variables ?? []));
   const [confirmDelete, setConfirmDelete] = useState(false);
   const update = useUpdateSmsTemplate();
   const create = useCreateSmsTemplate();
@@ -141,14 +146,11 @@ function EditMode({ template, onDone }: { template?: SmsTemplate; onDone: () => 
 
   const save = () => {
     if (missingStage || missingName) return;
-    const custom = isCustom ? { nameEn, nameUr, workflowStageCode: stageCode, customVariables: variables } : {};
+    const custom = isCustom ? { nameEn, nameUr, workflowStageCode: stageCode, customVariables: CUSTOM_SMS_VARIABLE_SETS[variableSet] } : {};
     const input = { templateIdEn, templateIdUr, ...(isNew || template.canDisable ? { enabled } : {}), ...custom };
     if (isNew) create.mutate({ ...input, messageCode, nameEn, nameUr }, { onSuccess: onDone });
     else update.mutate({ messageCode: template.messageCode, input }, { onSuccess: onDone });
   };
-
-  const toggleVariable = (variable: CustomSmsVariable) =>
-    setVariables((current) => (current.includes(variable) ? current.filter((value) => value !== variable) : [...current, variable]));
 
   const errorMessage = mutation.isError ? mutation.error.message || t('somethingWentWrong') : undefined;
   const deleteError = remove.isError ? remove.error.message || t('somethingWentWrong') : undefined;
@@ -221,17 +223,13 @@ function EditMode({ template, onDone }: { template?: SmsTemplate; onDone: () => 
                 ...ORDERED_WORKFLOW_STAGE_CODES.map((code) => ({ value: code, label: stageLabel(code, t) })),
               ]}
             />
-            <fieldset>
-              <legend className="mb-1.5 text-xs font-medium text-text-tertiary">{t('adminSmsTemplatesVariables')}</legend>
-              <div className="flex flex-wrap gap-4">
-                {CUSTOM_SMS_VARIABLES.map((variable) => (
-                  <label key={variable} className="inline-flex items-center gap-2 text-sm text-text-primary">
-                    <input type="checkbox" checked={variables.includes(variable)} onChange={() => toggleVariable(variable)} className="h-4 w-4 accent-brand" />
-                    {t(smsVariableLabelKey(variable))} <code dir="ltr" className="text-xs text-text-secondary">#{variable}#</code>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            <Select
+              label={t('adminSmsTemplatesVariableSetLabel')}
+              helperText={t('adminSmsTemplatesVariableSetHint')}
+              value={variableSet}
+              onChange={(event) => setVariableSet(event.target.value as CustomSmsVariableSet)}
+              options={VARIABLE_SET_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
+            />
             {missingName ? <p className="text-xs text-text-tertiary">{t('adminSmsTemplatesNameRequired')}</p> : null}
           </>
         ) : (

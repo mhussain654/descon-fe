@@ -24,6 +24,7 @@
         "backgroundColor": "#ffffff"
       },
       "package": "com.mps.connect",
+      "allowBackup": false,
       "permissions": [],
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",

@@ -341,7 +341,8 @@ export function createApiClient(config: ApiClientConfig) {
       request<T>('PUT', path, body, opts),
     patch: <T>(path: string, body?: unknown, opts?: RequestOptions) =>
       request<T>('PATCH', path, body, opts),
-    del: <T>(path: string, opts?: RequestOptions) => request<T>('DELETE', path, undefined, opts),
+    /** `body` for the few DELETE endpoints that identify what to remove in it (e.g. candidate sign-out). */
+    del: <T>(path: string, opts?: RequestOptions, body?: unknown) => request<T>('DELETE', path, body, opts),
   };
 }
 

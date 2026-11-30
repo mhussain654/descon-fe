@@ -126,4 +126,11 @@ export interface CandidateAuthClient {
    * the current session and retry.
    */
   refreshSession(refreshToken: string): Promise<AuthSession>;
+  /**
+   * Ends the session on the server when the candidate signs out, so a copied
+   * refresh token stops working at once. Best effort: it never rejects, and
+   * the app signs out locally either way. Optional so stand-in clients need not
+   * implement it.
+   */
+  endSession?(refreshToken: string): Promise<void>;
 }

@@ -273,4 +273,25 @@ describe('createCandidateAuthClient (real)', () => {
       await expect(buildClient().refreshSession('refresh-1')).rejects.toEqual({ code: 'UNKNOWN' });
     });
   });
+
+  it('ends the session on the server with a DELETE carrying the refresh token', async () => {
+    const calls: Array<[string, RequestInit]> = [];
+    stubFetch(async (url, init) => {
+      calls.push([String(url), init as RequestInit]);
+      return jsonResponse(successEnvelope({ revoked: true }));
+    });
+
+    await buildClient().endSession!('refresh-1');
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0][0]).toBe('http://example.test/api/v1/candidate/auth/logout');
+    expect(calls[0][1].method).toBe('DELETE');
+    expect(JSON.parse(calls[0][1].body as string)).toEqual({ candidate: { refresh_token: 'refresh-1' } });
+  });
+
+  it('never rejects when ending the session fails, since the app signs out locally anyway', async () => {
+    stubFetch(async () => { throw new TypeError('Network request failed'); });
+
+    await expect(buildClient().endSession!('refresh-1')).resolves.toBeUndefined();
+  });
 });

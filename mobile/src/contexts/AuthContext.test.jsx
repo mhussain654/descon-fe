@@ -180,6 +180,32 @@ describe('AuthProvider', () => {
     );
   });
 
+  it('ends the session on the server with its refresh token when the candidate signs out', async () => {
+    const endSession = jest.fn().mockResolvedValue(undefined);
+    renderWithProviders(<Probe />, { ...stubClient(jest.fn()), endSession });
+    await screen.findByText('unauthenticated');
+    fireEvent.press(screen.getByTestId('login'));
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('authenticated'));
+
+    fireEvent.press(screen.getByTestId('logout'));
+
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('unauthenticated'));
+    expect(endSession).toHaveBeenCalledWith('refresh');
+  });
+
+  it('still signs out locally when ending the session on the server fails', async () => {
+    const endSession = jest.fn(() => new Promise(() => {}));
+    renderWithProviders(<Probe />, { ...stubClient(jest.fn()), endSession });
+    await screen.findByText('unauthenticated');
+    fireEvent.press(screen.getByTestId('login'));
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('authenticated'));
+
+    fireEvent.press(screen.getByTestId('logout'));
+
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('unauthenticated'));
+    expect(endSession).toHaveBeenCalledTimes(1);
+  });
+
   it('clears the TanStack Query cache on logout', async () => {
     const queryClient = createTestQueryClient();
     const clearSpy = jest.spyOn(queryClient, 'clear');
@@ -219,7 +245,8 @@ describe('AuthProvider', () => {
 
   it('ends the session as expired when the server rejects the refresh token while the app is open', async () => {
     const refreshSession = jest.fn().mockRejectedValue({ code: 'SESSION_EXPIRED' });
-    await loginShort(stubClient(refreshSession));
+    const endSession = jest.fn();
+    await loginShort({ ...stubClient(refreshSession), endSession });
 
     await act(async () => {
       await jest.advanceTimersByTimeAsync(6000);
@@ -227,6 +254,8 @@ describe('AuthProvider', () => {
 
     expect(screen.getByTestId('status')).toHaveTextContent('unauthenticated');
     expect(screen.getByTestId('expired')).toHaveTextContent('true');
+    // The server already ended it: nothing to sign out of there.
+    expect(endSession).not.toHaveBeenCalled();
     jest.useRealTimers();
   });
 

@@ -159,6 +159,11 @@ export function AuthProvider({
 
   const logout = useCallback(
     async (reason: LogoutReason = "manual") => {
+      // Signing out (not a session the server already ended) also ends it on
+      // the server, so a copied refresh token stops working at once. Fired and
+      // forgotten: the device signs out immediately whatever the network does.
+      const endingRefreshToken = reason === "manual" ? sessionRef.current?.refreshToken : undefined;
+      if (endingRefreshToken) void client?.endSession?.(endingRefreshToken);
       generationRef.current += 1;
       sessionRef.current = null;
       setSession(null);
@@ -188,7 +193,7 @@ export function AuthProvider({
         }
       }
     },
-    [queryClient]
+    [client, queryClient]
   );
 
   /**

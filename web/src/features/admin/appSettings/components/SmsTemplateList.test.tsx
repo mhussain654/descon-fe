@@ -79,7 +79,8 @@ describe("SmsTemplateList", () => {
     expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
 
     fireEvent.change(within(form).getByLabelText("Sent on stage"), { target: { value: "documents_pending" } });
-    fireEvent.click(within(form).getByLabelText(/Candidate name/));
+    expect(within(form).getByLabelText("Message type")).toHaveValue("none");
+    fireEvent.change(within(form).getByLabelText("Message type"), { target: { value: "name" } });
     fireEvent.click(within(form).getByRole("button", { name: "Save" }));
 
     await waitFor(() =>
@@ -95,7 +96,7 @@ describe("SmsTemplateList", () => {
   it("shows a custom SMS by its own name and stage, and deletes it after confirming", async () => {
     const custom = template({
       messageCode: "kit_reminder", custom: true, nameEn: "Kit reminder", nameUr: "کٹ", workflowStageCode: "documents_pending",
-      enabled: true, variables: ["name"],
+      enabled: true, variables: ["name", "country"],
     });
     vi.mocked(adminAppSettingsClient.listSmsTemplates).mockResolvedValue([custom]);
     vi.mocked(adminAppSettingsClient.deleteSmsTemplate).mockResolvedValue(undefined);
@@ -106,6 +107,7 @@ describe("SmsTemplateList", () => {
     expect(within(view).getByText(/Sent on stage: Documents Pending/)).toBeInTheDocument();
 
     fireEvent.click(within(view).getByRole("button", { name: /Edit/ }));
+    expect(screen.getByLabelText("Message type")).toHaveValue("name_country");
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     fireEvent.click(screen.getAllByRole("button", { name: "Delete" }).at(-1)!);
 

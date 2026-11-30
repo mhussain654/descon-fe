@@ -7,7 +7,7 @@
 // both calls re-key off the CNIC itself, matching CandidateAuthClient's
 // contract (see types.ts). Sessions are renewed without a new OTP through
 //   POST /api/v1/candidate/auth/refresh
-// (`refreshSession`); there is no candidate logout endpoint yet. The
+// (`refreshSession`), and sign-out ends the session on the server (`endSession`). The
 // access/refresh tokens are stored by AuthContext on each platform.
 import type { ApiClient, ApiError } from '../api-client';
 import type { AuthError, AuthErrorCode, AuthSession, CandidateAuthClient, OtpChallenge } from './types';
@@ -186,6 +186,16 @@ export function createCandidateAuthClient(options: RealCandidateAuthClientOption
         return toSession(data);
       } catch (error) {
         throw toRefreshError(error);
+      }
+    },
+
+    async endSession(refreshToken: string): Promise<void> {
+      if (!refreshToken) return;
+      try {
+        await apiClient.del<unknown>('/candidate/auth/logout', { headers: headers() }, { candidate: { refresh_token: refreshToken } });
+      } catch {
+        // Best effort: an offline or failed sign-out still signs out locally, and the
+        // refresh token then simply expires on the server.
       }
     },
   };

@@ -63,6 +63,20 @@ export interface AdminAppSettingsUpdateInput {
 export const CUSTOM_SMS_VARIABLES = ['name', 'country'] as const;
 export type CustomSmsVariable = (typeof CUSTOM_SMS_VARIABLES)[number];
 
+/** A developer-added message is a fixed text, uses the candidate's name, or uses the name and country. */
+export const CUSTOM_SMS_VARIABLE_SETS = {
+  none: [],
+  name: ['name'],
+  name_country: ['name', 'country'],
+} as const satisfies Record<string, readonly CustomSmsVariable[]>;
+export type CustomSmsVariableSet = keyof typeof CUSTOM_SMS_VARIABLE_SETS;
+
+/** The set a message's values match; anything else (only older data could hold it) reads as the closest one. */
+export function customSmsVariableSet(variables: readonly string[]): CustomSmsVariableSet {
+  if (!variables.includes('name')) return 'none';
+  return variables.includes('country') ? 'name_country' : 'name';
+}
+
 export interface SmsTemplate {
   /** Backend message code, e.g. `otp`, `fee_pending`. */
   messageCode: string;
@@ -93,7 +107,7 @@ export interface SmsTemplateUpdateInput {
   nameUr?: string;
   /** Blank: sent by hand only. */
   workflowStageCode?: string;
-  customVariables?: CustomSmsVariable[];
+  customVariables?: readonly CustomSmsVariable[];
 }
 
 export interface SmsTemplateCreateInput extends SmsTemplateUpdateInput {
