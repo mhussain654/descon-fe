@@ -12,6 +12,8 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   requirementText?: string;
   /** Already-translated neutral guidance shown when there's no error. */
   helperText?: string;
+  /** `xs` for a short hint in small type. */
+  helperSize?: 'sm' | 'xs';
   /** Already-translated validation message. When set, the field is styled and marked invalid. */
   errorMessage?: string;
   leadingIcon?: ReactNode;
@@ -20,7 +22,7 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
 
 /** Base text field: label, input, helper text and validation message wired together with the right aria attributes. */
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
-  { id, label, requirementText, helperText, errorMessage, leadingIcon, trailingIcon, disabled, ...props },
+  { id, label, requirementText, helperText, helperSize, errorMessage, leadingIcon, trailingIcon, disabled, ...props },
   ref
 ) {
   const generatedId = useId();
@@ -65,7 +67,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           {errorMessage}
         </ValidationMessage>
       ) : helperText ? (
-        <HelperText id={helperId}>{helperText}</HelperText>
+        <HelperText id={helperId} size={helperSize}>{helperText}</HelperText>
       ) : null}
     </div>
   );

@@ -200,10 +200,10 @@ describe("StaffUsersPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "+ Invite staff" }));
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "direct@descon.com" } });
     fireEvent.click(screen.getByLabelText(/Create the account now with a password/));
-    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "short" } });
-    fireEvent.change(screen.getByLabelText("Confirm password"), { target: { value: "short" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Short-pass1" } });
+    fireEvent.change(screen.getByLabelText("Confirm password"), { target: { value: "Short-pass1" } });
     fireEvent.click(screen.getByRole("button", { name: "Create account" }));
-    expect(await screen.findByText("The password must be at least 6 characters.")).toBeInTheDocument();
+    expect(await screen.findByText("The password must be at least 12 characters.")).toBeInTheDocument();
     expect(staffDirectoryClient.inviteStaff).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Direct-Account-9" } });

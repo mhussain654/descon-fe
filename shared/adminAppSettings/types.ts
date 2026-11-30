@@ -111,9 +111,10 @@ export interface SmsTemplateUpdateInput {
 }
 
 export interface SmsTemplateCreateInput extends SmsTemplateUpdateInput {
-  messageCode: string;
+  /** Optional: the backend makes it from `nameEn` when left out ("Kit reminder" -> kit_reminder). */
+  messageCode?: string;
+  /** Shown to staff in both languages. */
   nameEn: string;
-  nameUr: string;
 }
 
 export type AdminAppSettingsErrorCode =

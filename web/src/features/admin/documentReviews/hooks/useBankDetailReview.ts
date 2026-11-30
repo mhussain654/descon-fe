@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLanguage } from '../../../../contexts/LanguageContext';
 import { adminBankDetailsClient } from '../../../../lib/admin-bank-details-client';
 import type { AdminBankDetail, AdminBankDetailError, AdminBankProofAccess } from '../../../../../../shared/adminBankDetails/types';
+import { documentQueries } from '../../../../../../shared/queryKeys/documentQueries';
 
 const bankDetailKey = (candidateId: string, locale: string) => ['adminBankDetail', candidateId, locale] as const;
 
@@ -40,6 +41,8 @@ export function useBankDetailDecision(candidateId: string | undefined) {
     onSuccess: (bankDetail) => {
       lastAttempt.current = null;
       if (candidateId) queryClient.setQueryData(bankDetailKey(candidateId, language), bankDetail);
+      // The review queue counts the bank details as one of the items to review.
+      queryClient.invalidateQueries({ queryKey: documentQueries.staffQueueAll() });
     },
   });
 

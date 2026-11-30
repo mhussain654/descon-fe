@@ -68,10 +68,9 @@ describe("SmsTemplateList", () => {
     await renderList();
 
     fireEvent.click(await screen.findByRole("button", { name: "Add SMS" }));
-    const form = card("New SMS");
-    fireEvent.change(within(form).getByLabelText("Code"), { target: { value: "kit_reminder" } });
-    fireEvent.change(within(form).getByLabelText("Name (English)"), { target: { value: "Kit reminder" } });
-    fireEvent.change(within(form).getByLabelText("Name (Urdu)"), { target: { value: "کٹ یاد دہانی" } });
+    const form = screen.getByRole("dialog", { name: "New SMS" });
+    expect(within(form).queryByLabelText("Code")).not.toBeInTheDocument();
+    fireEvent.change(within(form).getByLabelText("Name"), { target: { value: "Kit reminder" } });
     fireEvent.change(within(form).getByLabelText("English template id"), { target: { value: "22001" } });
     fireEvent.change(within(form).getByLabelText("Send automatically"), { target: { value: "on" } });
 
@@ -86,11 +85,23 @@ describe("SmsTemplateList", () => {
     await waitFor(() =>
       expect(adminAppSettingsClient.createSmsTemplate).toHaveBeenCalledWith(
         expect.objectContaining({
-          messageCode: "kit_reminder", nameEn: "Kit reminder", nameUr: "کٹ یاد دہانی", templateIdEn: "22001",
+          nameEn: "Kit reminder", nameUr: "", templateIdEn: "22001",
           enabled: true, workflowStageCode: "documents_pending", customVariables: ["name"],
         })
       )
     );
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "New SMS" })).not.toBeInTheDocument());
+  });
+
+  it("closes the new SMS dialog on Cancel without saving", async () => {
+    vi.mocked(adminAppSettingsClient.listSmsTemplates).mockResolvedValue([OTP]);
+    await renderList();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Add SMS" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "New SMS" })).getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(adminAppSettingsClient.createSmsTemplate).not.toHaveBeenCalled();
   });
 
   it("shows a custom SMS by its own name and stage, and deletes it after confirming", async () => {

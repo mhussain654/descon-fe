@@ -45,7 +45,7 @@ export function BulkCallBatchDetail({ batchId }: { batchId: string }) {
     },
   ];
 
-  const stageKey = batch ? workflowStageLabelKey(batch.workflowStageCode) : undefined;
+  const stageKey = batch?.workflowStageCode ? workflowStageLabelKey(batch.workflowStageCode) : undefined;
 
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-5 sm:px-6 sm:py-6">
@@ -59,7 +59,7 @@ export function BulkCallBatchDetail({ batchId }: { batchId: string }) {
         {batch ? (
           <>
             <p className="mb-5 mt-1 text-sm text-text-secondary">
-              {batch.voice.name} · {stageKey ? t(stageKey) : batch.workflowStageCode} · {formatDate(batch.createdAt, language, { dateStyle: 'medium', timeStyle: 'short' })}
+              {batch.voice.name} · {stageKey ? t(stageKey) : batch.workflowStageCode || t('adminBulkCallStagePlaceholder')} · {formatDate(batch.createdAt, language, { dateStyle: 'medium', timeStyle: 'short' })}
             </p>
             <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
               <StatTile value={number(batch.counts.queued)} label={t('adminBulkCallItemQueued')} className="bg-info-subtle/55 text-info-emphasis" />

@@ -23,6 +23,7 @@ export function BulkCallBatchList() {
       key: 'stage',
       header: t('adminBulkCallBatchColumnStage'),
       render: (batch) => {
+        if (!batch.workflowStageCode) return t('adminBulkCallStagePlaceholder');
         const key = workflowStageLabelKey(batch.workflowStageCode);
         return key ? t(key) : batch.workflowStageCode;
       },

@@ -119,7 +119,8 @@ function toSmsTemplateRequestBody(input: SmsTemplateUpdateInput): Record<string,
   if (input.nameUr !== undefined) body.name_ur = input.nameUr.trim();
   if (input.workflowStageCode !== undefined) body.workflow_stage_code = input.workflowStageCode;
   if (input.customVariables !== undefined) body.custom_variables = input.customVariables;
-  if ('messageCode' in input) body.message_code = (input as SmsTemplateCreateInput).messageCode.trim().toLowerCase();
+  const messageCode = 'messageCode' in input ? (input as SmsTemplateCreateInput).messageCode?.trim() : undefined;
+  if (messageCode) body.message_code = messageCode.toLowerCase();
   return { sms_template: body };
 }
 

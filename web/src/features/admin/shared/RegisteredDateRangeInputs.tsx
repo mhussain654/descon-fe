@@ -6,6 +6,8 @@ interface RegisteredDateRangeInputsProps {
   value: RegisteredDateRange;
   onChange: (patch: RegisteredDateRange) => void;
   t: (key: TranslationKey) => string;
+  /** Optional short hint under the field. */
+  helperText?: string;
 }
 
 /**
@@ -13,10 +15,11 @@ interface RegisteredDateRangeInputsProps {
  * Pakistan time. Candidates arrive in import batches, so this picks out one
  * batch on any admin list, dashboard or report. One field holding both dates.
  */
-export function RegisteredDateRangeInputs({ value, onChange, t }: RegisteredDateRangeInputsProps) {
+export function RegisteredDateRangeInputs({ value, onChange, t, helperText }: RegisteredDateRangeInputsProps) {
   return (
     <DateRangeField
       label={t('adminRegisteredDateLabel')}
+      helperText={helperText}
       fromLabel={t('adminRegisteredFromLabel')}
       toLabel={t('adminRegisteredToLabel')}
       value={{ from: value.registeredFrom, to: value.registeredTo }}

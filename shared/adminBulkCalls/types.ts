@@ -4,9 +4,10 @@
 //   GET      /api/v1/admin/bulk_calls/candidates
 //   GET/POST /api/v1/admin/bulk_calls, GET /api/v1/admin/bulk_calls/{id}
 //
-// A "call type" is a named RoboCall voice. An admin picks one workflow stage and
-// one call type, sees which of that stage's candidates were already called with it,
-// and starts a batch for the next few (at most the batch limit). Web-only
+// A "call type" is a named RoboCall voice. An admin picks a call type and any
+// filters (stage included, each optional), sees which candidates were already
+// called with it, and starts a batch for the next few (at most the batch limit):
+// first calls, or calls again for those last called before a chosen day. Web-only
 // (AGENTS.md: "administrative workflows remain web-focused").
 
 import type { RegisteredDateRange } from '../adminCandidates/registeredDates';
@@ -49,9 +50,10 @@ export interface BulkCallCandidateRow {
 }
 
 export interface BulkCallSummary {
-  /** Everyone at the stage (and filters) who is active. */
+  /** Everyone matching the filters who is active. */
   matching: number;
   called: number;
+  /** Who the next batches would call in the chosen mode: still to call, or to call again. */
   remaining: number;
 }
 
@@ -64,12 +66,15 @@ export interface BulkCallPagination {
 
 export interface BulkCallCandidatesQuery extends RegisteredDateRange {
   voiceId: string;
-  stageCode: string;
+  /** Blank for every stage. */
+  stageCode?: string;
   countryCode?: string;
   projectCode?: string;
   craftCode?: string;
   search?: string;
   called: BulkCallCalledFilter;
+  /** With `called` or `all`: those last called before this day (YYYY-MM-DD) are due again. */
+  calledBefore?: string;
   page: number;
   pageSize: number;
 }
@@ -84,7 +89,11 @@ export interface BulkCallCandidatesResult {
 
 export interface StartBulkCallInput extends RegisteredDateRange {
   voiceId: string;
-  stageCode: string;
+  /** Blank for every stage. */
+  stageCode?: string;
+  /** Who the batch calls; `called` calls them again. Default `not_called`. */
+  called?: BulkCallCalledFilter;
+  calledBefore?: string;
   limit: number;
   countryCode?: string;
   projectCode?: string;
@@ -115,7 +124,8 @@ export interface BulkCallBatchItem {
 export interface BulkCallBatch {
   id: string;
   voice: { id: string; name: string };
-  workflowStageCode: string;
+  /** Null when the batch covered every stage. */
+  workflowStageCode: string | null;
   filters: Record<string, string>;
   requestedLimit: number;
   selectedCount: number;

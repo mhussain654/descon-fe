@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { documentQueries } from '../../../../../../shared/queryKeys/documentQueries';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createMockStaffAuthClient, MOCK_STAFF_ACCOUNTS, MOCK_STAFF_PASSWORD } from '../../../../../../shared/auth/staffAuthClient';
 import { LanguageProvider } from '../../../../contexts/LanguageContext';
@@ -27,10 +28,13 @@ function bankDetail(overrides: Record<string, unknown> = {}) {
   };
 }
 
+let lastQueryClient: QueryClient;
+
 async function renderCard(account: { email: string }) {
   const client = createMockStaffAuthClient({ delayMs: 0 });
   await client.signIn({ email: account.email, password: MOCK_STAFF_PASSWORD });
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  lastQueryClient = queryClient;
   return render(
     <QueryClientProvider client={queryClient}>
       <LanguageProvider>
@@ -63,6 +67,7 @@ describe('BankDetailReviewCard', () => {
     vi.mocked(adminBankDetailsClient.get).mockResolvedValue(bankDetail());
     vi.mocked(adminBankDetailsClient.verify).mockResolvedValue(bankDetail({ status: 'verified', reviewedAt: '2026-11-05T08:00:00Z' }));
     await renderCard(FINANCE);
+    const invalidate = vi.spyOn(lastQueryClient, 'invalidateQueries');
 
     fireEvent.click(await screen.findByRole('button', { name: 'Verify' }));
     await screen.findByText('Verify these bank details?');
@@ -71,6 +76,8 @@ describe('BankDetailReviewCard', () => {
 
     await waitFor(() => expect(adminBankDetailsClient.verify).toHaveBeenCalledWith('candidate-1', expect.stringMatching(/^admin-bank-detail-verified-/)));
     expect(await screen.findByText('Verified')).toBeInTheDocument();
+    // The review queue counts the bank details, so its counts refresh.
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: documentQueries.staffQueueAll() });
   });
 
   it('rejects with the reason typed', async () => {

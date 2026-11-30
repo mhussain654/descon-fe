@@ -353,7 +353,7 @@ function StaffUsersContent() {
   );
 }
 
-const MIN_PASSWORD_LENGTH = 6;
+const MIN_PASSWORD_LENGTH = 12;
 
 /**
  * Invite a staff member by email, or -- developers only -- create the account straight away with a

@@ -196,6 +196,18 @@ describe('createAdminAppSettingsClient (real)', () => {
     expect(template).toMatchObject({ messageCode: 'kit_reminder', custom: true, nameEn: 'Kit reminder', workflowStageCode: 'documents_pending' });
   });
 
+  it('leaves the code out when none is given, so the backend makes it from the name', async () => {
+    let sentBody: unknown;
+    globalThis.fetch = (async (_url: RequestInfo | URL, init?: RequestInit) => {
+      sentBody = JSON.parse(String(init?.body));
+      return jsonResponse(successEnvelope({ ...smsTemplatePayload(), message_code: 'kit_reminder', custom: true }), { status: 201 });
+    }) as typeof fetch;
+
+    await buildClient().createSmsTemplate({ nameEn: ' Kit reminder ', templateIdEn: '22001' });
+
+    expect(sentBody).toEqual({ sms_template: { name_en: 'Kit reminder', template_id_en: '22001' } });
+  });
+
   it('deletes a custom SMS', async () => {
     let request: { url: string; method?: string } = { url: '' };
     globalThis.fetch = (async (url: RequestInfo | URL, init?: RequestInit) => {

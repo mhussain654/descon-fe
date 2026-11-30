@@ -222,6 +222,23 @@ describe('createAdminBulkCallsClient (real)', () => {
     });
   });
 
+  describe('listCandidates for every stage and calling again', () => {
+    it('leaves the stage out for every stage, and sends the day only when calling again', async () => {
+      const urls: URL[] = [];
+      stubFetch(async (url) => {
+        urls.push(new URL(String(url)));
+        return jsonResponse({ data: [], meta: {}, errors: [] });
+      });
+
+      await buildClient().listCandidates({ voiceId: 'voice-1', called: 'called', calledBefore: '2026-11-20', page: 1, pageSize: 25 });
+      await buildClient().listCandidates({ voiceId: 'voice-1', called: 'not_called', calledBefore: '2026-11-20', page: 1, pageSize: 25 });
+
+      expect(urls[0].searchParams.has('filter[status]')).toBe(false);
+      expect(urls[0].searchParams.get('called_before')).toBe('2026-11-20');
+      expect(urls[1].searchParams.has('called_before')).toBe(false);
+    });
+  });
+
   describe('startBatch', () => {
     const input = { voiceId: 'voice-1', stageCode: 'verified', limit: 200, idempotencyKey: 'key-1' };
 
@@ -247,6 +264,21 @@ describe('createAdminBulkCallsClient (real)', () => {
         createdBy: { id: 'staff-1', role: 'admin' },
       });
       expect(batch.items).toBeUndefined();
+    });
+
+    it('sends every stage as null, and the call-again mode with its day', async () => {
+      let body = '';
+      stubFetch(async (_url, init) => {
+        body = String((init as RequestInit).body);
+        return jsonResponse(successEnvelope({ ...batchPayload(), workflow_stage_code: null }), { status: 201 });
+      });
+
+      const batch = await buildClient().startBatch({ voiceId: 'voice-1', called: 'called', calledBefore: '2026-11-20', limit: 50, idempotencyKey: 'key-2' });
+
+      expect(JSON.parse(body)).toEqual({
+        bulk_call: { robocall_voice_id: 'voice-1', workflow_stage_code: null, limit: 50, called: 'called', called_before: '2026-11-20' },
+      });
+      expect(batch.workflowStageCode).toBeNull();
     });
 
     it('sends the narrowing filters and search when set', async () => {

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Info, MessageSquare, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useLanguage } from '../../../../contexts/LanguageContext';
 import { useStaffAuth } from '../../../../contexts/StaffAuthContext';
-import { Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, ForbiddenState, Input, LoadingState, OfflineState, Select } from '../../../../design-system';
+import { Badge, Button, Card, ConfirmDialog, Dialog, DialogContent, EmptyState, ErrorState, ForbiddenState, Input, LoadingState, OfflineState, Select } from '../../../../design-system';
 import { formatDate } from '../../../../../../shared/i18n/locale';
 import type { TranslationKey } from '../../../../../../shared/i18n/translations';
 import { smsMessageLabel } from '../../../../../../shared/adminCandidateSms/messageLabels';
@@ -54,13 +54,13 @@ export function SmsTemplateList() {
         <p>{t('adminSmsTemplatesManualNote')}</p>
       </div>
       <div className="mb-4 flex justify-end">
-        <Button size="sm" onClick={() => setAdding(true)} disabled={adding}>
+        <Button size="sm" onClick={() => setAdding(true)}>
           <Plus className="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
           {t('adminSmsTemplatesAddAction')}
         </Button>
       </div>
+      {adding ? <EditMode onDone={() => setAdding(false)} /> : null}
       <div className="grid gap-4 xl:grid-cols-2">
-        {adding ? <EditMode onDone={() => setAdding(false)} /> : null}
         {templates.map((template) => <SmsTemplateRow key={template.messageCode} template={template} />)}
       </div>
     </>
@@ -122,14 +122,12 @@ const VARIABLE_SET_OPTIONS: { value: CustomSmsVariableSet; labelKey: Translation
   { value: 'name_country', labelKey: 'adminSmsTemplatesVariableSetNameCountry' },
 ];
 
-/** Edits a message, or adds a new custom one when no `template` is given. */
+/** Edits a message in its card, or adds a new custom one in a dialog when no `template` is given. */
 function EditMode({ template, onDone }: { template?: SmsTemplate; onDone: () => void }) {
   const { t, language } = useLanguage();
   const isNew = !template;
   const isCustom = isNew || template.custom;
-  const [messageCode, setMessageCode] = useState('');
   const [nameEn, setNameEn] = useState(template?.nameEn ?? '');
-  const [nameUr, setNameUr] = useState(template?.nameUr ?? '');
   const [templateIdEn, setTemplateIdEn] = useState(template?.templateIdEn ?? '');
   const [templateIdUr, setTemplateIdUr] = useState(template?.templateIdUr ?? '');
   const [enabled, setEnabled] = useState(template?.enabled ?? false);
@@ -142,38 +140,33 @@ function EditMode({ template, onDone }: { template?: SmsTemplate; onDone: () => 
   const mutation = isNew ? create : update;
   const label = template ? smsMessageLabel(template, t, language) : t('adminSmsTemplatesAddTitle');
   const missingStage = isCustom && enabled && !stageCode;
-  const missingName = isCustom && (!nameEn.trim() || !nameUr.trim() || (isNew && !messageCode.trim()));
+  const missingName = isCustom && !nameEn.trim();
 
   const save = () => {
     if (missingStage || missingName) return;
-    const custom = isCustom ? { nameEn, nameUr, workflowStageCode: stageCode, customVariables: CUSTOM_SMS_VARIABLE_SETS[variableSet] } : {};
+    // One name, shown in both languages: an Urdu name left from before is cleared.
+    const custom = isCustom ? { nameEn, nameUr: '', workflowStageCode: stageCode, customVariables: CUSTOM_SMS_VARIABLE_SETS[variableSet] } : {};
     const input = { templateIdEn, templateIdUr, ...(isNew || template.canDisable ? { enabled } : {}), ...custom };
-    if (isNew) create.mutate({ ...input, messageCode, nameEn, nameUr }, { onSuccess: onDone });
+    if (isNew) create.mutate({ ...input, nameEn }, { onSuccess: onDone });
     else update.mutate({ messageCode: template.messageCode, input }, { onSuccess: onDone });
   };
 
   const errorMessage = mutation.isError ? mutation.error.message || t('somethingWentWrong') : undefined;
   const deleteError = remove.isError ? remove.error.message || t('somethingWentWrong') : undefined;
 
-  return (
-    <Card className="h-full border-t-4 border-t-warning p-5 shadow-md">
-      <h3 className="mb-3 text-sm font-semibold text-text-primary">{label}</h3>
+  const body = (
+    <>
       <div className="space-y-3">
-        {isNew ? (
-          <Input
-            label={t('adminSmsTemplatesCodeLabel')}
-            helperText={t('adminSmsTemplatesCodeHint')}
-            value={messageCode}
-            onChange={(event) => setMessageCode(event.target.value)}
-            dir="ltr"
-            maxLength={50}
-            autoComplete="off"
-          />
-        ) : null}
         {isCustom ? (
           <>
-            <Input label={t('adminSmsTemplatesNameEnLabel')} value={nameEn} onChange={(event) => setNameEn(event.target.value)} maxLength={120} autoComplete="off" />
-            <Input label={t('adminSmsTemplatesNameUrLabel')} value={nameUr} onChange={(event) => setNameUr(event.target.value)} dir="rtl" maxLength={120} autoComplete="off" />
+            <Input
+              label={t('adminSmsTemplatesNameLabel')}
+              helperText={t('adminSmsTemplatesNameHint')}
+              value={nameEn}
+              onChange={(event) => setNameEn(event.target.value)}
+              maxLength={120}
+              autoComplete="off"
+            />
           </>
         ) : null}
         <Input
@@ -268,6 +261,23 @@ function EditMode({ template, onDone }: { template?: SmsTemplate; onDone: () => 
           isConfirming={remove.isPending}
         />
       ) : null}
+    </>
+  );
+
+  if (isNew) {
+    return (
+      <Dialog open onOpenChange={(open) => (!open && !mutation.isPending ? onDone() : undefined)}>
+        <DialogContent title={label} closeLabel={t('dsClose')}>
+          {body}
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  return (
+    <Card className="h-full border-t-4 border-t-warning p-5 shadow-md">
+      <h3 className="mb-3 text-sm font-semibold text-text-primary">{label}</h3>
+      {body}
     </Card>
   );
 }

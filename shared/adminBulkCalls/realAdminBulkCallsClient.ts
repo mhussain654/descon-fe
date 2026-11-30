@@ -62,7 +62,7 @@ interface BatchItemResponse {
 interface BatchResponse {
   id: string;
   voice: { id: string; name: string };
-  workflow_stage_code: string;
+  workflow_stage_code: string | null;
   filters: Record<string, string> | null;
   requested_limit: number;
   selected_count: number;
@@ -138,7 +138,7 @@ function toBatch(data: BatchResponse): BulkCallBatch {
   return {
     id: data.id,
     voice: data.voice,
-    workflowStageCode: data.workflow_stage_code,
+    workflowStageCode: data.workflow_stage_code ?? null,
     filters: data.filters ?? {},
     requestedLimit: data.requested_limit,
     selectedCount: data.selected_count,
@@ -171,7 +171,7 @@ function toSummary(raw: unknown): BulkCallSummary {
 function buildCandidatesQuery(query: BulkCallCandidatesQuery): string {
   const params = new URLSearchParams();
   params.set('robocall_voice_id', query.voiceId);
-  params.set('filter[status]', query.stageCode);
+  if (query.stageCode) params.set('filter[status]', query.stageCode);
   if (query.countryCode) params.set('filter[country_code]', query.countryCode);
   if (query.projectCode) params.set('filter[project_code]', query.projectCode);
   if (query.craftCode) params.set('filter[craft_code]', query.craftCode);
@@ -179,6 +179,7 @@ function buildCandidatesQuery(query: BulkCallCandidatesQuery): string {
   if (query.registeredTo) params.set('filter[registered_to]', query.registeredTo);
   if (query.search) params.set('search', query.search);
   params.set('called', query.called);
+  if (query.called !== 'not_called' && query.calledBefore) params.set('called_before', query.calledBefore);
   params.set('page[number]', String(query.page));
   params.set('page[size]', String(query.pageSize));
   return `?${params.toString()}`;
@@ -323,8 +324,11 @@ export function createAdminBulkCallsClient(options: RealAdminBulkCallsClientOpti
             {
               bulk_call: {
                 robocall_voice_id: input.voiceId,
-                workflow_stage_code: input.stageCode,
+                workflow_stage_code: input.stageCode || null,
                 limit: input.limit,
+                ...(input.called && input.called !== 'not_called'
+                  ? { called: input.called, ...(input.calledBefore ? { called_before: input.calledBefore } : {}) }
+                  : {}),
                 ...(input.search ? { search: input.search } : {}),
                 ...(Object.keys(filter).length > 0 ? { filter } : {}),
               },

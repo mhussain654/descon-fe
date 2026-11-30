@@ -27,16 +27,24 @@ const CALLED_OPTIONS: { value: BulkCallCalledFilter; labelKey: TranslationKey }[
 ];
 
 function stageName(code: string, t: (key: TranslationKey) => string): string {
+  if (!code) return t('adminBulkCallStagePlaceholder');
   const key = workflowStageLabelKey(code);
   return key ? t(key) : code;
 }
 
+/** Today in Pakistan (YYYY-MM-DD): the default "call again if last called before" day. */
+function pakistanToday(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi' }).format(new Date());
+}
+
 /**
- * The bulk-call page's working area: choose one workflow stage and one call type,
- * see who at that stage is still to be called (and who already was), and start a
- * batch for the next few -- at most the batch limit the backend enforces. After a
- * batch the list refreshes, so what is left to call is always visible and another
- * batch can be started for the rest.
+ * The bulk-call page's working area: choose a call type and any filters (each
+ * optional, stage included), see who is still to be called (and who already
+ * was), and start a batch for the next few -- at most the batch limit the
+ * backend enforces. "Already called" (or "Everyone") calls people again: those
+ * last called before the chosen day, so nobody gets two calls in one round.
+ * After a batch the list refreshes, so what is left is always visible and
+ * another batch can be started for the rest.
  */
 export function BulkCallPlanner() {
   const { t, language } = useLanguage();
@@ -45,6 +53,7 @@ export function BulkCallPlanner() {
   const [stageCode, setStageCode] = useState('');
   const [voiceId, setVoiceId] = useState('');
   const [called, setCalled] = useState<BulkCallCalledFilter>('not_called');
+  const [calledBefore, setCalledBefore] = useState(pakistanToday);
   const [searchDraft, setSearchDraft] = useState('');
   // Country and registered dates narrow the call to one import batch.
   const [batch, setBatch] = useState<{ countryCode?: string } & RegisteredDateRange>({});
@@ -54,13 +63,15 @@ export function BulkCallPlanner() {
   const [started, setStarted] = useState<BulkCallBatch | null>(null);
 
   // A changed selection starts again from the first page.
-  useEffect(() => setPage(1), [stageCode, voiceId, called, search]);
+  useEffect(() => setPage(1), [stageCode, voiceId, called, calledBefore, search]);
 
   const activeVoices = (voices.data ?? []).filter((voice) => voice.active);
   const chosenVoice = activeVoices.find((voice) => voice.id === voiceId);
-  const ready = stageCode !== '' && chosenVoice !== undefined;
+  const ready = chosenVoice !== undefined;
+  const recalling = called !== 'not_called';
+  const mode = { called, ...(recalling ? { calledBefore } : {}) };
   const query: BulkCallCandidatesQuery | undefined = ready
-    ? { voiceId, stageCode, called, search: search || undefined, page, pageSize: PAGE_SIZE, ...batch }
+    ? { voiceId, stageCode: stageCode || undefined, ...mode, search: search || undefined, page, pageSize: PAGE_SIZE, ...batch }
     : undefined;
   const candidates = useBulkCallCandidates(query);
 
@@ -71,7 +82,7 @@ export function BulkCallPlanner() {
 
   const startBatch = () =>
     start.mutate(
-      { voiceId, stageCode, limit: nextCount, search: search || undefined, ...batch },
+      { voiceId, stageCode: stageCode || undefined, ...mode, limit: nextCount, search: search || undefined, ...batch },
       {
         onSuccess: (batch) => {
           setConfirmOpen(false);
@@ -117,12 +128,16 @@ export function BulkCallPlanner() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Select
             label={t('adminBulkCallStageLabel')}
+            helperText={t('adminBulkCallStageHint')}
+            helperSize="xs"
             value={stageCode}
             onChange={(event) => setStageCode(event.target.value)}
             options={[{ value: '', label: t('adminBulkCallStagePlaceholder') }, ...ORDERED_WORKFLOW_STAGE_CODES.map((code) => ({ value: code, label: stageName(code, t) }))]}
           />
           <Select
             label={t('adminBulkCallVoiceLabel')}
+            helperText={t('adminBulkCallVoiceHint')}
+            helperSize="xs"
             value={voiceId}
             onChange={(event) => setVoiceId(event.target.value)}
             options={[
@@ -132,6 +147,8 @@ export function BulkCallPlanner() {
           />
           <Select
             label={t('adminBulkCallShowLabel')}
+            helperText={t('adminBulkCallShowHint')}
+            helperSize="xs"
             value={called}
             onChange={(event) => setCalled(event.target.value as BulkCallCalledFilter)}
             options={CALLED_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) }))}
@@ -139,10 +156,13 @@ export function BulkCallPlanner() {
           <Input
             label={t('adminBulkCallSearchLabel')}
             placeholder={t('adminBulkCallSearchPlaceholder')}
+            helperText={t('adminBulkCallSearchHint')}
+            helperSize="xs"
             value={searchDraft}
             onChange={(event) => setSearchDraft(event.target.value)}
           />
           <CountryFilterSelect
+            helperText={t('adminBulkCallCountryHint')}
             value={batch.countryCode}
             onChange={(countryCode) => {
               setBatch((current) => ({ ...current, countryCode }));
@@ -151,6 +171,7 @@ export function BulkCallPlanner() {
             t={t}
           />
           <RegisteredDateRangeInputs
+            helperText={t('adminBulkCallRegisteredHint')}
             value={batch}
             onChange={(patch) => {
               setBatch((current) => ({ ...current, ...patch }));
@@ -158,6 +179,17 @@ export function BulkCallPlanner() {
             }}
             t={t}
           />
+          {recalling ? (
+            <Input
+              type="date"
+              label={t('adminBulkCallCalledBeforeLabel')}
+              helperText={t('adminBulkCallCalledBeforeHint')}
+              helperSize="xs"
+              value={calledBefore}
+              max={pakistanToday()}
+              onChange={(event) => setCalledBefore(event.target.value || pakistanToday())}
+            />
+          ) : null}
         </div>
         {voices.isSuccess && activeVoices.length === 0 ? <p className="mt-4 text-sm text-text-secondary">{t('adminBulkCallNoCallTypes')}</p> : null}
       </Card>
@@ -188,7 +220,11 @@ export function BulkCallPlanner() {
               <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <StatTile value={number(summary.matching)} label={t('adminBulkCallTileMatching')} className="bg-brand-subtle/45 text-brand" />
                 <StatTile value={number(summary.called)} label={t('adminBulkCallTileCalled')} className="bg-success-subtle/55 text-success-emphasis" />
-                <StatTile value={number(summary.remaining)} label={t('adminBulkCallTileRemaining')} className="bg-warning-subtle/55 text-warning-emphasis" />
+                <StatTile
+                  value={number(summary.remaining)}
+                  label={t(called === 'called' ? 'adminBulkCallTileRecall' : 'adminBulkCallTileRemaining')}
+                  className="bg-warning-subtle/55 text-warning-emphasis"
+                />
                 <StatTile value={number(batchLimit)} label={t('adminBulkCallTileLimit')} className="bg-info-subtle/55 text-info-emphasis" />
               </div>
 
@@ -205,7 +241,7 @@ export function BulkCallPlanner() {
                     </div>
                     <Button onClick={() => setConfirmOpen(true)} disabled={start.isPending}>
                       <PhoneCall className="me-1.5 h-4 w-4" aria-hidden="true" />
-                      {interpolate(t('adminBulkCallStartAction'), { count: number(nextCount) })}
+                      {interpolate(t(called === 'called' ? 'adminBulkCallRecallAction' : 'adminBulkCallStartAction'), { count: number(nextCount) })}
                     </Button>
                   </div>
                 ) : (

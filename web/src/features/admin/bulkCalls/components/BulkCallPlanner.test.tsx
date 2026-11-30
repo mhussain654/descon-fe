@@ -35,12 +35,52 @@ async function choose(stage = "verified", voiceId = "voice-1") {
 }
 
 describe("BulkCallPlanner", () => {
-  it("asks for a stage and a call type before showing anyone, and offers only active call types", async () => {
+  it("asks only for a call type before showing anyone, and offers only active call types", async () => {
     await renderPlanner();
 
-    expect(screen.getByText("Choose a workflow stage and a call type to see the candidates.")).toBeInTheDocument();
+    expect(screen.getByText("Choose a call type to see the candidates.")).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: "Flight" })).not.toBeInTheDocument();
     expect(client.listCandidates).not.toHaveBeenCalled();
+    // Each filter says in a few words what it does.
+    expect(screen.getByText("Only candidates at this stage")).toBeInTheDocument();
+    expect(screen.getByText("The recorded message that plays")).toBeInTheDocument();
+    expect(screen.getByText("Who is listed and called")).toBeInTheDocument();
+    expect(screen.getByText("Day candidates were added or imported")).toBeInTheDocument();
+  });
+
+  it("lists every stage when no stage is chosen", async () => {
+    client.listCandidates.mockResolvedValue(candidatesResult());
+    await renderPlanner();
+
+    fireEvent.change(screen.getByLabelText("Call type"), { target: { value: "voice-1" } });
+
+    await waitFor(() =>
+      expect(client.listCandidates).toHaveBeenCalledWith(expect.objectContaining({ voiceId: "voice-1", stageCode: undefined, called: "not_called" }))
+    );
+  });
+
+  it("calls people again, last called before the chosen day, from 'Already called'", async () => {
+    client.listCandidates.mockResolvedValue(candidatesResult());
+    client.startBatch.mockResolvedValue(batch());
+    await renderPlanner();
+    await choose();
+    await screen.findByText("Ahmed Khan");
+
+    fireEvent.change(screen.getByLabelText("Show"), { target: { value: "called" } });
+    const day = screen.getByLabelText("Call again if last called before");
+    expect(screen.getByText("Skips anyone called since this day")).toBeInTheDocument();
+    fireEvent.change(day, { target: { value: "2026-11-20" } });
+
+    await waitFor(() =>
+      expect(client.listCandidates).toHaveBeenLastCalledWith(expect.objectContaining({ called: "called", calledBefore: "2026-11-20", page: 1 }))
+    );
+    expect(screen.getByText("To call again")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Call again: next 200" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start calling" }));
+
+    await waitFor(() =>
+      expect(client.startBatch).toHaveBeenCalledWith(expect.objectContaining({ called: "called", calledBefore: "2026-11-20", stageCode: "verified" }))
+    );
   });
 
   it("lists the stage's candidates with their call state, the totals, and a button for the next batch", async () => {
@@ -104,6 +144,7 @@ describe("BulkCallPlanner", () => {
       expect(client.startBatch).toHaveBeenCalledWith({
         voiceId: "voice-1",
         stageCode: "verified",
+        called: "not_called",
         limit: 200,
         search: undefined,
         idempotencyKey: expect.stringMatching(/^admin-bulk-call-/),
@@ -168,7 +209,7 @@ describe("BulkCallPlanner", () => {
 
     expect(await screen.findByText("No one is left to call here.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Call next/ })).not.toBeInTheDocument();
-    expect(screen.getByText("Everyone at this stage has been called, or no one is at it.")).toBeInTheDocument();
+    expect(screen.getByText("Everyone here has been called, or no one matches.")).toBeInTheDocument();
   });
 
   it("asks for the list again, with the right filter, when 'Show' changes", async () => {
