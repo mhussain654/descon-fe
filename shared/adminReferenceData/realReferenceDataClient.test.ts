@@ -64,7 +64,7 @@ describe('reference data client', () => {
 
     expect(seen[0].url).toBe('http://example.test/api/v1/admin/crafts?include_retired=true');
     expect(crafts).toEqual([
-      { code: 'welder', name: 'Welder', nameEn: 'Welder', nameUr: 'ویلڈر', active: false, updatedAt: '2026-11-26T09:00:00Z', isDriver: false },
+      { code: 'welder', name: 'Welder', nameEn: 'Welder', nameUr: 'ویلڈر', active: false, updatedAt: '2026-11-26T09:00:00Z', isDriver: false, importAliases: [] },
     ]);
   });
 

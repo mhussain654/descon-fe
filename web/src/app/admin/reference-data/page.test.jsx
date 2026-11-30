@@ -41,8 +41,8 @@ const client = vi.mocked(adminReferenceDataClient);
 const DEVELOPER = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "developer");
 const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "admin");
 
-const qatar = { code: "qatar", name: "Qatar", nameEn: "Qatar", nameUr: "قطر", active: true, updatedAt: "2026-11-26T09:00:00Z" };
-const oman = { code: "oman", name: "Oman", nameEn: "Oman", nameUr: "عمان", active: false, updatedAt: "2026-11-26T09:00:00Z" };
+const qatar = { code: "qatar", name: "Qatar", nameEn: "Qatar", nameUr: "قطر", active: true, updatedAt: "2026-11-26T09:00:00Z", importAliases: [] };
+const oman = { code: "oman", name: "Oman", nameEn: "Oman", nameUr: "عمان", active: false, updatedAt: "2026-11-26T09:00:00Z", importAliases: [] };
 
 async function signInAs(account) {
   const auth = createMockStaffAuthClient({ delayMs: 0 });
@@ -116,8 +116,33 @@ describe("AdminReferenceDataPage", () => {
         code: "driver_heavy",
         nameEn: "Heavy driver",
         nameUr: "ہیوی ڈرائیور",
+        importAliases: [],
         isDriver: true,
       })
+    );
+  });
+
+  it("shows a country's other import names and saves new ones, trimmed and lowercased", async () => {
+    client.listLookups.mockResolvedValue([{ ...qatar, importAliases: ["qtr"] }]);
+    client.updateLookup.mockResolvedValue({ ...qatar, importAliases: ["qtr", "doha"] });
+    renderAt("/admin/reference-data", await signInAs(DEVELOPER));
+
+    const row = (await screen.findByText("قطر")).closest("tr");
+    expect(within(row).getByText("qtr")).toBeInTheDocument();
+    fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
+
+    const field = await screen.findByLabelText("Other names for import");
+    expect(field).toHaveValue("qtr");
+    fireEvent.change(field, { target: { value: " QTR ,  Doha, qtr, " } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(client.updateLookup).toHaveBeenCalledWith(
+        "countries",
+        "qatar",
+        expect.objectContaining({ importAliases: ["qtr", "doha"] }),
+        qatar.updatedAt
+      )
     );
   });
 

@@ -48,6 +48,11 @@ export function LookupSection({ kind }: { kind: LookupKind }) {
     { key: 'code', header: t('adminRefDataCode'), render: (row) => <span className="font-mono text-sm">{row.code}</span> },
     { key: 'nameEn', header: t('adminRefDataNameEn'), render: (row) => row.nameEn },
     { key: 'nameUr', header: t('adminRefDataNameUr'), render: (row) => <span dir="rtl">{row.nameUr}</span> },
+    {
+      key: 'importAliases',
+      header: t('adminRefDataImportAliases'),
+      render: (row) => (row.importAliases.length > 0 ? <span className="text-sm">{row.importAliases.join(', ')}</span> : <span className="text-text-tertiary">—</span>),
+    },
     ...(kind === 'crafts'
       ? [{ key: 'driver', header: t('adminRefDataDriver'), render: (row: LookupRecord) => (row.isDriver ? t('adminRefDataYes') : t('adminRefDataNo')) }]
       : []),
@@ -104,6 +109,7 @@ function LookupDialog({ kind, editing, onClose }: { kind: LookupKind; editing: E
   const [nameEn, setNameEn] = useState('');
   const [nameUr, setNameUr] = useState('');
   const [isDriver, setIsDriver] = useState(false);
+  const [importAliases, setImportAliases] = useState('');
   const [missing, setMissing] = useState(false);
 
   useEffect(() => {
@@ -113,6 +119,7 @@ function LookupDialog({ kind, editing, onClose }: { kind: LookupKind; editing: E
     setNameEn(record?.nameEn ?? '');
     setNameUr(record?.nameUr ?? '');
     setIsDriver(record?.isDriver ?? false);
+    setImportAliases(record?.importAliases.join(', ') ?? '');
     setMissing(false);
     mutation.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reset the form each time it opens
@@ -127,7 +134,7 @@ function LookupDialog({ kind, editing, onClose }: { kind: LookupKind; editing: E
       setMissing(true);
       return;
     }
-    const input = { nameEn, nameUr, ...(kind === 'crafts' ? { isDriver } : {}) };
+    const input = { nameEn, nameUr, importAliases: parseImportAliases(importAliases), ...(kind === 'crafts' ? { isDriver } : {}) };
     const onSuccess = () => {
       toast.success(t('adminRefDataSaved'));
       onClose();
@@ -160,6 +167,14 @@ function LookupDialog({ kind, editing, onClose }: { kind: LookupKind; editing: E
           />
           <Input label={t('adminRefDataNameEn')} value={nameEn} maxLength={120} onChange={(event) => setNameEn(event.target.value)} errorMessage={required(nameEn) ?? fieldError('name_en')} />
           <Input label={t('adminRefDataNameUr')} value={nameUr} maxLength={120} dir="rtl" onChange={(event) => setNameUr(event.target.value)} errorMessage={required(nameUr) ?? fieldError('name_ur')} />
+          <Input
+            label={t('adminRefDataImportAliases')}
+            value={importAliases}
+            maxLength={1000}
+            helperText={t('adminRefDataImportAliasesHelp')}
+            onChange={(event) => setImportAliases(event.target.value)}
+            errorMessage={fieldError('import_aliases')}
+          />
           {kind === 'crafts' ? (
             <label className="flex items-center gap-2 text-sm font-medium text-text-secondary">
               <input type="checkbox" checked={isDriver} onChange={(event) => setIsDriver(event.target.checked)} className="h-4 w-4 accent-brand" />
@@ -179,6 +194,11 @@ function LookupDialog({ kind, editing, onClose }: { kind: LookupKind; editing: E
       </DialogContent>
     </Dialog>
   );
+}
+
+/** "KSA, Saudia" -> ["ksa", "saudia"]: trimmed, lowercased and unique, like the backend stores them. */
+function parseImportAliases(value: string): string[] {
+  return [...new Set(value.split(',').map((name) => name.trim().replace(/\s+/g, ' ').toLowerCase()).filter(Boolean))];
 }
 
 function DeleteLookupDialog({ kind, record, onClose }: { kind: LookupKind; record: LookupRecord | null; onClose: () => void }) {

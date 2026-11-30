@@ -28,6 +28,7 @@ interface LookupResponse {
   active: boolean;
   updated_at: string;
   is_driver?: boolean;
+  import_aliases?: string[];
 }
 
 interface MatrixResponse {
@@ -95,6 +96,7 @@ function toLookup(data: LookupResponse): LookupRecord {
     active: data.active,
     updatedAt: data.updated_at,
     ...(typeof data.is_driver === 'boolean' ? { isDriver: data.is_driver } : {}),
+    importAliases: data.import_aliases ?? [],
   };
 }
 
@@ -216,6 +218,7 @@ export function createReferenceDataClient(options: RealReferenceDataClientOption
       name_en: input.nameEn.trim(),
       name_ur: input.nameUr.trim(),
       ...(kind === 'crafts' && input.isDriver !== undefined ? { is_driver: input.isDriver } : {}),
+      ...(input.importAliases !== undefined ? { import_aliases: input.importAliases } : {}),
     };
   }
 

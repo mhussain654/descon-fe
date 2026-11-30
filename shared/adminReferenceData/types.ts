@@ -18,6 +18,8 @@ export interface LookupRecord {
   updatedAt: string;
   /** Crafts only. */
   isDriver?: boolean;
+  /** Other names a client's candidate file may use for it (e.g. "ksa"), lowercased; the import matches them too. */
+  importAliases: string[];
 }
 
 export interface LookupInput {
@@ -25,6 +27,7 @@ export interface LookupInput {
   nameEn: string;
   nameUr: string;
   isDriver?: boolean;
+  importAliases?: string[];
 }
 
 export type ReferenceDataErrorCode =
