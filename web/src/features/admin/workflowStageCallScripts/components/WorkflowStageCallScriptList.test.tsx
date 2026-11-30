@@ -138,6 +138,8 @@ describe("WorkflowStageCallScriptList", () => {
       expect(adminWorkflowStageCallScriptsClient.updateWorkflowStageCallScript).toHaveBeenCalledWith("verified", {
         voiceId: "102",
         active: true,
+        titleEn: "",
+        titleUr: "",
       })
     );
     await waitFor(() => expect(screen.queryByLabelText("Voice ID")).not.toBeInTheDocument());
@@ -202,7 +204,31 @@ describe("WorkflowStageCallScriptList", () => {
       expect(adminWorkflowStageCallScriptsClient.updateWorkflowStageCallScript).toHaveBeenCalledWith("verified", {
         voiceId: "205",
         active: true,
+        titleEn: "",
+        titleUr: "",
       })
+    );
+  });
+
+  it("shows a call block by its own name, and renames it", async () => {
+    adminWorkflowStageCallScriptsClient.listWorkflowStageCallScripts.mockResolvedValue([
+      script({ voiceId: "102", titleEn: "Verification call" }),
+    ]);
+    adminWorkflowStageCallScriptsClient.updateWorkflowStageCallScript.mockResolvedValue(script({ voiceId: "102" }));
+    const client = await signInAs(HR);
+
+    renderList(client);
+    expect(await screen.findByText("Verification call")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.change(screen.getByLabelText("Name (English)"), { target: { value: "Documents verified" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(adminWorkflowStageCallScriptsClient.updateWorkflowStageCallScript).toHaveBeenCalledWith(
+        "verified",
+        expect.objectContaining({ titleEn: "Documents verified", titleUr: "" })
+      )
     );
   });
 

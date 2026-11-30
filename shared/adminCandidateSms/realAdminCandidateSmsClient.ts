@@ -17,6 +17,7 @@ import type {
 interface DeliveryResponse {
   id: string;
   message_code: string;
+  name?: string | null;
   locale: SmsLocale;
   status: CandidateSmsDelivery['status'];
   error_code: string | null;
@@ -31,6 +32,7 @@ interface OverviewResponse {
   senders: { code: SmsSender; sender_id: string }[];
   messages: {
     message_code: string;
+    name?: string | null;
     automatic: boolean;
     locales: SmsLocale[];
     variables: string[];
@@ -49,6 +51,7 @@ function toDelivery(data: DeliveryResponse): CandidateSmsDelivery {
   return {
     id: data.id,
     messageCode: data.message_code,
+    ...(data.name ? { name: data.name } : {}),
     locale: data.locale,
     status: data.status,
     errorCode: data.error_code ?? undefined,
@@ -65,6 +68,7 @@ function toOverview(data: OverviewResponse): CandidateSmsOverview {
     senders: data.senders.map((option) => ({ code: option.code, senderId: option.sender_id })),
     messages: data.messages.map((message) => ({
       messageCode: message.message_code,
+      ...(message.name ? { name: message.name } : {}),
       automatic: message.automatic,
       locales: message.locales,
       variables: message.variables,

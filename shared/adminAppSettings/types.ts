@@ -3,7 +3,9 @@
 //   GET   /api/v1/admin/app_feature_setting
 //   PATCH /api/v1/admin/app_feature_setting
 //   GET   /api/v1/admin/sms_templates
+//   POST  /api/v1/admin/sms_templates
 //   PATCH /api/v1/admin/sms_templates/{message_code}
+//   DELETE /api/v1/admin/sms_templates/{message_code}
 //
 // The feature switches are a singleton. A feature runs only when its switch is
 // on AND the server is set up for it (`serverReady`), so the page can explain
@@ -57,9 +59,19 @@ export interface AdminAppSettingsUpdateInput {
   voucherGraceDays?: number;
 }
 
+/** The values a developer-added message's template may use; the system fills them in. */
+export const CUSTOM_SMS_VARIABLES = ['name', 'country'] as const;
+export type CustomSmsVariable = (typeof CUSTOM_SMS_VARIABLES)[number];
+
 export interface SmsTemplate {
   /** Backend message code, e.g. `otp`, `fee_pending`. */
   messageCode: string;
+  /** Added by a developer (its own names, values and stage) rather than built in. */
+  custom: boolean;
+  nameEn: string | null;
+  nameUr: string | null;
+  /** Custom messages: the workflow stage it is sent on automatically, if any. */
+  workflowStageCode: string | null;
   /** send.pk template ids; null when not set (a message with no English id is not sent). */
   templateIdEn: string | null;
   templateIdUr: string | null;
@@ -76,6 +88,18 @@ export interface SmsTemplateUpdateInput {
   templateIdEn?: string;
   templateIdUr?: string;
   enabled?: boolean;
+  /** Custom messages only. */
+  nameEn?: string;
+  nameUr?: string;
+  /** Blank: sent by hand only. */
+  workflowStageCode?: string;
+  customVariables?: CustomSmsVariable[];
+}
+
+export interface SmsTemplateCreateInput extends SmsTemplateUpdateInput {
+  messageCode: string;
+  nameEn: string;
+  nameUr: string;
 }
 
 export type AdminAppSettingsErrorCode =
@@ -100,4 +124,7 @@ export interface AdminAppSettingsClient {
   updateAppSettings(input: AdminAppSettingsUpdateInput): Promise<AdminAppSettings>;
   listSmsTemplates(): Promise<SmsTemplate[]>;
   updateSmsTemplate(messageCode: string, input: SmsTemplateUpdateInput): Promise<SmsTemplate>;
+  createSmsTemplate(input: SmsTemplateCreateInput): Promise<SmsTemplate>;
+  /** Custom messages nothing was sent with only. */
+  deleteSmsTemplate(messageCode: string): Promise<void>;
 }

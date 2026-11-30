@@ -29,6 +29,8 @@ interface WorkflowStageCallScriptResponse {
   workflow_stage_code: string;
   voice_id: string | null;
   active: boolean;
+  title_en?: string | null;
+  title_ur?: string | null;
   updated_by: WorkflowStageCallScriptActorResponse | null;
   updated_at: string;
 }
@@ -49,6 +51,8 @@ function toWorkflowStageCallScript(data: WorkflowStageCallScriptResponse): Workf
     workflowStageCode: data.workflow_stage_code,
     voiceId: data.voice_id ?? undefined,
     active: data.active,
+    titleEn: data.title_en ?? undefined,
+    titleUr: data.title_ur ?? undefined,
     updatedBy: toActorRef(data.updated_by),
     updatedAt: data.updated_at,
   };
@@ -122,6 +126,8 @@ export function createAdminWorkflowStageCallScriptsClient(
               workflow_stage_call_script: {
                 voice_id: input.voiceId.trim() || null,
                 active: input.active,
+                ...(input.titleEn !== undefined ? { title_en: input.titleEn.trim() } : {}),
+                ...(input.titleUr !== undefined ? { title_ur: input.titleUr.trim() } : {}),
               },
             },
             { headers: { Authorization: `Bearer ${token}`, 'X-Locale': getLocale() } }

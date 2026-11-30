@@ -27,6 +27,9 @@ export interface WorkflowStageCallScript {
   /** Absent until an admin sets one -- no call is placed for the stage meanwhile. */
   voiceId?: string;
   active: boolean;
+  /** The block's own name; absent shows the stage's name. */
+  titleEn?: string;
+  titleUr?: string;
   updatedBy?: WorkflowStageCallScriptActorRef;
   updatedAt: string;
 }
@@ -35,6 +38,9 @@ export interface WorkflowStageCallScriptUpdateInput {
   /** Blank clears the voice. */
   voiceId: string;
   active: boolean;
+  /** Blank shows the stage's name again. */
+  titleEn?: string;
+  titleUr?: string;
 }
 
 export type WorkflowStageCallScriptErrorCode =

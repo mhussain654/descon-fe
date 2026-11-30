@@ -9,7 +9,7 @@ import type { SmsTemplate } from "../../../../lib/admin-app-settings-client";
 import { SmsTemplateList } from "./SmsTemplateList";
 
 vi.mock("../../../../lib/admin-app-settings-client", () => ({
-  adminAppSettingsClient: { listSmsTemplates: vi.fn(), updateSmsTemplate: vi.fn() },
+  adminAppSettingsClient: { listSmsTemplates: vi.fn(), updateSmsTemplate: vi.fn(), createSmsTemplate: vi.fn(), deleteSmsTemplate: vi.fn() },
 }));
 
 const DEVELOPER = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "developer")!;
@@ -32,6 +32,10 @@ async function renderList() {
 function template(overrides: Partial<SmsTemplate> = {}): SmsTemplate {
   return {
     messageCode: "fee_pending",
+    custom: false,
+    nameEn: null,
+    nameUr: null,
+    workflowStageCode: null,
     templateIdEn: "20010",
     templateIdUr: null,
     enabled: true,
@@ -53,7 +57,59 @@ describe("SmsTemplateList", () => {
   afterEach(() => {
     vi.mocked(adminAppSettingsClient.listSmsTemplates).mockReset();
     vi.mocked(adminAppSettingsClient.updateSmsTemplate).mockReset();
+    vi.mocked(adminAppSettingsClient.createSmsTemplate).mockReset();
+    vi.mocked(adminAppSettingsClient.deleteSmsTemplate).mockReset();
     sessionStorage.clear();
+  });
+
+  it("adds a custom SMS with its names, template ids, stage and values", async () => {
+    vi.mocked(adminAppSettingsClient.listSmsTemplates).mockResolvedValue([OTP]);
+    vi.mocked(adminAppSettingsClient.createSmsTemplate).mockResolvedValue(template({ messageCode: "kit_reminder", custom: true }));
+    await renderList();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Add SMS" }));
+    const form = card("New SMS");
+    fireEvent.change(within(form).getByLabelText("Code"), { target: { value: "kit_reminder" } });
+    fireEvent.change(within(form).getByLabelText("Name (English)"), { target: { value: "Kit reminder" } });
+    fireEvent.change(within(form).getByLabelText("Name (Urdu)"), { target: { value: "کٹ یاد دہانی" } });
+    fireEvent.change(within(form).getByLabelText("English template id"), { target: { value: "22001" } });
+    fireEvent.change(within(form).getByLabelText("Send automatically"), { target: { value: "on" } });
+
+    expect(within(form).getByText("Choose a stage to send it automatically.")).toBeInTheDocument();
+    expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
+
+    fireEvent.change(within(form).getByLabelText("Sent on stage"), { target: { value: "documents_pending" } });
+    fireEvent.click(within(form).getByLabelText(/Candidate name/));
+    fireEvent.click(within(form).getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(adminAppSettingsClient.createSmsTemplate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          messageCode: "kit_reminder", nameEn: "Kit reminder", nameUr: "کٹ یاد دہانی", templateIdEn: "22001",
+          enabled: true, workflowStageCode: "documents_pending", customVariables: ["name"],
+        })
+      )
+    );
+  });
+
+  it("shows a custom SMS by its own name and stage, and deletes it after confirming", async () => {
+    const custom = template({
+      messageCode: "kit_reminder", custom: true, nameEn: "Kit reminder", nameUr: "کٹ", workflowStageCode: "documents_pending",
+      enabled: true, variables: ["name"],
+    });
+    vi.mocked(adminAppSettingsClient.listSmsTemplates).mockResolvedValue([custom]);
+    vi.mocked(adminAppSettingsClient.deleteSmsTemplate).mockResolvedValue(undefined);
+    await renderList();
+
+    const view = card(await screen.findByRole("heading", { name: "Kit reminder" }).then((node) => node.textContent ?? ""));
+    expect(within(view).getByText("Added")).toBeInTheDocument();
+    expect(within(view).getByText(/Sent on stage: Documents Pending/)).toBeInTheDocument();
+
+    fireEvent.click(within(view).getByRole("button", { name: /Edit/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Delete" }).at(-1)!);
+
+    await waitFor(() => expect(adminAppSettingsClient.deleteSmsTemplate).toHaveBeenCalledWith("kit_reminder"));
   });
 
   it("shows each message with its template ids, status and the values its template must use", async () => {

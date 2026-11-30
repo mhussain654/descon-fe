@@ -41,7 +41,7 @@ function ViewMode({ script, onEdit }: { script: WorkflowStageCallScript; onEdit:
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-subtle text-brand"><Mic className="h-4 w-4" aria-hidden="true" /></span>
-          <h3 className="text-sm font-semibold text-text-primary">{stageLabel(script.workflowStageCode, t)}</h3>
+          <h3 className="text-sm font-semibold text-text-primary">{blockLabel(script, t, language)}</h3>
           <Badge tone={script.active ? 'success' : 'neutral'}>
             {script.active ? t('adminWorkflowStageCallScriptActive') : t('adminWorkflowStageCallScriptInactive')}
           </Badge>
@@ -69,7 +69,9 @@ function ViewMode({ script, onEdit }: { script: WorkflowStageCallScript; onEdit:
 }
 
 function EditMode({ script, onDone }: { script: WorkflowStageCallScript; onDone: () => void }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const [titleEn, setTitleEn] = useState(script.titleEn ?? '');
+  const [titleUr, setTitleUr] = useState(script.titleUr ?? '');
   const [voiceId, setVoiceId] = useState(script.voiceId ?? '');
   const [active, setActive] = useState(script.active);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -77,7 +79,7 @@ function EditMode({ script, onDone }: { script: WorkflowStageCallScript; onDone:
 
   const save = () => {
     mutation.mutate(
-      { workflowStageCode: script.workflowStageCode, input: { voiceId, active } },
+      { workflowStageCode: script.workflowStageCode, input: { voiceId, active, titleEn, titleUr } },
       { onSuccess: onDone }
     );
   };
@@ -109,8 +111,24 @@ function EditMode({ script, onDone }: { script: WorkflowStageCallScript; onDone:
 
   return (
     <Card className="h-full border-t-4 border-t-warning p-5 shadow-md">
-      <h3 className="mb-3 text-sm font-semibold text-text-primary">{stageLabel(script.workflowStageCode, t)}</h3>
+      <h3 className="mb-3 text-sm font-semibold text-text-primary">{blockLabel(script, t, language)}</h3>
       <div className="space-y-3">
+        <Input
+          label={t('adminWorkflowStageCallScriptNameEnLabel')}
+          helperText={`${t('adminWorkflowStageCallScriptNameHint')} ${stageLabel(script.workflowStageCode, t)}`}
+          value={titleEn}
+          onChange={(event) => setTitleEn(event.target.value)}
+          maxLength={120}
+          autoComplete="off"
+        />
+        <Input
+          label={t('adminWorkflowStageCallScriptNameUrLabel')}
+          value={titleUr}
+          onChange={(event) => setTitleUr(event.target.value)}
+          dir="rtl"
+          maxLength={120}
+          autoComplete="off"
+        />
         <Input
           label={t('adminWorkflowStageCallScriptVoiceIdLabel')}
           helperText={t('adminWorkflowStageCallScriptVoiceIdHint')}
@@ -158,6 +176,12 @@ function EditMode({ script, onDone }: { script: WorkflowStageCallScript; onDone:
 }
 
 /** The stage's name; a code this build has no name for is shown as it is rather than blank. */
+/** The block's own name in the staff member's language (English when no Urdu one), else the stage's name. */
+function blockLabel(script: WorkflowStageCallScript, t: (key: TranslationKey) => string, language: string): string {
+  const own = language === 'ur' ? script.titleUr || script.titleEn : script.titleEn;
+  return own || stageLabel(script.workflowStageCode, t);
+}
+
 function stageLabel(code: string, t: (key: TranslationKey) => string): string {
   const key = workflowStageLabelKey(code);
   return key ? t(key) : code;

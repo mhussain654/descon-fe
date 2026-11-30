@@ -9,6 +9,7 @@ import type {
   AdminAppSettingsUpdateInput,
   AppFeatureSwitch,
   SmsTemplate,
+  SmsTemplateCreateInput,
   SmsTemplateUpdateInput,
 } from '../../../shared/adminAppSettings/types';
 import { apiClient } from './api-client';
@@ -21,6 +22,7 @@ export type {
   AdminAppSettingsUpdateInput,
   AppFeatureSwitch,
   SmsTemplate,
+  SmsTemplateCreateInput,
   SmsTemplateUpdateInput,
 };
 

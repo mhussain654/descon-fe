@@ -116,6 +116,20 @@ describe("CandidateSmsCard", () => {
     expect(screen.getByText(/Sent by: hr/)).toBeInTheDocument();
   });
 
+  it("names a developer-added SMS by its own name in the list and the history", async () => {
+    vi.mocked(adminCandidateSmsClient.getOverview).mockResolvedValue(
+      overview({
+        messages: [{ messageCode: "kit_reminder", name: "Kit reminder", automatic: false, locales: ["en"], variables: [], prefilled: {} }],
+        deliveries: [{ id: "d-9", messageCode: "kit_reminder", name: "Kit reminder", locale: "en", status: "sent", createdAt: "2026-11-04T09:00:00Z" }],
+      })
+    );
+    await renderCard();
+
+    const select = await screen.findByLabelText("Message");
+    expect(within(select).getByRole("option", { name: "Kit reminder" })).toBeInTheDocument();
+    expect(screen.getAllByText("Kit reminder").length).toBeGreaterThan(1);
+  });
+
   it("preselects the candidate's language and fills in the values the record has, in that language", async () => {
     vi.mocked(adminCandidateSmsClient.getOverview).mockResolvedValue(overview());
     await renderCard();

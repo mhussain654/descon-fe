@@ -3,7 +3,9 @@
 //   GET   /api/v1/admin/app_feature_setting
 //   PATCH /api/v1/admin/app_feature_setting
 //   GET   /api/v1/admin/sms_templates
+//   POST  /api/v1/admin/sms_templates
 //   PATCH /api/v1/admin/sms_templates/{message_code}
+//   DELETE /api/v1/admin/sms_templates/{message_code}
 //
 // Same request and error handling as realAdminSupportSettingClient.ts: through
 // StaffAuthClient.authenticatedDataRequest so a 422 reaches the caller intact,
@@ -20,6 +22,7 @@ import {
   type AdminAppSettingsUpdateInput,
   type AppFeatureSwitch,
   type SmsTemplate,
+  type SmsTemplateCreateInput,
   type SmsTemplateUpdateInput,
 } from './types';
 
@@ -76,6 +79,10 @@ function toRequestBody(input: AdminAppSettingsUpdateInput): Record<string, unkno
 
 interface SmsTemplateResponse {
   message_code: string;
+  custom?: boolean;
+  name_en?: string | null;
+  name_ur?: string | null;
+  workflow_stage_code?: string | null;
   template_id_en: string | null;
   template_id_ur: string | null;
   enabled: boolean;
@@ -88,6 +95,10 @@ interface SmsTemplateResponse {
 export function toSmsTemplate(data: SmsTemplateResponse): SmsTemplate {
   return {
     messageCode: data.message_code,
+    custom: data.custom === true,
+    nameEn: data.name_en ?? null,
+    nameUr: data.name_ur ?? null,
+    workflowStageCode: data.workflow_stage_code ?? null,
     templateIdEn: data.template_id_en ?? null,
     templateIdUr: data.template_id_ur ?? null,
     enabled: data.enabled === true,
@@ -104,6 +115,11 @@ function toSmsTemplateRequestBody(input: SmsTemplateUpdateInput): Record<string,
   if (input.templateIdEn !== undefined) body.template_id_en = input.templateIdEn.trim();
   if (input.templateIdUr !== undefined) body.template_id_ur = input.templateIdUr.trim();
   if (input.enabled !== undefined) body.enabled = input.enabled;
+  if (input.nameEn !== undefined) body.name_en = input.nameEn.trim();
+  if (input.nameUr !== undefined) body.name_ur = input.nameUr.trim();
+  if (input.workflowStageCode !== undefined) body.workflow_stage_code = input.workflowStageCode;
+  if (input.customVariables !== undefined) body.custom_variables = input.customVariables;
+  if ('messageCode' in input) body.message_code = (input as SmsTemplateCreateInput).messageCode.trim().toLowerCase();
   return { sms_template: body };
 }
 
@@ -176,6 +192,32 @@ export function createAdminAppSettingsClient(options: RealAdminAppSettingsClient
         );
         if (!data) throw { code: 'UNKNOWN' } satisfies AdminAppSettingsError;
         return data.map(toSmsTemplate);
+      } catch (error) {
+        throw toSettingsError(error);
+      }
+    },
+
+    async createSmsTemplate(input: SmsTemplateCreateInput): Promise<SmsTemplate> {
+      try {
+        const data = await staffAuthClient.authenticatedDataRequest((token) =>
+          apiClient.post<SmsTemplateResponse>('/admin/sms_templates', toSmsTemplateRequestBody(input), {
+            headers: { Authorization: `Bearer ${token}`, 'X-Locale': getLocale() },
+          })
+        );
+        if (!data) throw { code: 'UNKNOWN' } satisfies AdminAppSettingsError;
+        return toSmsTemplate(data);
+      } catch (error) {
+        throw toSettingsError(error);
+      }
+    },
+
+    async deleteSmsTemplate(messageCode: string): Promise<void> {
+      try {
+        await staffAuthClient.authenticatedDataRequest((token) =>
+          apiClient.del<unknown>(`/admin/sms_templates/${encodeURIComponent(messageCode)}`, {
+            headers: { Authorization: `Bearer ${token}`, 'X-Locale': getLocale() },
+          })
+        );
       } catch (error) {
         throw toSettingsError(error);
       }

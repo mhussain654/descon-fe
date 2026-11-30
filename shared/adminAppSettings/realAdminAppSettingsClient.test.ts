@@ -128,6 +128,10 @@ describe('createAdminAppSettingsClient (real)', () => {
     expect(templates).toEqual([
       {
         messageCode: 'otp',
+        custom: false,
+        nameEn: null,
+        nameUr: null,
+        workflowStageCode: null,
         templateIdEn: '11062',
         templateIdUr: null,
         enabled: true,
@@ -163,5 +167,44 @@ describe('createAdminAppSettingsClient (real)', () => {
       code: 'VALIDATION_FAILED',
       message: 'Template id is invalid',
     });
+  });
+
+  it('adds a custom SMS, sending its code lowercased with its names, stage and values', async () => {
+    let request: { url: string; method?: string; body?: unknown } = { url: '' };
+    globalThis.fetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
+      request = { url: String(url), method: init?.method, body: JSON.parse(String(init?.body)) };
+      return jsonResponse(
+        successEnvelope({ ...smsTemplatePayload(), message_code: 'kit_reminder', custom: true, name_en: 'Kit reminder', name_ur: 'کٹ',
+                          workflow_stage_code: 'documents_pending' }),
+        { status: 201 }
+      );
+    }) as typeof fetch;
+
+    const template = await buildClient().createSmsTemplate({
+      messageCode: ' Kit_Reminder ', nameEn: 'Kit reminder', nameUr: 'کٹ', templateIdEn: '22001', enabled: true,
+      workflowStageCode: 'documents_pending', customVariables: ['name'],
+    });
+
+    expect(request.url).toBe('http://example.test/api/v1/admin/sms_templates');
+    expect(request.method).toBe('POST');
+    expect(request.body).toEqual({
+      sms_template: {
+        message_code: 'kit_reminder', name_en: 'Kit reminder', name_ur: 'کٹ', template_id_en: '22001', enabled: true,
+        workflow_stage_code: 'documents_pending', custom_variables: ['name'],
+      },
+    });
+    expect(template).toMatchObject({ messageCode: 'kit_reminder', custom: true, nameEn: 'Kit reminder', workflowStageCode: 'documents_pending' });
+  });
+
+  it('deletes a custom SMS', async () => {
+    let request: { url: string; method?: string } = { url: '' };
+    globalThis.fetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
+      request = { url: String(url), method: init?.method };
+      return jsonResponse(successEnvelope({ message_code: 'kit_reminder', deleted: true }));
+    }) as typeof fetch;
+
+    await buildClient().deleteSmsTemplate('kit_reminder');
+
+    expect(request).toEqual({ url: 'http://example.test/api/v1/admin/sms_templates/kit_reminder', method: 'DELETE' });
   });
 });

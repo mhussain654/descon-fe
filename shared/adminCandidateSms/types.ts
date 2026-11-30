@@ -10,6 +10,8 @@ export type SmsLocale = Language;
 /** One SMS staff can send this candidate. */
 export interface SendableSmsMessage {
   messageCode: string;
+  /** A developer-added message's own name; built-in ones are named by the app. */
+  name?: string;
   /** Also sent automatically when the candidate reaches its step. */
   automatic: boolean;
   /** The languages this message has a send.pk template for. */
@@ -26,6 +28,8 @@ export type SmsDeliveryStatus = 'pending' | 'sent' | 'failed' | 'skipped';
 export interface CandidateSmsDelivery {
   id: string;
   messageCode: string;
+  /** A developer-added message's own name. */
+  name?: string;
   locale: SmsLocale;
   status: SmsDeliveryStatus;
   errorCode?: string;

@@ -3,7 +3,7 @@ import { useLanguage } from '../../../../contexts/LanguageContext';
 import { useStaffAuth } from '../../../../contexts/StaffAuthContext';
 import { Badge, Button, Card, Input, RetryBanner, Select, ValidationMessage, toast } from '../../../../design-system';
 import { formatDate } from '../../../../../../shared/i18n/locale';
-import { smsMessageLabelKey, smsVariableLabelKey } from '../../../../../../shared/adminCandidateSms/messageLabels';
+import { smsMessageLabel, smsVariableLabelKey } from '../../../../../../shared/adminCandidateSms/messageLabels';
 import type { TranslationKey } from '../../../../../../shared/i18n/translations';
 import type {
   CandidateSmsDelivery,
@@ -128,7 +128,7 @@ function DeliveryRow({ delivery, language }: { delivery: CandidateSmsDelivery; l
 
   return (
     <li className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0">
-      <span className="text-sm font-medium text-text-primary">{t(smsMessageLabelKey(delivery.messageCode))}</span>
+      <span className="text-sm font-medium text-text-primary">{smsMessageLabel(delivery, t, language)}</span>
       <Badge tone="neutral">{t(LANGUAGE_KEYS[delivery.locale])}</Badge>
       <Badge tone={STATUS_TONES[delivery.status]}>{t(STATUS_KEYS[delivery.status])}</Badge>
       <span className="text-xs text-text-tertiary">
@@ -147,7 +147,7 @@ interface SendSmsFormProps {
 }
 
 function SendSmsForm({ candidateId, messages, defaultLocale }: SendSmsFormProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { send, mutation } = useSendCandidateSms(candidateId);
   const [messageCode, setMessageCode] = useState('');
   const [locale, setLocale] = useState<SmsLocale>(defaultLocale);
@@ -200,7 +200,7 @@ function SendSmsForm({ candidateId, messages, defaultLocale }: SendSmsFormProps)
               { value: '', label: t('adminCandidateSmsMessagePlaceholder') },
               ...messages.map((option) => ({
                 value: option.messageCode,
-                label: option.automatic ? `${t(smsMessageLabelKey(option.messageCode))} (${t('adminCandidateSmsAutomaticLabel')})` : t(smsMessageLabelKey(option.messageCode)),
+                label: option.automatic ? `${smsMessageLabel(option, t, language)} (${t('adminCandidateSmsAutomaticLabel')})` : smsMessageLabel(option, t, language),
               })),
             ]}
           />
