@@ -27,6 +27,7 @@ vi.mock("../../../../lib/admin-workflow-client", () => ({
     getFlightTicketAccess: vi.fn(),
     getBoardingPassAccess: vi.fn(),
     rejectBoardingPass: vi.fn(),
+    skipMedical: vi.fn(),
   },
 }));
 
@@ -814,6 +815,49 @@ describe("WorkflowPanel", () => {
       expect(JSON.stringify(adminWorkflowClient.submitTransition.mock.calls[0])).toContain(
         JSON.stringify({ medical_center_name: "Al Shifa Medical Centre", medical_appointment_date: "2026-11-20", medical_appointment_time: "11:00" })
       );
+    });
+  });
+
+  describe("skipping the medical", () => {
+    const medicalTransition = () => ({
+      ...qatarBuTransition(), code: "gamca_medical_pending", name: "GAMCA/Wafid Medical Pending", actionType: "medical_appointment", fields: [],
+    });
+
+    it("lets staff skip the medical with a reason when it is the next step", async () => {
+      adminWorkflowClient.getWorkflowState.mockResolvedValue(workflowState());
+      adminWorkflowClient.getAllowedTransitions.mockResolvedValue(allowedTransitions({ allowedNextTransitions: [medicalTransition()] }));
+      adminWorkflowClient.getWorkflowHistory.mockResolvedValue(workflowHistory());
+      adminWorkflowClient.skipMedical.mockResolvedValue(workflowState());
+      renderPanel(await signInAs(MPS));
+
+      fireEvent.click(await screen.findByRole("button", { name: "Skip medical" }));
+      const confirm = screen.getAllByRole("button", { name: "Skip medical" }).at(-1)!;
+      expect(confirm).toBeDisabled();
+
+      fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Client waived the medical" } });
+      fireEvent.click(confirm);
+
+      await waitFor(() =>
+        expect(adminWorkflowClient.skipMedical).toHaveBeenCalledWith(
+          expect.objectContaining({ candidateId: "candidate-1", reason: "Client waived the medical", idempotencyKey: expect.stringMatching(/^admin-medical-skip-/) })
+        )
+      );
+    });
+
+    it("does not offer it when the medical is not the next step, or to staff who cannot move candidates", async () => {
+      adminWorkflowClient.getWorkflowState.mockResolvedValue(workflowState());
+      adminWorkflowClient.getAllowedTransitions.mockResolvedValue(allowedTransitions({ allowedNextTransitions: [qatarBuTransition()] }));
+      adminWorkflowClient.getWorkflowHistory.mockResolvedValue(workflowHistory());
+      const { unmount } = renderPanel(await signInAs(MPS));
+      await screen.findByText(qatarBuTransition().name);
+      expect(screen.queryByRole("button", { name: "Skip medical" })).not.toBeInTheDocument();
+      unmount();
+      sessionStorage.clear();
+
+      adminWorkflowClient.getAllowedTransitions.mockResolvedValue(allowedTransitions({ allowedNextTransitions: [medicalTransition()] }));
+      renderPanel(await signInAs(MANAGEMENT));
+      await screen.findByText("GAMCA/Wafid Medical Pending");
+      expect(screen.queryByRole("button", { name: "Skip medical" })).not.toBeInTheDocument();
     });
   });
 

@@ -181,6 +181,18 @@ describe('StaffShell sidebar navigation', () => {
     expect(screen.queryByRole('link', { name: 'Automatic calls' })).not.toBeInTheDocument();
   });
 
+  it('shows Bulk SMS only to staff with the developer-only send_bulk_sms', async () => {
+    await renderShellAs(FINANCE, ['/'], ['trigger_ai_calls']);
+    expect(await screen.findByRole('link', { name: 'Bulk calls' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Bulk SMS' })).not.toBeInTheDocument();
+  });
+
+  it('shows Bulk SMS to a developer', async () => {
+    await renderShellAs(FINANCE, ['/'], ['send_bulk_sms']);
+
+    expect(await screen.findByRole('link', { name: 'Bulk SMS' })).toHaveAttribute('href', '/admin/bulk-sms');
+  });
+
   it('shows Settings to a developer, where the call set-up now lives, and no separate Automatic calls link', async () => {
     await renderShellAs(FINANCE, ['/'], ['access_communications_menu', 'manage_ai_call_scripts']);
 

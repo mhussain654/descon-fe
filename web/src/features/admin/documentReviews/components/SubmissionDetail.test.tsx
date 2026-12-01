@@ -326,6 +326,11 @@ describe('SubmissionDetail', () => {
       await renderDetail();
       fireEvent.click((await screen.findAllByRole('button', { name: 'Preview' }))[0]);
       expect(await screen.findByRole('img', { name: 'front.jpg' })).toBeInTheDocument();
+      // The same short-lived link opens in a new tab, for the browser's own zoom.
+      const newTab = screen.getByRole('link', { name: 'Open in new tab' });
+      expect(newTab).toHaveAttribute('target', '_blank');
+      expect(newTab).toHaveAttribute('rel', 'noopener noreferrer');
+      expect(newTab.getAttribute('href')).toContain('/rails/active_storage/blobs/proxy/abc/file-front.jpg');
 
       fireEvent.click(screen.getByRole('button', { name: 'Back' }));
 

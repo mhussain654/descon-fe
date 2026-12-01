@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useLanguage } from '../../../../contexts/LanguageContext';
 import { useStaffAuth } from '../../../../contexts/StaffAuthContext';
 import { Badge, Button, Card, ConfirmDialog, Dialog, DialogContent, ErrorState, LoadingState, Textarea, ValidationMessage, toast } from '../../../../design-system';
+import { OpenInNewTabLink } from './OpenInNewTabLink';
 import { formatDate } from '../../../../../../shared/i18n/locale';
 import { formatFileSize } from '../../../../../../shared/adminDocumentReviews/formatting';
 import type { AdminBankDetailStatus } from '../../../../../../shared/adminBankDetails/types';
@@ -193,7 +194,7 @@ export function BankDetailReviewCard({ candidateId }: { candidateId: string }) {
 
       {previewOpen ? (
         <Dialog open onOpenChange={(open) => (!open ? closePreview() : undefined)}>
-          <DialogContent title={t('candidateBankDetailsTitle')} closeLabel={t('dsClose')}>
+          <DialogContent title={t('candidateBankDetailsTitle')} closeLabel={t('dsClose')} size="wide">
             {proof.isRequesting ? <LoadingState message={t('loading')} /> : null}
             {proof.error ? (
               <ErrorState message={proof.error.message || t('somethingWentWrong')} retryLabel={t('retry')} onRetry={proof.request} />
@@ -201,10 +202,15 @@ export function BankDetailReviewCard({ candidateId }: { candidateId: string }) {
             {proof.access && !proofUrl ? <ErrorState message={t('somethingWentWrong')} retryLabel={t('retry')} onRetry={proof.request} /> : null}
             {proofUrl ? (
               isPdf ? (
-                <embed src={proofUrl} type="application/pdf" title={bankDetail.proof.fileName} className="h-[70vh] w-full rounded-lg" />
+                <embed src={proofUrl} type="application/pdf" title={bankDetail.proof.fileName} className="h-[75vh] w-full rounded-lg" />
               ) : (
-                <img src={proofUrl} alt={bankDetail.proof.fileName} className="max-h-[70vh] w-full rounded-lg object-contain" />
+                <img src={proofUrl} alt={bankDetail.proof.fileName} className="max-h-[75vh] w-full rounded-lg object-contain" />
               )
+            ) : null}
+            {proofUrl ? (
+              <div className="flex justify-end">
+                <OpenInNewTabLink url={proofUrl} />
+              </div>
             ) : null}
           </DialogContent>
         </Dialog>

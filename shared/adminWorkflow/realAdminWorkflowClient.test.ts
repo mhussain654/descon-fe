@@ -193,6 +193,23 @@ describe('createAdminWorkflowClient (real)', () => {
     });
   });
 
+  describe('skipMedical', () => {
+    it('posts the trimmed reason with the Idempotency-Key and maps the new state', async () => {
+      let seen: { url: string; init?: RequestInit } = { url: '' };
+      stubFetch(async (url, init) => {
+        seen = { url: String(url), init };
+        return jsonResponse(successEnvelope({ workflow: workflowStateResponse() }), { status: 201 });
+      });
+
+      const state = await buildClient().skipMedical({ candidateId: 'cand 1', reason: '  Client waived  ', idempotencyKey: 'key-1' });
+
+      expect(seen.url).toContain('/admin/candidates/cand%201/medical_skip');
+      expect(JSON.parse(String(seen.init?.body))).toEqual({ medical_skip: { reason: 'Client waived' } });
+      expect((seen.init?.headers as Record<string, string>)['Idempotency-Key']).toBe('key-1');
+      expect(state.candidateId).toBeDefined();
+    });
+  });
+
   describe('getAllowedTransitions', () => {
     it('maps allowed and blocked transitions', async () => {
       stubFetch(async () =>

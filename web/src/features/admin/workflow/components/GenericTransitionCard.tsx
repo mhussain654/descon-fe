@@ -25,6 +25,7 @@ const FIELD_LABEL_KEYS: Record<string, TranslationKey> = {
 const ENUM_VALUE_KEYS: Record<string, TranslationKey> = {
   fit: 'adminWorkflowMedicalFitOption',
   unfit: 'adminWorkflowMedicalUnfitOption',
+  not_required: 'adminWorkflowMedicalNotRequiredOption',
   scheduled: 'adminWorkflowProtectionCallScheduledOption',
   completed: 'adminWorkflowProtectionCallCompletedOption',
 };

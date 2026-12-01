@@ -18,14 +18,18 @@ export interface DialogContentProps {
   description?: string;
   /** Already-translated accessible name for the close (X) control. */
   closeLabel: string;
+  /** `wide` for something to read closely, e.g. a document preview (most of the screen). */
+  size?: 'default' | 'wide';
   children?: ReactNode;
 }
 
-export function DialogContent({ title, description, closeLabel, children }: DialogContentProps) {
+const SIZE_CLASSES = { default: 'max-w-lg', wide: 'max-w-6xl' } as const;
+
+export function DialogContent({ title, description, closeLabel, size = 'default', children }: DialogContentProps) {
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="fixed inset-0 z-overlay bg-surface-overlay data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0" />
-      <DialogPrimitive.Content className="fixed start-1/2 top-1/2 z-modal grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 overflow-y-auto -translate-y-1/2 gap-4 rounded-2xl border border-border bg-surface-raised p-6 shadow-lg data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95">
+      <DialogPrimitive.Content className={`fixed start-1/2 top-1/2 z-modal grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] ${SIZE_CLASSES[size]} -translate-x-1/2 overflow-y-auto -translate-y-1/2 gap-4 rounded-2xl border border-border bg-surface-raised p-6 shadow-lg data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95`}>
         <div>
           <DialogPrimitive.Title className="text-lg font-semibold text-text-primary">
             {title}

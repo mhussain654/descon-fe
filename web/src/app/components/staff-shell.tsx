@@ -238,6 +238,12 @@ function StaffShellContent({ children }: { children: ReactNode }) {
           visible: hasPermission('trigger_ai_calls'),
           icon: PhoneCall,
         },
+        {
+          href: '/admin/bulk-sms',
+          labelKey: 'staffNavBulkSms',
+          visible: hasPermission('send_bulk_sms'),
+          icon: MessageSquare,
+        },
       ],
     },
     {

@@ -33,6 +33,7 @@ import { useWorkflowHistory } from '../hooks/useWorkflowHistory';
 import { useWorkflowState } from '../hooks/useWorkflowState';
 import { FlightDetailPanel } from './FlightDetailPanel';
 import { GenericTransitionCard } from './GenericTransitionCard';
+import { SkipMedicalCard } from './SkipMedicalCard';
 import { currentStageGuidanceKey } from '../../../../../../shared/adminWorkflow/staffGuidance';
 import { qvcSchedulingAvailable } from '../qvcSchedulingAvailable';
 import { QvcPanel } from './QvcPanel';
@@ -210,6 +211,10 @@ export function WorkflowPanel({ candidateId, section = 'all' }: WorkflowPanelPro
       !PROTECTION_STAGE_CODES.has(item.code)
     );
   });
+  // The medical is the candidate's next step (booking it, or its result): staff may skip it instead.
+  const medicalNext = transitions.allowedNextTransitions.some(
+    (item) => item.actionType === 'medical_appointment' || item.actionType === 'medical_outcome'
+  );
   const otherTransitions = transitions.allowedNextTransitions.filter(
     (item) => componentForWorkflowAction(item.actionType) === 'unsupported'
   );
@@ -325,6 +330,7 @@ export function WorkflowPanel({ candidateId, section = 'all' }: WorkflowPanelPro
           {otherTransitions.map((item) => (
             <OtherTransitionRow key={item.code} transition={item} />
           ))}
+          {canTransition && medicalNext ? <SkipMedicalCard candidateId={candidateId} /> : null}
         </div>
       )}
 

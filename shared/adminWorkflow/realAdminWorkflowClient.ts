@@ -1056,5 +1056,20 @@ export function createAdminWorkflowClient(options: RealAdminWorkflowClientOption
         throw toWorkflowError(error);
       }
     },
+
+    async skipMedical({ candidateId, reason, idempotencyKey }): Promise<AdminWorkflowState> {
+      try {
+        const data = await staffAuthClient.authenticatedDataRequest((token) =>
+          apiClient.post<{ workflow: unknown }>(
+            `/admin/candidates/${encodeURIComponent(candidateId)}/medical_skip`,
+            { medical_skip: { reason: reason.trim() } },
+            { headers: { Authorization: `Bearer ${token}`, 'X-Locale': getLocale(), 'Idempotency-Key': idempotencyKey } }
+          )
+        );
+        return toWorkflowState(data?.workflow);
+      } catch (error) {
+        throw toWorkflowError(error);
+      }
+    },
   };
 }

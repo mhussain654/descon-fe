@@ -2,20 +2,20 @@ import { useEffect, type ReactNode } from 'react';
 import { useLanguage } from '../../../../contexts/LanguageContext';
 import { useStaffAuth } from '../../../../contexts/StaffAuthContext';
 import { ErrorState, ForbiddenState, LoadingState, OfflineState, RetryBanner } from '../../../../design-system';
-import type { AdminBulkCallError } from '../../../../lib/admin-bulk-calls-client';
 import { BULK_CALL_ERROR_KEYS } from '../../../../../../shared/adminBulkCalls/errorMessages';
 import type { TranslationKey } from '../../../../../../shared/i18n/translations';
 
 interface QueryLike {
   isLoading: boolean;
   isError: boolean;
-  error: AdminBulkCallError | null;
+  /** A bulk call or bulk SMS error: both share these codes. */
+  error: { code: string; message?: string } | null;
   data: unknown;
   refetch: () => unknown;
 }
 
 /**
- * The loading / error / offline / forbidden states every bulk-call query shares
+ * The loading / error / offline / forbidden states every bulk-call and bulk SMS query shares
  * (AGENTS.md: every remote-data view defines them), then `children` once there
  * is data. A background refresh that fails while data is on screen keeps the
  * data and adds a retry banner. An expired or deactivated session signs out and
@@ -39,7 +39,8 @@ export function QueryStateView({ query, children }: { query: QueryLike; children
     }
     if (code === 'FORBIDDEN') return <ForbiddenState title={t('dsForbiddenTitle')} description={t('dsForbiddenDescription')} />;
     if (code === 'SESSION_EXPIRED' || code === 'INACTIVE_ACCOUNT') return null;
-    const key = (code ? BULK_CALL_ERROR_KEYS[code] : 'somethingWentWrong') as TranslationKey;
+    const keys: Record<string, string> = BULK_CALL_ERROR_KEYS;
+    const key = ((code && keys[code]) || 'somethingWentWrong') as TranslationKey;
     return <ErrorState message={query.error?.message || t(key)} retryLabel={t('retry')} onRetry={() => query.refetch()} />;
   }
 

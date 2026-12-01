@@ -453,4 +453,9 @@ export interface AdminWorkflowClient {
   getBoardingPassAccess(candidateId: string): Promise<FlightTicketAccessResult>;
   /** Rejects the candidate's boarding pass photo as not valid, with a reason they see in the app. */
   rejectBoardingPass(input: { candidateId: string; reason: string }): Promise<AdminFlightDetail>;
+  /**
+   * Skips the medical (the client waives it): both medical stages are passed, the result is
+   * recorded as "not required" with the reason, and the candidate moves on to the fee.
+   */
+  skipMedical(input: { candidateId: string; reason: string; idempotencyKey: string }): Promise<AdminWorkflowState>;
 }

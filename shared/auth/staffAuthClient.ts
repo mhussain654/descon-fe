@@ -68,6 +68,7 @@ export const MOCK_STAFF_ACCOUNTS: MockStaffAccount[] = [
       'view_authentication_logs',
       'send_candidate_otp',
       'edit_candidate_cnic',
+      'send_bulk_sms',
     ],
   },
   {

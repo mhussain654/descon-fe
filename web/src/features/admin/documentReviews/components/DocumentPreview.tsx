@@ -5,6 +5,7 @@ import { ADMIN_DOCUMENT_REVIEW_ERROR_KEYS } from '../../../../../../shared/admin
 import type { AdminDocumentReviewError, DocumentAccess, SubmissionDocument } from '../../../../../../shared/adminDocumentReviews/types';
 import type { TranslationKey } from '../../../../../../shared/i18n/translations';
 import { resolveDocumentAccessUrl } from '../../../../lib/resolveDocumentAccessUrl';
+import { OpenInNewTabLink } from './OpenInNewTabLink';
 
 const PREVIEWABLE_CONTENT_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/png']);
 
@@ -23,9 +24,10 @@ export interface DocumentPreviewProps {
 }
 
 /**
- * Renders the document's short-lived preview credential inline (never as a
- * downloadable/permanent link -- ticket: "Never convert the path into a
- * permanent or public URL. Do not add a general download action."). Access
+ * Renders the document's short-lived preview credential inline, large enough
+ * to read, with a link to open that same expiring link in a new tab for the
+ * browser's own zoom (never a permanent link -- ticket: "Never convert the
+ * path into a permanent or public URL. Do not add a general download action."). Access
  * is requested by the caller only once the reviewer opens this dialog, and
  * is cleared by the caller when it closes -- this component never fetches
  * or persists anything on its own.
@@ -54,7 +56,7 @@ export function DocumentPreview({
 
   return (
     <Dialog open onOpenChange={(open) => (!open ? onClose() : undefined)}>
-      <DialogContent title={document.name} closeLabel={t('dsClose')}>
+      <DialogContent title={document.name} closeLabel={t('dsClose')} size="wide">
         {document.files.length > 1 ? (
           <div role="group" aria-label={t('adminDocumentReviewFilesLabel')} className="mb-3 flex flex-wrap gap-2">
             {document.files.map((file) => (
@@ -86,9 +88,9 @@ export function DocumentPreview({
             <ErrorState message={t('somethingWentWrong')} retryLabel={t('retry')} onRetry={onRequestNewAccess} />
           ) : isSupported ? (
             contentType === 'application/pdf' ? (
-              <embed src={resolvedUrl} type="application/pdf" title={fileName} className="h-[70vh] w-full rounded-lg" />
+              <embed src={resolvedUrl} type="application/pdf" title={fileName} className="h-[75vh] w-full rounded-lg" />
             ) : (
-              <img src={resolvedUrl} alt={fileName} className="max-h-[70vh] w-full rounded-lg object-contain" />
+              <img src={resolvedUrl} alt={fileName} className="max-h-[75vh] w-full rounded-lg object-contain" />
             )
           ) : (
             <EmptyState
@@ -96,6 +98,12 @@ export function DocumentPreview({
               description={t('adminDocumentReviewPreviewUnsupportedDescription')}
             />
           )
+        ) : null}
+
+        {!isRequesting && !error && !isExpired && resolvedUrl ? (
+          <div className="flex justify-end">
+            <OpenInNewTabLink url={resolvedUrl} />
+          </div>
         ) : null}
       </DialogContent>
     </Dialog>
