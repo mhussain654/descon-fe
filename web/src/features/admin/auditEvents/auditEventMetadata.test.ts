@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { approvedMetadataEntries, formatMetadataValue, isApprovedMetadataKey } from './auditEventMetadata';
+import { approvedMetadataEntries, fieldChangeRows, formatMetadataValue, isApprovedMetadataKey } from './auditEventMetadata';
 
 describe('isApprovedMetadataKey', () => {
   it('approves an opaque public id', () => {
@@ -26,8 +26,8 @@ describe('isApprovedMetadataKey', () => {
     expect(isApprovedMetadataKey('flight_number')).toBe(true);
   });
 
-  it.each(['reason', 'field', 'previous_value', 'new_value', 'before', 'after', 'details', 'evidence'])(
-    'blocks the sensitive key "%s" even though it does not match a safe suffix',
+  it.each(['reason', 'field', 'previous_value', 'new_value', 'before', 'after', 'changes', 'details', 'evidence'])(
+    'keeps "%s" out of the generic listing (changes are shown field by field instead)',
     (key) => {
       expect(isApprovedMetadataKey(key)).toBe(false);
     }
@@ -114,5 +114,32 @@ describe('approvedMetadataEntries', () => {
 
   it('returns an empty list for empty metadata', () => {
     expect(approvedMetadataEntries({})).toEqual([]);
+  });
+});
+
+describe('fieldChangeRows', () => {
+  it('lists each changed field as old -> new, from changes and from before/after', () => {
+    expect(
+      fieldChangeRows({
+        changes: { full_name: ['Ali', 'Ali Khan'], cnic: ['*********5671', '*********5679'] },
+        before: { role: 'hr' },
+        after: { role: 'admin', staff_state: 'active' },
+      })
+    ).toEqual([
+      { field: 'full_name', from: 'Ali', to: 'Ali Khan' },
+      { field: 'cnic', from: '*********5671', to: '*********5679' },
+      { field: 'role', from: 'hr', to: 'admin' },
+      { field: 'staff_state', from: '—', to: 'active' },
+    ]);
+  });
+
+  it('never stringifies a nested value, and skips a change that is not an [old, new] pair', () => {
+    expect(fieldChangeRows({ changes: { odd: 'value', nested: [{ a: 1 }, 'x'] }, before: 'not a record' })).toEqual([
+      { field: 'nested', from: '(unavailable)', to: 'x' },
+    ]);
+  });
+
+  it('returns nothing when the event changed no fields', () => {
+    expect(fieldChangeRows({ candidate_public_id: 'c-1' })).toEqual([]);
   });
 });

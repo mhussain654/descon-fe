@@ -13,6 +13,7 @@
 
 import type { RegisteredDateRange } from '../adminCandidates/registeredDates';
 import type { SmsDeliveryStatus, SmsLocale } from '../adminCandidateSms/types';
+import type { StaffActorRef } from '../staffActors/staffActor';
 
 /** One message a bulk SMS can send. */
 export interface BulkSmsTemplate {
@@ -114,7 +115,7 @@ export interface BulkSmsBatch {
   sendIntervalSeconds: number;
   /** When the batch's last SMS is due. */
   sendsUntil: string;
-  createdBy: { id: string; role: string };
+  createdBy: StaffActorRef;
   createdAt: string;
   /** Only present on a single batch's detail, not in the recent-batches list. */
   items?: BulkSmsBatchItem[];

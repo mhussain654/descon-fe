@@ -14,6 +14,7 @@ import type {
   SmsSenderOption,
 } from '../../../../../../shared/adminCandidateSms/types';
 import { useCandidateSmsOverview, useSendCandidateSms, useUpdateCandidateSmsSender } from '../hooks/useCandidateSms';
+import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
 
 const STATUS_TONES: Record<SmsDeliveryStatus, 'neutral' | 'success' | 'danger' | 'warning'> = {
   pending: 'warning',
@@ -132,7 +133,7 @@ function DeliveryRow({ delivery, language }: { delivery: CandidateSmsDelivery; l
       <Badge tone="neutral">{t(LANGUAGE_KEYS[delivery.locale])}</Badge>
       <Badge tone={STATUS_TONES[delivery.status]}>{t(STATUS_KEYS[delivery.status])}</Badge>
       <span className="text-xs text-text-tertiary">
-        {delivery.sentBy ? `${t('adminCandidateSmsSentByLabel')}: ${delivery.sentBy.role}` : t('adminCandidateSmsAutomaticLabel')}
+        {delivery.sentBy ? `${t('adminCandidateSmsSentByLabel')}: ${staffActorLabel(delivery.sentBy, t)}` : t('adminCandidateSmsAutomaticLabel')}
         {' · '}
         {formatDate(delivery.createdAt, language, { dateStyle: 'medium', timeStyle: 'short' })}
       </span>

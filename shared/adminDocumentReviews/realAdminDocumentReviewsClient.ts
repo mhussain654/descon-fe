@@ -42,6 +42,7 @@ import type {
   VerifyDocumentDates,
 } from './types';
 import { displayRegistrationNumber } from '../registrationNumber';
+import { staffActorName } from '../staffActors/staffActor';
 
 interface ReferenceCodeResponse {
   code: string;
@@ -155,7 +156,7 @@ export interface RealAdminDocumentReviewsClientOptions {
 
 const KNOWN_REVIEW_STATES = new Set<string>(['pending_review', 'partially_reviewed', 'changes_required', 'verified']);
 const KNOWN_DOCUMENT_STATUSES = new Set<string>(['uploaded', 'pending_review', 'verified', 'rejected']);
-const KNOWN_REVIEWER_ROLES = new Set<string>(['admin', 'hr', 'mps', 'finance', 'management']);
+const KNOWN_REVIEWER_ROLES = new Set<string>(['admin', 'hr', 'mps', 'finance', 'management', 'developer']);
 
 function toReviewState(raw: unknown): ReviewDisplayState {
   return typeof raw === 'string' && KNOWN_REVIEW_STATES.has(raw) ? (raw as ReviewDisplayState) : 'unknown';
@@ -165,13 +166,13 @@ function toReviewerRole(raw: unknown): ReviewerDisplayRole {
   return typeof raw === 'string' && KNOWN_REVIEWER_ROLES.has(raw) ? (raw as ReviewerDisplayRole) : 'unknown';
 }
 
-/** No personal name or email is ever mapped here -- `role` (translated client-side) is the entire extent of "reviewer information" the backend contract provides. */
+/** The reviewer's role and name -- never their email (the backend does not send it). */
 function toReviewerInfo(raw: unknown): ReviewerInfo | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const value = raw as Partial<ReviewerResponse>;
   if (typeof value.id !== 'string' || !value.id) return undefined;
 
-  return { id: value.id, role: toReviewerRole(value.role) };
+  return { id: value.id, role: toReviewerRole(value.role), name: staffActorName(value) };
 }
 
 function toDocumentStatus(raw: unknown): DocumentDisplayStatus {

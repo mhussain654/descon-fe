@@ -79,12 +79,12 @@ describe('createAdminSupportSettingClient (real)', () => {
     });
 
     it('maps an actor through', async () => {
-      stubFetch(async () => jsonResponse(successEnvelope(settingPayload({ updated_by: { id: 'staff-1', role: 'admin' } }))));
+      stubFetch(async () => jsonResponse(successEnvelope(settingPayload({ updated_by: { id: 'staff-1', role: 'admin', name: null } }))));
       const { client } = buildClient();
 
       const result = await client.getSupportSetting();
 
-      expect(result.updatedBy).toEqual({ id: 'staff-1', role: 'admin' });
+      expect(result.updatedBy).toEqual({ id: 'staff-1', role: 'admin', name: null });
     });
   });
 

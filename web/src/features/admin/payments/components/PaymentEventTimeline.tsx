@@ -3,6 +3,7 @@ import { formatDate } from '../../../../../../shared/i18n/locale';
 import { paymentEventSourceLabel, paymentEventTypeLabel } from '../../../../../../shared/adminPayments/paymentLabels';
 import { useLanguage } from '../../../../contexts/LanguageContext';
 import type { PaymentEvent } from '../../../../lib/admin-payments-client';
+import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
 
 export interface PaymentEventTimelineProps {
   events: PaymentEvent[];
@@ -18,7 +19,7 @@ export function PaymentEventTimeline({ events }: PaymentEventTimelineProps) {
     description: [
       formatDate(event.occurredAt, language, { dateStyle: 'medium', timeStyle: 'short' }),
       paymentEventSourceLabel(event.eventSource, t),
-      event.actor ? event.actor.role : null,
+      event.actor ? staffActorLabel(event.actor, t) : null,
     ]
       .filter(Boolean)
       .join(' • '),

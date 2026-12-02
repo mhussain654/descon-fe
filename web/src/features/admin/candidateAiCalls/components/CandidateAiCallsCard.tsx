@@ -19,6 +19,7 @@ import type { TranslationKey } from '../../../../../../shared/i18n/translations'
 import { useRobocallVoices } from '../../bulkCalls/hooks/useRobocallVoices';
 import { useCandidateAiCallList } from '../hooks/useCandidateAiCallList';
 import { useTriggerCandidateAiCall } from '../hooks/useTriggerCandidateAiCall';
+import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
 
 /**
  * The trigger mutation's own error message, preferring the server's
@@ -188,7 +189,7 @@ export function CandidateAiCallsCard({ candidateId }: CandidateAiCallsCardProps)
                       ) : null}
                       {call.triggeredBy ? (
                         <span>
-                          {t('adminCandidateAiCallTriggeredByLabel')}: {call.triggeredBy.role}
+                          {t('adminCandidateAiCallTriggeredByLabel')}: {staffActorLabel(call.triggeredBy, t)}
                         </span>
                       ) : null}
                     </div>

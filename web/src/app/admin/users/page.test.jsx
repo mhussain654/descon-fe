@@ -12,6 +12,7 @@ vi.mock("../../../lib/staff-directory-client", () => ({
   staffDirectoryClient: {
     listStaff: vi.fn(),
     inviteStaff: vi.fn(),
+    updateStaffName: vi.fn(),
     updateStaffRole: vi.fn(),
     updateStaffStatus: vi.fn(),
   },
@@ -25,7 +26,7 @@ const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "hr" && !accou
 function seedStaff() {
   return [
     { id: "staff_admin_1", email: "admin@descon.com", role: "admin", status: "active", createdAt: "2026-06-01T00:00:00Z" },
-    { id: "staff_hr_1", email: "hr@descon.com", role: "hr", status: "active", createdAt: "2026-06-05T00:00:00Z" },
+    { id: "staff_hr_1", name: "Bilal Ahmed", email: "hr@descon.com", role: "hr", status: "active", createdAt: "2026-06-05T00:00:00Z" },
     { id: "staff_finance_1", email: "finance@descon.com", role: "finance", status: "active", createdAt: "2026-06-10T00:00:00Z" },
     { id: "staff_invited_1", email: "hamza.haroon@descon.com", role: "hr", status: "invited", createdAt: "2026-08-30T00:00:00Z" },
     { id: "staff_suspended_1", email: "zara.zaidi@descon.com", role: "finance", status: "suspended", createdAt: "2026-05-01T00:00:00Z" },
@@ -160,6 +161,7 @@ describe("StaffUsersPage", () => {
   it("invites a new staff member and refreshes the list without a page reload", async () => {
     const invited = {
       id: "staff_new_1",
+      name: "New Person",
       email: "new.person@descon.com",
       role: "hr",
       status: "invited",
@@ -175,16 +177,19 @@ describe("StaffUsersPage", () => {
     await renderUsersPage(client);
 
     fireEvent.click(screen.getByRole("button", { name: "+ Invite staff" }));
+    fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "New Person" } });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "new.person@descon.com" } });
     fireEvent.click(screen.getByRole("button", { name: "Send invite" }));
 
     await waitFor(() => expect(screen.getByText("new.person@descon.com")).toBeInTheDocument());
+    expect(staffDirectoryClient.inviteStaff).toHaveBeenCalledWith({ name: "New Person", email: "new.person@descon.com", role: "hr" });
+    expect(screen.getByText("New Person")).toBeInTheDocument();
     // The invite dialog itself closed on success.
     expect(screen.queryByText("Invite staff member")).not.toBeInTheDocument();
   });
 
   it("lets a developer create an account directly with a password, and never offers it to an admin", async () => {
-    const created = { id: "staff_new_2", email: "direct@descon.com", role: "hr", status: "active", createdAt: new Date().toISOString() };
+    const created = { id: "staff_new_2", name: "Direct Person", email: "direct@descon.com", role: "hr", status: "active", createdAt: new Date().toISOString() };
     staffDirectoryClient.listStaff.mockResolvedValue(seedStaff());
     staffDirectoryClient.inviteStaff.mockResolvedValue(created);
 
@@ -198,6 +203,7 @@ describe("StaffUsersPage", () => {
     const developerClient = await signInAs(DEVELOPER);
     await renderUsersPage(developerClient);
     fireEvent.click(screen.getByRole("button", { name: "+ Invite staff" }));
+    fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Direct Person" } });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "direct@descon.com" } });
     fireEvent.click(screen.getByLabelText(/Create the account now with a password/));
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Short-pass1" } });
@@ -212,6 +218,7 @@ describe("StaffUsersPage", () => {
 
     await waitFor(() =>
       expect(staffDirectoryClient.inviteStaff).toHaveBeenCalledWith({
+        name: "Direct Person",
         email: "direct@descon.com",
         role: "hr",
         password: "Direct-Account-9",
@@ -233,6 +240,7 @@ describe("StaffUsersPage", () => {
     await renderUsersPage(client);
 
     fireEvent.click(screen.getByRole("button", { name: "+ Invite staff" }));
+    fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Someone" } });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: ADMIN.email } });
     fireEvent.click(screen.getByRole("button", { name: "Send invite" }));
 
@@ -257,6 +265,30 @@ describe("StaffUsersPage", () => {
 
     fireEvent.click(within(tableRowFor("hr@descon.com")).getByRole("button", { name: "Change role" }));
     expect(screen.queryByRole("option", { name: "Developer" })).not.toBeInTheDocument();
+  });
+
+  it("shows each member's name, and lets staff rename a member", async () => {
+    staffDirectoryClient.listStaff.mockResolvedValue(seedStaff());
+    staffDirectoryClient.updateStaffName.mockResolvedValue({ ...seedStaff()[1], name: "Bilal Khan" });
+    const client = await signInAs(ADMIN);
+    await renderUsersPage(client);
+
+    expect(screen.getAllByText("Bilal Ahmed").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("No name yet").length).toBeGreaterThan(0);
+
+    const row = screen.getAllByText("hr@descon.com")[0].closest("tr") ?? screen.getAllByText("hr@descon.com")[0].parentElement.parentElement.parentElement;
+    fireEvent.click(within(row).getByRole("button", { name: "Edit name" }));
+    const input = await screen.findByLabelText("Full name");
+    expect(input).toHaveValue("Bilal Ahmed");
+
+    fireEvent.change(input, { target: { value: "  " } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Enter the staff member's name.")).toBeInTheDocument();
+    expect(staffDirectoryClient.updateStaffName).not.toHaveBeenCalled();
+
+    fireEvent.change(input, { target: { value: "Bilal Khan" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(staffDirectoryClient.updateStaffName).toHaveBeenCalledWith("staff_hr_1", "Bilal Khan"));
   });
 
   it("suspends a staff member after explicit confirmation", async () => {

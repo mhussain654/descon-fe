@@ -28,7 +28,7 @@ function client() {
 const payload = {
   id: 'bank-1', status: 'rejected', account_title: 'Ahmed Ali', account_number: 'PK36SCBL0000001123456702', bank_name: 'Meezan Bank',
   proof: { file_name: 'cheque.pdf', content_type: 'application/pdf', file_size: 2048 }, submitted_at: '2026-11-05T07:00:00Z',
-  rejection_reason: 'The IBAN does not match the cheque.', reviewed_at: '2026-11-05T08:00:00Z', reviewed_by: { id: 'u-1', role: 'finance' },
+  rejection_reason: 'The IBAN does not match the cheque.', reviewed_at: '2026-11-05T08:00:00Z', reviewed_by: { id: 'u-1', role: 'finance', name: null },
 };
 
 describe('createAdminBankDetailsClient (real)', () => {

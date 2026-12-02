@@ -9,11 +9,10 @@
 // ENV var/default.
 //
 // Web-only (AGENTS.md: "administrative workflows remain web-focused").
+import type { StaffActorRef } from '../staffActors/staffActor';
 
-export interface AiCallOperationalSettingActorRef {
-  id: string;
-  role: string;
-}
+/** Who did it: role and name (Users::ActorReference). */
+export type AiCallOperationalSettingActorRef = StaffActorRef;
 
 export type AiCallOperationalKnob =
   | 'outboundTriggerCooldownMinutes'

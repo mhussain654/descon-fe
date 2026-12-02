@@ -11,6 +11,7 @@
 // (AGENTS.md: "administrative workflows remain web-focused").
 
 import type { RegisteredDateRange } from '../adminCandidates/registeredDates';
+import type { StaffActorRef } from '../staffActors/staffActor';
 
 export interface RobocallVoice {
   id: string;
@@ -130,7 +131,7 @@ export interface BulkCallBatch {
   requestedLimit: number;
   selectedCount: number;
   counts: Record<BulkCallItemStatus, number>;
-  createdBy: { id: string; role: string };
+  createdBy: StaffActorRef;
   createdAt: string;
   /** Only present on a single batch's detail, not in the recent-batches list. */
   items?: BulkCallBatchItem[];

@@ -3,6 +3,7 @@
 //   GET  /api/v1/admin/candidates/{candidate_id}/otps
 //   POST /api/v1/admin/candidates/{candidate_id}/otps
 import type { Language } from '../i18n/translations';
+import type { StaffActorRef } from '../staffActors/staffActor';
 
 export type CandidateOtpStatus = 'pending' | 'used' | 'expired' | 'locked';
 
@@ -14,7 +15,7 @@ export interface CandidateOtp {
   usedAt?: string;
   wrongAttempts: number;
   /** The developer who sent it; undefined when the candidate asked in the app. */
-  sentBy?: { id: string; role: string };
+  sentBy?: StaffActorRef;
 }
 
 export interface CandidateOtpOverview {

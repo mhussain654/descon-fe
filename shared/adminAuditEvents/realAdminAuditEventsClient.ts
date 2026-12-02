@@ -20,6 +20,7 @@ import type {
   AuditEventListResult,
   AuditEventListSort,
 } from './types';
+import { toStaffActorRef } from '../staffActors/staffActor';
 
 interface AuditEventActorResponse {
   id: string;
@@ -33,6 +34,7 @@ interface AuditEventResponse {
   entity_type: string;
   entity_id: number;
   candidate_id: string | null;
+  candidate_name?: string | null;
   reason_code: string | null;
   note: string | null;
   request_id: string | null;
@@ -48,7 +50,7 @@ export interface RealAdminAuditEventsClientOptions {
 }
 
 function toActorRef(actor: AuditEventActorResponse | null): AuditEventActorRef | undefined {
-  return actor ? { id: actor.id, role: actor.role } : undefined;
+  return toStaffActorRef(actor);
 }
 
 function toAuditEvent(data: AuditEventResponse): AuditEvent {
@@ -59,6 +61,7 @@ function toAuditEvent(data: AuditEventResponse): AuditEvent {
     entityType: data.entity_type,
     entityId: data.entity_id,
     candidateId: data.candidate_id ?? undefined,
+    candidateName: data.candidate_name ?? undefined,
     reasonCode: data.reason_code ?? undefined,
     note: data.note ?? undefined,
     requestId: data.request_id ?? undefined,

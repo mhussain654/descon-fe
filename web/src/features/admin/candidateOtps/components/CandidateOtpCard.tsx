@@ -6,6 +6,7 @@ import { formatDate } from '../../../../../../shared/i18n/locale';
 import type { Language, TranslationKey } from '../../../../../../shared/i18n/translations';
 import type { CandidateOtp, CandidateOtpStatus, SentCandidateOtp } from '../../../../../../shared/adminCandidateOtps/types';
 import { useCandidateOtpOverview, useSendCandidateOtp } from '../hooks/useCandidateOtps';
+import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
 
 const STATUS_TONES: Record<CandidateOtpStatus, 'neutral' | 'success' | 'danger' | 'warning'> = {
   pending: 'warning',
@@ -83,7 +84,7 @@ function OtpRow({ otp, language }: { otp: CandidateOtp; language: Language }) {
       <span className="text-sm font-medium text-text-primary">{when(otp.sentAt)}</span>
       <Badge tone={STATUS_TONES[otp.status]}>{t(STATUS_KEYS[otp.status])}</Badge>
       <span className="text-xs text-text-tertiary">
-        {otp.sentBy ? `${t('adminCandidateOtpSentByLabel')}: ${otp.sentBy.role}` : t('adminCandidateOtpRequestedInApp')}
+        {otp.sentBy ? `${t('adminCandidateOtpSentByLabel')}: ${staffActorLabel(otp.sentBy, t)}` : t('adminCandidateOtpRequestedInApp')}
         {otp.usedAt ? ` · ${t('adminCandidateOtpUsedAtLabel')}: ${when(otp.usedAt)}` : ''}
         {otp.wrongAttempts > 0 ? ` · ${t('adminCandidateOtpWrongAttemptsLabel')}: ${otp.wrongAttempts}` : ''}
       </span>

@@ -70,7 +70,7 @@ describe('createAdminWorkflowStageCallScriptsClient (real)', () => {
         return jsonResponse(
           successEnvelope([
             scriptPayload({
-              updated_by: { id: 'staff-1', role: 'admin' },
+              updated_by: { id: 'staff-1', role: 'admin', name: null },
               active: true,
             }),
           ])
@@ -90,7 +90,7 @@ describe('createAdminWorkflowStageCallScriptsClient (real)', () => {
           workflowStageCode: 'verified',
           voiceId: '102',
           active: true,
-          updatedBy: { id: 'staff-1', role: 'admin' },
+          updatedBy: { id: 'staff-1', role: 'admin', name: null },
           updatedAt: '2026-09-11T09:00:00Z',
         },
       ]);

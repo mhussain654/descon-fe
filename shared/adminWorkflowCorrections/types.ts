@@ -9,6 +9,7 @@
 // Each change keeps the candidate at the same stage, needs a reason and is
 // audited; all but the visa copy text the candidate unless `notifyCandidate` is
 // false. Web-only.
+import type { StaffActorRef } from '../staffActors/staffActor';
 
 export type WorkflowCorrectionKind = 'medicalAppointment' | 'qvcAppointment' | 'flightDetail' | 'visaCopy';
 
@@ -26,7 +27,7 @@ export interface WorkflowCorrectionChange {
   /** field -> [old, new] */
   changes: Record<string, [unknown, unknown]>;
   smsRequested: boolean;
-  actor: { id: string; role: string } | null;
+  actor: StaffActorRef | null;
 }
 
 export interface WorkflowCorrectionBox<Values> {

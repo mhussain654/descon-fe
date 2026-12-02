@@ -181,7 +181,7 @@ describe('PaymentDetail', () => {
               eventType: 'payment_corrected',
               eventSource: 'admin_correction',
               occurredAt: '2026-09-02T09:00:00Z',
-              actor: { id: 'staff-1', role: 'finance' },
+              actor: { id: 'staff-1', role: 'finance', name: 'Farah Ali' },
             },
           ],
         })
@@ -192,7 +192,7 @@ describe('PaymentDetail', () => {
       expect(screen.getByText('Payment corrected')).toBeInTheDocument();
       expect(screen.getByText(/Provider callback/)).toBeInTheDocument();
       expect(screen.getByText(/Staff correction/)).toBeInTheDocument();
-      expect(screen.getByText(/finance/)).toBeInTheDocument();
+      expect(screen.getByText(/Farah Ali \(Finance\)/)).toBeInTheDocument();
       expect(document.body.textContent).not.toMatch(/secret|signature|payload/i);
     });
 
@@ -263,7 +263,7 @@ describe('PaymentDetail', () => {
               findingCode: 'paid_at_missing',
               state: 'resolved',
               resolvedAt: '2026-09-02T09:00:00Z',
-              resolvedBy: { id: 'staff-1', role: 'finance' },
+              resolvedBy: { id: 'staff-1', role: 'finance', name: null },
               resolutionNote: 'Backfilled from provider dashboard.',
               createdAt: '2026-09-01T12:00:00Z',
             },
@@ -274,7 +274,7 @@ describe('PaymentDetail', () => {
 
       expect(await screen.findByText('Missing paid date')).toBeInTheDocument();
       expect(screen.getByText('Resolved', { selector: 'span' })).toBeInTheDocument();
-      expect(screen.getByText(/finance/)).toBeInTheDocument();
+      expect(screen.getByText(/Finance/)).toBeInTheDocument();
       expect(screen.getByText(/Backfilled from provider dashboard\./)).toBeInTheDocument();
     });
   });
@@ -420,7 +420,7 @@ describe('PaymentDetail', () => {
             findingCode: 'paid_at_missing',
             state: 'resolved',
             resolvedAt: '2026-09-02T09:00:00Z',
-            resolvedBy: { id: 'staff-1', role: 'finance' },
+            resolvedBy: { id: 'staff-1', role: 'finance', name: null },
             resolutionNote: 'Backfilled.',
             createdAt: '2026-09-01T12:00:00Z',
           },

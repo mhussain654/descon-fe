@@ -64,6 +64,7 @@ function batchPayload(overrides: Record<string, unknown> = {}) {
     skippedRows: 0,
     committedRows: 2,
     importedRows: 2,
+    importedBy: { id: 'staff-1', role: 'hr', name: 'Sana' },
     errorCode: null,
     expiresAt: null,
     processedAt: '2026-08-26T09:35:00Z',
@@ -93,6 +94,8 @@ describe('CandidateImportDetail', () => {
     expect(screen.getByText('candidates.csv')).toBeInTheDocument();
     expect(screen.getByText('Imported')).toBeInTheDocument();
     expect(screen.getAllByText('2').length).toBeGreaterThan(0);
+    expect(screen.getByText('Imported by')).toBeInTheDocument();
+    expect(screen.getByText('Sana (HR)')).toBeInTheDocument();
     expect(candidateImportClient.getImportBatch).toHaveBeenCalledWith('import-1');
   });
 

@@ -221,7 +221,7 @@ describe('createAdminPaymentsClient (real)', () => {
                   finding_code: 'external_reference_missing',
                   state: 'resolved',
                   resolved_at: '2026-09-02T09:00:00Z',
-                  resolved_by: { id: 'staff-1', role: 'finance' },
+                  resolved_by: { id: 'staff-1', role: 'finance', name: null },
                   resolution_note: 'Backfilled from provider dashboard.',
                   created_at: '2026-09-01T12:00:00Z',
                 },
@@ -239,7 +239,7 @@ describe('createAdminPaymentsClient (real)', () => {
         findingCode: 'external_reference_missing',
         state: 'resolved',
         resolvedAt: '2026-09-02T09:00:00Z',
-        resolvedBy: { id: 'staff-1', role: 'finance' },
+        resolvedBy: { id: 'staff-1', role: 'finance', name: null },
         resolutionNote: 'Backfilled from provider dashboard.',
         createdAt: '2026-09-01T12:00:00Z',
       });

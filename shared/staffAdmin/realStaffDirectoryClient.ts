@@ -16,6 +16,7 @@ import type { StaffDirectoryClient, StaffDirectoryListParams, StaffInviteInput, 
 
 interface StaffMemberResponse {
   id: string;
+  name: string | null;
   email: string;
   role: string;
   staff_state: string;
@@ -33,6 +34,7 @@ export interface RealStaffDirectoryClientOptions {
 function toStaffMember(data: StaffMemberResponse): StaffMember {
   return {
     id: data.id,
+    name: typeof data.name === 'string' && data.name.trim() !== '' ? data.name : null,
     email: data.email,
     role: data.role as StaffRole,
     status: data.staff_state as StaffStatus,
@@ -101,11 +103,23 @@ export function createStaffDirectoryClient(options: RealStaffDirectoryClientOpti
           '/users',
           {
             user: {
+              name: input.name,
               email: input.email,
               role: input.role,
               ...(input.password ? { password: input.password, password_confirmation: input.passwordConfirmation ?? '' } : {}),
             },
           },
+          { headers: { Authorization: `Bearer ${token}`, 'X-Locale': getLocale() } }
+        )
+      );
+      return toStaffMember(data.user);
+    },
+
+    async updateStaffName(staffId: string, name: string): Promise<StaffMember> {
+      const data = await authedRequest((token) =>
+        apiClient.patch<{ user: StaffMemberResponse; message: string }>(
+          `/users/${encodeURIComponent(staffId)}`,
+          { user: { name } },
           { headers: { Authorization: `Bearer ${token}`, 'X-Locale': getLocale() } }
         )
       );

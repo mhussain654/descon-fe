@@ -26,7 +26,7 @@ afterEach(() => {
 
 describe("BulkCallBatchList", () => {
   it("shows each recent bulk call with its progress and a link to its results", async () => {
-    client.listBatches.mockResolvedValue([batch(), batch({ id: "batch-2", voice: { id: "v2", name: "Flight" }, workflowStageCode: "medical_completed", counts: { queued: 0, placed: 12, skipped: 0, failed: 0 }, createdBy: { id: "s", role: "mystery_role" } })]);
+    client.listBatches.mockResolvedValue([batch(), batch({ id: "batch-2", voice: { id: "v2", name: "Flight" }, workflowStageCode: "medical_completed", counts: { queued: 0, placed: 12, skipped: 0, failed: 0 }, createdBy: { id: "s", role: "mystery_role", name: null } })]);
     renderWithStaff(await signInAs(ADMIN), <BulkCallBatchList />);
 
     expect(await screen.findByText("Visa approved")).toBeInTheDocument();
@@ -35,7 +35,7 @@ describe("BulkCallBatchList", () => {
     expect(screen.getByText("12 called, 0 waiting, 0 skipped, 0 failed")).toBeInTheDocument();
     const links = screen.getAllByRole("link", { name: "View results" });
     expect(links.map((link) => link.getAttribute("href"))).toEqual(["/admin/bulk-calls/batch-1", "/admin/bulk-calls/batch-2"]);
-    expect(screen.getByText("mystery_role")).toBeInTheDocument();
+    expect(screen.getByText("Staff reviewer")).toBeInTheDocument();
   });
 
   it("shows a stage this build has no name for as its code", async () => {

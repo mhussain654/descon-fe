@@ -18,6 +18,7 @@ import type {
   WorkflowCorrections,
   WorkflowCorrectionsClient,
 } from './types';
+import { staffActorName } from '../staffActors/staffActor';
 
 type Raw = Record<string, unknown>;
 
@@ -47,7 +48,7 @@ function toChange(raw: unknown): WorkflowCorrectionChange {
     reason: text(value.reason),
     changes: object(value.changes) as Record<string, [unknown, unknown]>,
     smsRequested: value.sms_requested === true,
-    actor: text(actor.id) ? { id: actor.id as string, role: text(actor.role) ?? '' } : null,
+    actor: text(actor.id) ? { id: actor.id as string, role: text(actor.role) ?? '', name: staffActorName(actor) } : null,
   };
 }
 

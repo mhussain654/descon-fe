@@ -18,6 +18,7 @@ import type {
   AiCallOperationalSettingErrorCode,
   AiCallOperationalSettingUpdateInput,
 } from './types';
+import { toStaffActorRef } from '../staffActors/staffActor';
 
 interface AiCallOperationalSettingActorResponse {
   id: string;
@@ -51,7 +52,7 @@ export interface RealAdminAiCallOperationalSettingsClientOptions {
 }
 
 function toActorRef(actor: AiCallOperationalSettingActorResponse | null): AiCallOperationalSettingActorRef | undefined {
-  return actor ? { id: actor.id, role: actor.role } : undefined;
+  return toStaffActorRef(actor);
 }
 
 function toAiCallOperationalSetting(data: AiCallOperationalSettingResponse): AiCallOperationalSetting {

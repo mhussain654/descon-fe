@@ -15,12 +15,13 @@ function newKey(): string {
 }
 
 /**
- * "Skip medical": for candidates the client waives the medical for (it is
- * expensive). Shown while the medical is the candidate's next step. Staff give
- * a short reason; both medical stages are then passed, the result is saved as
- * "Not required", and the candidate moves on to the fee.
+ * "Skip medical" button and its reason dialog: for candidates the client waives
+ * the medical for (it is expensive). Shown on the medical stage card while the
+ * medical is the candidate's next step. Staff give a short reason; both medical
+ * stages are then passed, the result is saved as "Not required", and the
+ * candidate moves on to the fee.
  */
-export function SkipMedicalCard({ candidateId }: { candidateId: string }) {
+export function SkipMedicalAction({ candidateId }: { candidateId: string }) {
   const { t, language } = useLanguage();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -53,16 +54,10 @@ export function SkipMedicalCard({ candidateId }: { candidateId: string }) {
   const errorMessage = error ? error.message || t((ADMIN_WORKFLOW_ERROR_KEYS[error.code] ?? 'somethingWentWrong') as TranslationKey) : undefined;
 
   return (
-    <div className="rounded-lg border border-dashed border-border p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="font-medium text-text-primary">{t('adminWorkflowSkipMedicalTitle')}</div>
-          <p className="mt-1 text-sm text-text-secondary">{t('adminWorkflowSkipMedicalDescription')}</p>
-        </div>
-        <Button variant="outline" onClick={openDialog}>
-          {t('adminWorkflowSkipMedicalAction')}
-        </Button>
-      </div>
+    <>
+      <Button variant="outline" onClick={openDialog}>
+        {t('adminWorkflowSkipMedicalAction')}
+      </Button>
       <Dialog open={open} onOpenChange={(value) => (!value && !mutation.isPending ? setOpen(false) : undefined)}>
         <DialogContent title={t('adminWorkflowSkipMedicalConfirmTitle')} description={t('adminWorkflowSkipMedicalConfirmDescription')} closeLabel={t('dsClose')}>
           <Textarea
@@ -82,6 +77,6 @@ export function SkipMedicalCard({ candidateId }: { candidateId: string }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }

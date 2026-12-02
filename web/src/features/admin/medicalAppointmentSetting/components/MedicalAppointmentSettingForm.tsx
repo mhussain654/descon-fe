@@ -18,6 +18,7 @@ import { formatDate } from '../../../../../../shared/i18n/locale';
 import type { AdminMedicalAppointmentSettingUpdateInput } from '../../../../lib/admin-medical-appointment-setting-client';
 import { useMedicalAppointmentSetting } from '../hooks/useMedicalAppointmentSetting';
 import { useUpdateMedicalAppointmentSetting } from '../hooks/useUpdateMedicalAppointmentSetting';
+import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
 
 /**
  * The default medical appointment (centre, address, date, time) filled in when
@@ -114,7 +115,7 @@ export function MedicalAppointmentSettingForm() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4">
           <HelperText>
             {t('adminAiCallSettingsUpdatedBy')}:{' '}
-            {settings.updatedBy ? `${settings.updatedBy.role} (${settings.updatedBy.id})` : t('adminCommunicationSystemActor')} ·{' '}
+            {settings.updatedBy ? staffActorLabel(settings.updatedBy, t) : t('adminCommunicationSystemActor')} ·{' '}
             {formatDate(settings.updatedAt, language, { dateStyle: 'medium', timeStyle: 'short' })}
           </HelperText>
           <Button onClick={() => mutation.mutate(values)} loading={mutation.isPending}>

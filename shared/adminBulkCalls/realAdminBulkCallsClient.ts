@@ -26,6 +26,7 @@ import type {
   StartBulkCallInput,
 } from './types';
 import { displayRegistrationNumber } from '../registrationNumber';
+import { staffActorName } from '../staffActors/staffActor';
 
 interface VoiceResponse {
   id: string;
@@ -67,7 +68,7 @@ interface BatchResponse {
   requested_limit: number;
   selected_count: number;
   counts: Partial<Record<BulkCallItemStatus, number>>;
-  created_by: { id: string; role: string };
+  created_by: { id: string; role: string; name: string | null };
   created_at: string;
   items?: BatchItemResponse[];
 }
@@ -146,7 +147,7 @@ function toBatch(data: BatchResponse): BulkCallBatch {
       BulkCallItemStatus,
       number
     >,
-    createdBy: data.created_by,
+    createdBy: { id: data.created_by.id, role: data.created_by.role, name: staffActorName(data.created_by) },
     createdAt: data.created_at,
     items: data.items ? data.items.map(toBatchItem) : undefined,
   };

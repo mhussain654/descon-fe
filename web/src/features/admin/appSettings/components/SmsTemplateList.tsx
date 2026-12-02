@@ -11,6 +11,7 @@ import { CUSTOM_SMS_VARIABLE_SETS, customSmsVariableSet, type CustomSmsVariableS
 import type { SmsTemplate } from '../../../../lib/admin-app-settings-client';
 import { useSmsTemplates } from '../hooks/useSmsTemplates';
 import { useCreateSmsTemplate, useDeleteSmsTemplate, useUpdateSmsTemplate } from '../hooks/useUpdateSmsTemplate';
+import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
 
 /**
  * Settings' SMS settings tab: each send.pk message's English and Urdu template
@@ -109,7 +110,7 @@ function ViewMode({ template, onEdit }: { template: SmsTemplate; onEdit: () => v
       <Variables variables={template.variables} />
       <p className="mt-3 text-xs text-text-tertiary">
         {t('adminAiCallSettingsUpdatedBy')}:{' '}
-        {template.updatedBy ? `${template.updatedBy.role} (${template.updatedBy.id})` : t('adminCommunicationSystemActor')} ·{' '}
+        {template.updatedBy ? staffActorLabel(template.updatedBy, t) : t('adminCommunicationSystemActor')} ·{' '}
         {formatDate(template.updatedAt, language, { dateStyle: 'medium', timeStyle: 'short' })}
       </p>
     </Card>

@@ -39,7 +39,7 @@ function overview(overrides: Record<string, unknown> = {}) {
     messages: [FEE, VISA],
     deliveries: [
       { id: "d-1", messageCode: "documents_submitted", locale: "ur" as const, status: "sent" as const, createdAt: "2026-11-04T09:00:00Z" },
-      { id: "d-2", messageCode: "fee_pending", locale: "en" as const, status: "failed" as const, sentBy: { id: "s-1", role: "hr" }, createdAt: "2026-11-04T10:00:00Z" },
+      { id: "d-2", messageCode: "fee_pending", locale: "en" as const, status: "failed" as const, sentBy: { id: "s-1", role: "hr", name: "Sana" }, createdAt: "2026-11-04T10:00:00Z" },
     ],
     ...overrides,
   };
@@ -113,7 +113,7 @@ describe("CandidateSmsCard", () => {
     expect(screen.getByText("All documents submitted for review")).toBeInTheDocument();
     expect(screen.getByText("Sent")).toBeInTheDocument();
     expect(screen.getByText("Failed")).toBeInTheDocument();
-    expect(screen.getByText(/Sent by: hr/)).toBeInTheDocument();
+    expect(screen.getByText(/Sent by: Sana \(HR\)/)).toBeInTheDocument();
   });
 
   it("names a developer-added SMS by its own name in the list and the history", async () => {

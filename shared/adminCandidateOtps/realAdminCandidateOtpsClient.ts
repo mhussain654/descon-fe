@@ -11,6 +11,7 @@ import type {
   CandidateOtpOverview,
   SentCandidateOtp,
 } from './types';
+import { toStaffActorRef } from '../staffActors/staffActor';
 
 interface OtpResponse {
   sent_at: string;
@@ -18,7 +19,7 @@ interface OtpResponse {
   status: CandidateOtp['status'];
   used_at: string | null;
   wrong_attempts: number;
-  sent_by: { id: string; role: string } | null;
+  sent_by: { id: string; role: string; name: string | null } | null;
 }
 
 interface OverviewResponse {
@@ -46,7 +47,7 @@ function toOtp(data: OtpResponse): CandidateOtp {
     status: data.status,
     usedAt: data.used_at ?? undefined,
     wrongAttempts: data.wrong_attempts,
-    sentBy: data.sent_by ?? undefined,
+    sentBy: toStaffActorRef(data.sent_by),
   };
 }
 

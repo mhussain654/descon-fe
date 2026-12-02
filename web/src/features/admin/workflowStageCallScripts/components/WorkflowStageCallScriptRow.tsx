@@ -7,6 +7,7 @@ import type { TranslationKey } from '../../../../../../shared/i18n/translations'
 import { workflowStageLabelKey } from '../../../../../../shared/adminCandidates/workflowStageLabels';
 import type { WorkflowStageCallScript } from '../../../../lib/admin-workflow-stage-call-scripts-client';
 import { useUpdateWorkflowStageCallScript } from '../hooks/useUpdateWorkflowStageCallScript';
+import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
 
 interface WorkflowStageCallScriptRowProps {
   script: WorkflowStageCallScript;
@@ -61,7 +62,7 @@ function ViewMode({ script, onEdit }: { script: WorkflowStageCallScript; onEdit:
       </div>
       <p className="mt-3 text-xs text-text-tertiary">
         {t('adminWorkflowStageCallScriptUpdatedBy')}:{' '}
-        {script.updatedBy ? `${script.updatedBy.role} (${script.updatedBy.id})` : t('adminCommunicationSystemActor')} ·{' '}
+        {script.updatedBy ? staffActorLabel(script.updatedBy, t) : t('adminCommunicationSystemActor')} ·{' '}
         {formatDate(script.updatedAt, language, { dateStyle: 'medium', timeStyle: 'short' })}
       </p>
     </Card>

@@ -16,7 +16,7 @@ import { formatDate } from '../../../../../../shared/i18n/locale';
 import { ADMIN_WORKFLOW_ERROR_KEYS } from '../../../../../../shared/adminWorkflow/errorMessages';
 import { QVC_ATTEMPT_STATUS_KEYS, QVC_OUTCOME_SELECT_VALUES } from '../../../../../../shared/adminWorkflow/qvcOutcomeLabels';
 import type { AdminQvcAttempt, QvcOutcomeCode } from '../../../../../../shared/adminWorkflow/types';
-import { ADMIN_REVIEWER_ROLE_KEYS } from '../../../../../../shared/adminDocumentReviews/statusLabels';
+import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
 import type { TranslationKey } from '../../../../../../shared/i18n/translations';
 import type { useQvcActions } from '../hooks/useQvcActions';
 import type { useQvcAttempts } from '../hooks/useQvcAttempts';
@@ -155,12 +155,12 @@ function QvcAttemptRow({
       </div>
       <div className="mt-1 text-xs text-text-tertiary">
         {t('adminWorkflowQvcScheduledByPrefix')}{' '}
-        {attempt.scheduledBy ? t(ADMIN_REVIEWER_ROLE_KEYS[attempt.scheduledBy.role] as TranslationKey) : t('adminWorkflowUnknownActor')}
+        {attempt.scheduledBy ? staffActorLabel(attempt.scheduledBy, t) : t('adminWorkflowUnknownActor')}
         {attempt.outcomeRecordedAt ? (
           <>
             {' • '}
             {t('adminWorkflowQvcOutcomeRecordedByPrefix')}{' '}
-            {attempt.outcomeRecordedBy ? t(ADMIN_REVIEWER_ROLE_KEYS[attempt.outcomeRecordedBy.role] as TranslationKey) : t('adminWorkflowUnknownActor')}
+            {attempt.outcomeRecordedBy ? staffActorLabel(attempt.outcomeRecordedBy, t) : t('adminWorkflowUnknownActor')}
             {' • '}
             {formatDate(attempt.outcomeRecordedAt, language, { dateStyle: 'medium', timeStyle: 'short' })}
           </>

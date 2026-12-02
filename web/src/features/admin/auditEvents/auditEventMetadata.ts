@@ -19,8 +19,9 @@
 // `reason`, or the value echoed by `previous_value`/`new_value`) or gives it
 // an arbitrary-shaped hash (`before`/`after`/`details`/`evidence`) with no
 // fixed contract -- never render these, even though most current call sites
-// only ever put safe values in them today.
-const BLOCKED_METADATA_KEYS = new Set(['reason', 'field', 'previous_value', 'new_value', 'before', 'after', 'details', 'evidence']);
+// only ever put safe values in them today. `changes`/`before`/`after` are
+// shown separately, field by field, by fieldChangeRows below.
+const BLOCKED_METADATA_KEYS = new Set(['reason', 'field', 'previous_value', 'new_value', 'before', 'after', 'changes', 'details', 'evidence']);
 
 // Every other metadata key observed across the backend's *AuditRecorder
 // classes follows one of these suffixes: opaque public UUIDs (`_id`/`_ids`),
@@ -88,4 +89,39 @@ export function approvedMetadataEntries(metadata: Record<string, unknown>): [str
   return Object.entries(metadata)
     .filter(([key]) => isApprovedMetadataKey(key))
     .map(([key, value]) => [key, formatMetadataValue(value)]);
+}
+
+export interface FieldChangeRow {
+  field: string;
+  from: string;
+  to: string;
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+/**
+ * What an edit changed, one row per field: from `changes` ({ field: [old, new] })
+ * and from `before`/`after` ({ field: value }). The backend has already masked
+ * CNIC, passport and bank numbers; values are still only ever shown through
+ * formatMetadataValue, so a nested value reads "(unavailable)".
+ */
+export function fieldChangeRows(metadata: Record<string, unknown>): FieldChangeRow[] {
+  const rows: FieldChangeRow[] = [];
+  if (isPlainRecord(metadata.changes)) {
+    for (const [field, pair] of Object.entries(metadata.changes)) {
+      if (Array.isArray(pair) && pair.length === 2) {
+        rows.push({ field, from: formatMetadataValue(pair[0]), to: formatMetadataValue(pair[1]) });
+      }
+    }
+  }
+  const before = isPlainRecord(metadata.before) ? metadata.before : {};
+  const after = isPlainRecord(metadata.after) ? metadata.after : {};
+  const fields = [...new Set([...Object.keys(before), ...Object.keys(after)])];
+  for (const field of fields) {
+    if (rows.some((row) => row.field === field)) continue;
+    rows.push({ field, from: formatMetadataValue(before[field]), to: formatMetadataValue(after[field]) });
+  }
+  return rows;
 }

@@ -19,6 +19,7 @@ import type {
   WorkflowStageCallScriptErrorCode,
   WorkflowStageCallScriptUpdateInput,
 } from './types';
+import { toStaffActorRef } from '../staffActors/staffActor';
 
 interface WorkflowStageCallScriptActorResponse {
   id: string;
@@ -43,7 +44,7 @@ export interface RealAdminWorkflowStageCallScriptsClientOptions {
 }
 
 function toActorRef(actor: WorkflowStageCallScriptActorResponse | null): WorkflowStageCallScriptActorRef | undefined {
-  return actor ? { id: actor.id, role: actor.role } : undefined;
+  return toStaffActorRef(actor);
 }
 
 function toWorkflowStageCallScript(data: WorkflowStageCallScriptResponse): WorkflowStageCallScript {

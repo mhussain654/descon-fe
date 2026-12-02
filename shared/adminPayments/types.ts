@@ -12,6 +12,7 @@
 // which is checkout-lifecycle-shaped, not reconciliation/correction-shaped.
 //
 // Web-only (AGENTS.md: "administrative workflows remain web-focused").
+import type { StaffActorRef } from '../staffActors/staffActor';
 
 /** Matches Payment::STATUS_CODES exactly. */
 export type AdminPaymentStatus = 'checkout_pending' | 'paid' | 'failed' | 'cancelled';
@@ -30,11 +31,8 @@ export type ReconciliationFindingCode =
 
 export type ReconciliationFindingState = 'open' | 'resolved';
 
-/** A staff actor reference -- id + role only, matching Admin::CandidateDocumentSerializer's own convention (never a fabricated name). */
-export interface PaymentActorRef {
-  id: string;
-  role: string;
-}
+/** Who did it: role and name (Users::ActorReference). */
+export type PaymentActorRef = StaffActorRef;
 
 export interface PaymentCandidateRef {
   id: string;

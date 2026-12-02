@@ -35,7 +35,7 @@ function batchPayload(overrides: Record<string, unknown> = {}) {
     requested_limit: 200,
     selected_count: 2,
     counts: { queued: 2 },
-    created_by: { id: 'staff-1', role: 'admin' },
+    created_by: { id: 'staff-1', role: 'admin', name: null },
     created_at: '2026-10-18T09:00:00Z',
     ...overrides,
   };
@@ -261,7 +261,7 @@ describe('createAdminBulkCallsClient (real)', () => {
         workflowStageCode: 'verified',
         selectedCount: 2,
         counts: { queued: 2, placed: 0, skipped: 0, failed: 0 },
-        createdBy: { id: 'staff-1', role: 'admin' },
+        createdBy: { id: 'staff-1', role: 'admin', name: null },
       });
       expect(batch.items).toBeUndefined();
     });

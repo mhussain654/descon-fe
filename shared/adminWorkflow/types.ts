@@ -99,20 +99,26 @@ export interface AllowedWorkflowTransition {
   blockingReasons: string[];
 }
 
+/** Review status of the candidate's current GAMCA / Wafid medical report (CandidateDocument#api_status). */
+export type MedicalReportStatus = 'uploaded' | 'pending_review' | 'verified' | 'rejected';
+
 export interface AllowedWorkflowTransitions {
   candidateId: string;
   updatedAt: string | null;
   allowedNextTransitions: AllowedWorkflowTransition[];
+  /** null when the candidate has not uploaded a medical report (or the backend sent a status this build does not know). */
+  medicalReportStatus: MedicalReportStatus | null;
 }
 
 /** Known staff role codes (User::STAFF_ROLE_CODES), reusing the exact same vocabulary as shared/adminDocumentReviews/types.ts's ReviewerRole -- this is the same role enum, not a parallel one. */
-export type WorkflowActorRole = 'admin' | 'hr' | 'mps' | 'finance' | 'management';
+export type WorkflowActorRole = 'admin' | 'hr' | 'mps' | 'finance' | 'management' | 'developer';
 export type WorkflowActorDisplayRole = WorkflowActorRole | 'unknown';
 
-/** Safe actor identity -- the backend has no staff display-name field, so `role` (translated client-side) is the entire extent of "who did this" the contract provides. Never a personal name or email. */
+/** Who did it: role (translated client-side) and name (null for an account nobody has named yet). Never their email. */
 export interface WorkflowActor {
   id: string;
   role: WorkflowActorDisplayRole;
+  name: string | null;
 }
 
 /**

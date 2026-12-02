@@ -226,7 +226,7 @@ describe('createAdminDocumentReviewsClient (real)', () => {
                 status: 'rejected',
                 verified_at: '2026-08-21T09:00:00Z',
                 rejection_reason: 'Document is unreadable.',
-                reviewer: { id: 'staff-public-id-1', role: 'admin' },
+                reviewer: { id: 'staff-public-id-1', role: 'admin', name: null },
               }),
             ],
           })
@@ -248,7 +248,7 @@ describe('createAdminDocumentReviewsClient (real)', () => {
         status: 'rejected',
         verifiedAt: '2026-08-21T09:00:00Z',
         rejectionReason: 'Document is unreadable.',
-        reviewer: { id: 'staff-public-id-1', role: 'admin' },
+        reviewer: { id: 'staff-public-id-1', role: 'admin', name: null },
       });
     });
 
@@ -257,7 +257,7 @@ describe('createAdminDocumentReviewsClient (real)', () => {
         jsonResponse(
           successEnvelope({
             ...queueItemResponse(),
-            documents: [submissionDocumentResponse({ reviewer: { id: 'staff-1', role: 'superadmin' } })],
+            documents: [submissionDocumentResponse({ reviewer: { id: 'staff-1', role: 'superadmin', name: null } })],
           })
         )
       );
@@ -265,17 +265,17 @@ describe('createAdminDocumentReviewsClient (real)', () => {
 
       const detail = await client.getSubmission('submission-1');
 
-      expect(detail.documents[0].reviewer).toEqual({ id: 'staff-1', role: 'unknown' });
+      expect(detail.documents[0].reviewer).toEqual({ id: 'staff-1', role: 'unknown', name: null });
     });
 
-    it('never maps a reviewer email or name -- only id and role', async () => {
+    it('maps the reviewer name but never their email', async () => {
       stubFetch(async () =>
         jsonResponse(
           successEnvelope({
             ...queueItemResponse(),
             documents: [
               submissionDocumentResponse({
-                reviewer: { id: 'staff-1', role: 'hr', email: 'reviewer@example.com', name: 'Should Not Appear' },
+                reviewer: { id: 'staff-1', role: 'hr', email: 'reviewer@example.com', name: 'Asad Khan' },
               }),
             ],
           })
@@ -285,7 +285,7 @@ describe('createAdminDocumentReviewsClient (real)', () => {
 
       const detail = await client.getSubmission('submission-1');
 
-      expect(detail.documents[0].reviewer).toEqual({ id: 'staff-1', role: 'hr' });
+      expect(detail.documents[0].reviewer).toEqual({ id: 'staff-1', role: 'hr', name: 'Asad Khan' });
     });
 
     it('URL-encodes the submission id', async () => {

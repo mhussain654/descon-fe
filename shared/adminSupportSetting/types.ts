@@ -7,11 +7,10 @@
 // is seeded on migrate and lazily created on first access otherwise.
 //
 // Web-only (AGENTS.md: "administrative workflows remain web-focused").
+import type { StaffActorRef } from '../staffActors/staffActor';
 
-export interface SupportSettingActorRef {
-  id: string;
-  role: string;
-}
+/** Who did it: role and name (Users::ActorReference). */
+export type SupportSettingActorRef = StaffActorRef;
 
 export interface AdminSupportSetting {
   /** Null until staff set a number -- candidates' "Help & support" stays unavailable meanwhile. */

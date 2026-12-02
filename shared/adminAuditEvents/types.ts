@@ -7,19 +7,16 @@
 // through the API" guarantee. This client therefore only ever lists.
 //
 // Web-only (AGENTS.md: "administrative workflows remain web-focused").
+import type { StaffActorRef } from '../staffActors/staffActor';
 
-/** A staff actor reference -- id + role only, matching every other admin serializer's convention (never a fabricated name). Absent for system-triggered events with no human actor. */
-export interface AuditEventActorRef {
-  id: string;
-  role: string;
-}
+/** Who did it: role and name (Users::ActorReference). */
+export type AuditEventActorRef = StaffActorRef;
 
 /**
- * One row in the audit trail. `metadata` is a passthrough of whatever the
- * originating *AuditRecorder wrote -- always public ids, codes and
- * non-sensitive field names server-side (see Admin::AuditEventSerializer's
- * own doc comment), never rendered as raw/untranslated prose here beyond a
- * generic key/value listing.
+ * One row in the audit trail. `metadata` is what the originating
+ * *AuditRecorder wrote, filtered server-side (Admin::AuditEventMetadataSanitizer):
+ * public ids, codes and counts, plus what an edit changed (`changes`,
+ * `before`/`after`, with identity numbers masked).
  */
 export interface AuditEvent {
   id: number;
@@ -28,6 +25,8 @@ export interface AuditEvent {
   entityType: string;
   entityId: number;
   candidateId?: string;
+  /** The candidate's name, when the event is about a candidate. */
+  candidateName?: string;
   reasonCode?: string;
   note?: string;
   requestId?: string;

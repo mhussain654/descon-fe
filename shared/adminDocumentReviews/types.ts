@@ -55,13 +55,14 @@ export interface DocumentReviewQueueItem {
 }
 
 /** Known staff role codes (User::STAFF_ROLE_CODES). 'unknown' is the safe fallback for a future role this build doesn't recognize yet -- never rendered as a raw code. */
-export type ReviewerRole = 'admin' | 'hr' | 'mps' | 'finance' | 'management';
+export type ReviewerRole = 'admin' | 'hr' | 'mps' | 'finance' | 'management' | 'developer';
 export type ReviewerDisplayRole = ReviewerRole | 'unknown';
 
-/** Safe reviewer identity -- the backend has no staff display-name field, so `role` (translated client-side) is the entire extent of "reviewer information" the contract provides. Never a personal name or email. */
+/** Who approved or rejected a document: their role (translated client-side) and name (null for an account nobody has named yet). Never their email. */
 export interface ReviewerInfo {
   id: string;
   role: ReviewerDisplayRole;
+  name: string | null;
 }
 
 export interface SubmissionDocument {

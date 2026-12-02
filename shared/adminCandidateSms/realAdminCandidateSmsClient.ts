@@ -13,6 +13,7 @@ import type {
   SmsLocale,
   SmsSender,
 } from './types';
+import { toStaffActorRef } from '../staffActors/staffActor';
 
 interface DeliveryResponse {
   id: string;
@@ -21,7 +22,7 @@ interface DeliveryResponse {
   locale: SmsLocale;
   status: CandidateSmsDelivery['status'];
   error_code: string | null;
-  sent_by: { id: string; role: string } | null;
+  sent_by: { id: string; role: string; name: string | null } | null;
   created_at: string;
   sent_at: string | null;
 }
@@ -55,7 +56,7 @@ function toDelivery(data: DeliveryResponse): CandidateSmsDelivery {
     locale: data.locale,
     status: data.status,
     errorCode: data.error_code ?? undefined,
-    sentBy: data.sent_by ?? undefined,
+    sentBy: toStaffActorRef(data.sent_by),
     createdAt: data.created_at,
     sentAt: data.sent_at ?? undefined,
   };

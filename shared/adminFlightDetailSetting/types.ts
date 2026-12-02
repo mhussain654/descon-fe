@@ -6,11 +6,10 @@
 // The airline, flight number, sector and departure date and time filled in when
 // staff add a candidate's flight details. Each candidate keeps their own copy, so
 // changing these only affects candidates added afterwards. Web-only.
+import type { StaffActorRef } from '../staffActors/staffActor';
 
-export interface FlightDetailSettingActorRef {
-  id: string;
-  role: string;
-}
+/** Who did it: role and name (Users::ActorReference). */
+export type FlightDetailSettingActorRef = StaffActorRef;
 
 export interface AdminFlightDetailSetting {
   airline: string | null;

@@ -4,6 +4,7 @@ import { useStaffAuth } from '../../contexts/StaffAuthContext';
 import { Badge, Card } from '../../design-system';
 import { STAFF_ROLE_LABEL_KEYS } from '../../../../shared/auth/staffTypes';
 import { RunningCampaignPicker } from '../admin/campaigns/components/RunningCampaign';
+import { StaffNameCard } from './StaffNameCard';
 
 function avatarInitial(email: string): string {
   return email.trim().charAt(0).toUpperCase() || '?';
@@ -12,7 +13,7 @@ function avatarInitial(email: string): string {
 /**
  * Summary of the signed-in staff member's own account -- the "Profile"
  * destination from StaffShell's account menu -- plus the running campaign they
- * can change (saved on their account). Email and role are read-only.
+ * can change (saved on their account), and their own name. Email and role are read-only.
  */
 export function StaffProfile() {
   const { t } = useLanguage();
@@ -56,6 +57,10 @@ export function StaffProfile() {
           </div>
         </dl>
       </Card>
+
+      <div className="mt-6">
+        <StaffNameCard />
+      </div>
 
       <div className="mt-6">
         <RunningCampaignPicker />

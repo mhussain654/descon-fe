@@ -6,11 +6,10 @@
 // The centre, address, date and time filled in when staff book a candidate's QVC
 // appointment. Each booking saves its own copy for that candidate, so changing
 // these only affects bookings made afterwards. Web-only.
+import type { StaffActorRef } from '../staffActors/staffActor';
 
-export interface QvcAppointmentSettingActorRef {
-  id: string;
-  role: string;
-}
+/** Who did it: role and name (Users::ActorReference). */
+export type QvcAppointmentSettingActorRef = StaffActorRef;
 
 export interface AdminQvcAppointmentSetting {
   centerName: string | null;

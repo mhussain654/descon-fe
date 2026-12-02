@@ -7,6 +7,7 @@ import type { AiCallOperationalKnob, AiCallOperationalSetting } from '../../../.
 import { useAiCallOperationalSettings } from '../hooks/useAiCallOperationalSettings';
 import { useUpdateAiCallOperationalSettings } from '../hooks/useUpdateAiCallOperationalSettings';
 import { Clock3, Gauge, PhoneCall, Save, ShieldCheck } from 'lucide-react';
+import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
 
 const KNOBS: readonly AiCallOperationalKnob[] = [
   'outboundTriggerCooldownMinutes',
@@ -187,7 +188,7 @@ export function AiCallOperationalSettingsForm() {
       <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
           <HelperText>
             {t('adminAiCallSettingsUpdatedBy')}:{' '}
-            {settings.updatedBy ? `${settings.updatedBy.role} (${settings.updatedBy.id})` : t('adminCommunicationSystemActor')} ·{' '}
+            {settings.updatedBy ? staffActorLabel(settings.updatedBy, t) : t('adminCommunicationSystemActor')} ·{' '}
             {formatDate(settings.updatedAt, language, { dateStyle: 'medium', timeStyle: 'short' })}
           </HelperText>
           <Button onClick={handleSave} loading={mutation.isPending}>

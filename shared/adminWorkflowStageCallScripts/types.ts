@@ -10,10 +10,9 @@
 // unseeded stage code 404s (the backend never creates one on the fly).
 //
 // Web-only (AGENTS.md: "administrative workflows remain web-focused").
-export interface WorkflowStageCallScriptActorRef {
-  id: string;
-  role: string;
-}
+import type { StaffActorRef } from '../staffActors/staffActor';
+/** Who did it: role and name (Users::ActorReference). */
+export type WorkflowStageCallScriptActorRef = StaffActorRef;
 
 /**
  * `voiceId` is the RoboCall voice played when a candidate enters the stage:

@@ -5,11 +5,10 @@ import { Card, DataTable, EmptyState, type DataTableColumn } from '../../../../d
 import type { BulkSmsBatch } from '../../../../lib/admin-bulk-sms-client';
 import { formatDate, formatNumber } from '../../../../../../shared/i18n/locale';
 import { interpolate } from '../../../../../../shared/i18n/interpolate';
-import { STAFF_ROLE_LABEL_KEYS } from '../../../../../../shared/auth/staffTypes';
-import type { TranslationKey } from '../../../../../../shared/i18n/translations';
 import { QueryStateView } from '../../bulkCalls/components/QueryStateView';
 import { useBulkSmsBatches } from '../hooks/useBulkSmsBatches';
 import { bulkSmsMessageName, bulkSmsStageName } from './bulkSmsLabels';
+import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
 
 /** The most recent bulk SMS with how far each has got; each links to its per-candidate results. */
 export function BulkSmsBatchList() {
@@ -35,10 +34,7 @@ export function BulkSmsBatchList() {
     {
       key: 'by',
       header: t('adminBulkCallBatchColumnBy'),
-      render: (batch) => {
-        const key = STAFF_ROLE_LABEL_KEYS[batch.createdBy.role as keyof typeof STAFF_ROLE_LABEL_KEYS] as TranslationKey | undefined;
-        return key ? t(key) : batch.createdBy.role;
-      },
+      render: (batch) => staffActorLabel(batch.createdBy, t),
     },
     {
       key: 'open',

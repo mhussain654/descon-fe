@@ -37,7 +37,7 @@ function buildClient() {
 
 const delivery = {
   id: 'd-1', message_code: 'visa_issued', locale: 'ur', status: 'pending', error_code: null,
-  sent_by: { id: 's-1', role: 'admin' }, created_at: '2026-11-04T09:10:00Z', sent_at: null,
+  sent_by: { id: 's-1', role: 'admin', name: null }, created_at: '2026-11-04T09:10:00Z', sent_at: null,
 };
 
 describe('createAdminCandidateSmsClient (real)', () => {
@@ -83,7 +83,7 @@ describe('createAdminCandidateSmsClient (real)', () => {
 
     expect(JSON.parse(seenBody)).toEqual({ sms_message: { message_code: 'visa_issued', locale: 'ur', variables: { country: 'قطر' } } });
     expect(seenHeaders['Idempotency-Key']).toBe('key-1');
-    expect(result).toMatchObject({ id: 'd-1', status: 'pending', sentBy: { id: 's-1', role: 'admin' } });
+    expect(result).toMatchObject({ id: 'd-1', status: 'pending', sentBy: { id: 's-1', role: 'admin', name: null } });
   });
 
   it('maps a validation error with the field it names', async () => {

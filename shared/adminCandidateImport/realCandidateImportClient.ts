@@ -34,6 +34,7 @@ import type {
   CandidateImportStatus,
   CandidateImportTemplate,
 } from './types';
+import { toStaffActorRef } from '../staffActors/staffActor';
 
 interface CandidateImportRowErrorResponse {
   row: number;
@@ -85,6 +86,7 @@ interface CandidateImportBatchResponse {
   skipped_rows: number;
   committed_rows: number;
   imported_rows: number;
+  imported_by?: unknown;
   error_code: string | null;
   expires_at: string | null;
   processed_at: string | null;
@@ -168,6 +170,7 @@ function toBatchSummary(data: CandidateImportBatchResponse): CandidateImportBatc
     skippedRows: data.skipped_rows,
     committedRows: data.committed_rows,
     importedRows: data.imported_rows,
+    importedBy: toStaffActorRef(data.imported_by) ?? null,
     errorCode: data.error_code,
     expiresAt: data.expires_at,
     processedAt: data.processed_at,

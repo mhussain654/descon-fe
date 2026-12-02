@@ -165,7 +165,7 @@ describe("DocumentReviewDetailPage", () => {
               status: "rejected",
               verifiedAt: "2026-08-21T09:00:00Z",
               rejectionReason: "Document is unreadable.",
-              reviewer: { id: "staff-public-id-1", role: "admin" },
+              reviewer: { id: "staff-public-id-1", role: "admin", name: null },
             }),
           ],
         })
@@ -186,7 +186,7 @@ describe("DocumentReviewDetailPage", () => {
             passportDocument({
               status: "verified",
               verifiedAt: "2026-08-21T09:00:00Z",
-              reviewer: { id: "staff-public-id-2", role: "hr" },
+              reviewer: { id: "staff-public-id-2", role: "hr", name: null },
             }),
           ],
         })
@@ -206,7 +206,7 @@ describe("DocumentReviewDetailPage", () => {
             passportDocument({
               status: "verified",
               verifiedAt: "2026-08-21T09:00:00Z",
-              reviewer: { id: "staff-public-id-3", role: "unknown" },
+              reviewer: { id: "staff-public-id-3", role: "unknown", name: null },
             }),
           ],
         })
@@ -588,7 +588,7 @@ describe("DocumentReviewDetailPage", () => {
         .mockResolvedValue(
           submissionDetail({
             review: { pendingReview: 0, verified: 1, rejected: 0, requiredTotal: 1, reviewState: "verified" },
-            documents: [passportDocument({ status: "verified", verifiedAt: "2026-08-21T09:00:00Z", reviewer: { id: "staff-1", role: "admin" } })],
+            documents: [passportDocument({ status: "verified", verifiedAt: "2026-08-21T09:00:00Z", reviewer: { id: "staff-1", role: "admin", name: null } })],
           })
         );
       let resolveVerify;
@@ -605,7 +605,7 @@ describe("DocumentReviewDetailPage", () => {
       expect(screen.getByText("Pending review")).toBeInTheDocument();
 
       resolveVerify({
-        document: passportDocument({ status: "verified", verifiedAt: "2026-08-21T09:00:00Z", reviewer: { id: "staff-1", role: "admin" } }),
+        document: passportDocument({ status: "verified", verifiedAt: "2026-08-21T09:00:00Z", reviewer: { id: "staff-1", role: "admin", name: null } }),
         submission: { id: "submission-1", review: { pendingReview: 0, verified: 1, rejected: 0, requiredTotal: 1, reviewState: "verified" } },
       });
 

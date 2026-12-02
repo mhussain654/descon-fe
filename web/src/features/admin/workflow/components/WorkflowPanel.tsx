@@ -19,7 +19,7 @@ import { ADMIN_WORKFLOW_ERROR_KEYS } from '../../../../../../shared/adminWorkflo
 import { toWorkflowBlockingReason, WORKFLOW_BLOCKING_REASON_KEYS } from '../../../../../../shared/adminWorkflow/blockingReasons';
 import type { AdminWorkflowError, AllowedWorkflowTransition, WorkflowHistoryItem } from '../../../../../../shared/adminWorkflow/types';
 import { componentForWorkflowAction } from '../../../../../../shared/adminWorkflow/actionRegistry';
-import { ADMIN_REVIEWER_ROLE_KEYS } from '../../../../../../shared/adminDocumentReviews/statusLabels';
+import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
 import type { TranslationKey } from '../../../../../../shared/i18n/translations';
 import { useAvailableTransitions } from '../hooks/useAvailableTransitions';
 import { useFlightActions } from '../hooks/useFlightActions';
@@ -33,7 +33,8 @@ import { useWorkflowHistory } from '../hooks/useWorkflowHistory';
 import { useWorkflowState } from '../hooks/useWorkflowState';
 import { FlightDetailPanel } from './FlightDetailPanel';
 import { GenericTransitionCard } from './GenericTransitionCard';
-import { SkipMedicalCard } from './SkipMedicalCard';
+import { MedicalReportStatusBadge } from './MedicalReportStatusBadge';
+import { SkipMedicalAction } from './SkipMedicalAction';
 import { currentStageGuidanceKey } from '../../../../../../shared/adminWorkflow/staffGuidance';
 import { qvcSchedulingAvailable } from '../qvcSchedulingAvailable';
 import { QvcPanel } from './QvcPanel';
@@ -211,10 +212,11 @@ export function WorkflowPanel({ candidateId, section = 'all' }: WorkflowPanelPro
       !PROTECTION_STAGE_CODES.has(item.code)
     );
   });
-  // The medical is the candidate's next step (booking it, or its result): staff may skip it instead.
-  const medicalNext = transitions.allowedNextTransitions.some(
+  // The medical is the candidate's next step (booking it, or its result): its card also
+  // shows whether a medical report was uploaded, and lets staff skip the medical instead.
+  const medicalTransitionCode = genericTransitions.find(
     (item) => item.actionType === 'medical_appointment' || item.actionType === 'medical_outcome'
-  );
+  )?.code;
   const otherTransitions = transitions.allowedNextTransitions.filter(
     (item) => componentForWorkflowAction(item.actionType) === 'unsupported'
   );
@@ -265,7 +267,7 @@ export function WorkflowPanel({ candidateId, section = 'all' }: WorkflowPanelPro
           {latestTransition ? (
             <div className="mt-2 text-xs text-text-tertiary">
               {t('adminWorkflowLastTransitionPrefix')}{' '}
-              {latestTransition.actor ? t(ADMIN_REVIEWER_ROLE_KEYS[latestTransition.actor.role] as TranslationKey) : t('adminWorkflowUnknownActor')}
+              {latestTransition.actor ? staffActorLabel(latestTransition.actor, t) : t('adminWorkflowUnknownActor')}
               {' • '}
               {formatDate(latestTransition.occurredAt, language, { dateStyle: 'medium', timeStyle: 'short' })}
             </div>
@@ -325,12 +327,18 @@ export function WorkflowPanel({ candidateId, section = 'all' }: WorkflowPanelPro
               conflictMessage={conflictMessage}
               nonFieldError={nonFieldMutationError}
               onSubmit={submit.submitDirect}
+              {...(item.code === medicalTransitionCode
+                ? {
+                    status: <MedicalReportStatusBadge status={transitions.medicalReportStatus} />,
+                    note: canTransition ? t('adminWorkflowSkipMedicalHint') : undefined,
+                    secondaryAction: canTransition ? <SkipMedicalAction candidateId={candidateId} /> : undefined,
+                  }
+                : {})}
             />
           ))}
           {otherTransitions.map((item) => (
             <OtherTransitionRow key={item.code} transition={item} />
           ))}
-          {canTransition && medicalNext ? <SkipMedicalCard candidateId={candidateId} /> : null}
         </div>
       )}
 
@@ -410,7 +418,7 @@ export function WorkflowPanel({ candidateId, section = 'all' }: WorkflowPanelPro
                 {item.fromStage ? `${item.fromStage.name} → ${item.toStage.name}` : item.toStage.name}
               </div>
               <div className="mt-1 text-xs text-text-tertiary">
-                {item.actor ? t(ADMIN_REVIEWER_ROLE_KEYS[item.actor.role] as TranslationKey) : t('adminWorkflowUnknownActor')}
+                {item.actor ? staffActorLabel(item.actor, t) : t('adminWorkflowUnknownActor')}
                 {' • '}
                 {formatDate(item.occurredAt, language, { dateStyle: 'medium', timeStyle: 'short' })}
               </div>

@@ -3,6 +3,7 @@
 //   POST /api/v1/admin/candidates/{candidate_id}/bank_details/proof_access
 //   POST /api/v1/admin/candidates/{candidate_id}/bank_details/verification
 //   POST /api/v1/admin/candidates/{candidate_id}/bank_details/rejection
+import type { StaffActorRef } from '../staffActors/staffActor';
 
 export type AdminBankDetailStatus = 'submitted' | 'verified' | 'rejected';
 
@@ -17,7 +18,7 @@ export interface AdminBankDetail {
   submittedAt: string;
   rejectionReason?: string;
   reviewedAt?: string;
-  reviewedBy?: { id: string; role: string };
+  reviewedBy?: StaffActorRef;
 }
 
 export interface AdminBankProofAccess {

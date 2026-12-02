@@ -91,9 +91,10 @@ export const DOCUMENT_REVIEW_SUMMARY_ROWS: { key: keyof DocumentReviewQueueSumma
   { key: 'verified', labelKey: 'verified' },
 ];
 
-/** Known staff role codes -> translated label key, plus 'unknown' for a future role this build doesn't recognize yet. Never render the raw role code or a personal name -- the backend has no name field for reviewers at all. */
+/** Known staff role codes -> translated label key, plus 'unknown' for a future role this build doesn't recognize yet. Never render the raw role code. */
 export const ADMIN_REVIEWER_ROLE_KEYS: Record<ReviewerDisplayRole, string> = {
   admin: 'adminReviewerRoleAdmin',
+  developer: 'staffAdminRoleDeveloper',
   hr: 'adminReviewerRoleHr',
   mps: 'adminReviewerRoleMps',
   finance: 'adminReviewerRoleFinance',

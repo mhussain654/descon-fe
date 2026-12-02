@@ -17,6 +17,7 @@ import type {
   AdminCandidateAiCallErrorCode,
   AdminCandidateAiCallsClient,
 } from './types';
+import { toStaffActorRef } from '../staffActors/staffActor';
 
 interface CandidateAiCallActorResponse {
   id: string;
@@ -51,7 +52,7 @@ export interface RealAdminCandidateAiCallsClientOptions {
 }
 
 function toActorRef(actor: CandidateAiCallActorResponse | null): AdminAiCallActorRef | undefined {
-  return actor ? { id: actor.id, role: actor.role } : undefined;
+  return toStaffActorRef(actor);
 }
 
 function toVoice(voice: CandidateAiCallResponse['voice']): AdminAiCallVoice | undefined {

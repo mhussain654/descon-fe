@@ -20,6 +20,7 @@
 // Web-only (AGENTS.md/ticket: "Do not add admin features to the mobile
 // application") -- this module is safe to reference the browser `File` type
 // directly since only web feature code ever imports it.
+import type { StaffActorRef } from '../staffActors/staffActor';
 
 /** Matches CandidateImportBatch::STATUSES exactly. `queued`/`processing` are non-terminal (poll -- see pollingBackoff.ts's `isTerminalImportStatus`); the other four are terminal (stop polling). */
 /** `awaiting_confirmation` is a preflight preview nobody has confirmed yet -- only ever seen on a batch's detail, never in import history (which lists confirmed imports only). */
@@ -105,6 +106,8 @@ export interface CandidateImportBatchSummary {
   skippedRows: number;
   committedRows: number;
   importedRows: number;
+  /** Who imported the file (null for an import with no recorded importer). */
+  importedBy: StaffActorRef | null;
   /** Set only for a `failed` batch (an infrastructure/processing exception, not a row-content problem). */
   errorCode: string | null;
   expiresAt: string | null;

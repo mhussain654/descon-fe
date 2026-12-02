@@ -29,7 +29,7 @@ function errorEnvelope(errors: Array<{ code: string; message: string; field?: st
 function auditEventPayload(overrides: Record<string, unknown> = {}) {
   return {
     id: 4821,
-    actor: { id: 'bbe3e0b4-9237-4e8d-9bd7-04fe0e9ce8dd', role: 'admin' },
+    actor: { id: 'bbe3e0b4-9237-4e8d-9bd7-04fe0e9ce8dd', role: 'admin', name: null },
     action_code: 'candidate_document_verified',
     entity_type: 'CandidateDocument',
     entity_id: 991,
@@ -104,7 +104,7 @@ describe('createAdminAuditEventsClient (real)', () => {
       expect(result.items).toEqual([
         {
           id: 4821,
-          actor: { id: 'bbe3e0b4-9237-4e8d-9bd7-04fe0e9ce8dd', role: 'admin' },
+          actor: { id: 'bbe3e0b4-9237-4e8d-9bd7-04fe0e9ce8dd', role: 'admin', name: null },
           actionCode: 'candidate_document_verified',
           entityType: 'CandidateDocument',
           entityId: 991,

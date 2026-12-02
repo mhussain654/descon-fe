@@ -14,6 +14,7 @@ import type {
   AdminMedicalAppointmentSettingError,
   AdminMedicalAppointmentSettingUpdateInput,
 } from './types';
+import { toStaffActorRef } from '../staffActors/staffActor';
 
 interface ActorResponse {
   id: string;
@@ -44,7 +45,7 @@ function toSetting(data: AdminMedicalAppointmentSettingResponse): AdminMedicalAp
     centerAddress: data.center_address ?? null,
     appointmentOn: data.appointment_on ?? null,
     appointmentTime: data.appointment_time ?? null,
-    updatedBy: data.updated_by ? { id: data.updated_by.id, role: data.updated_by.role } : undefined,
+    updatedBy: toStaffActorRef(data.updated_by),
     updatedAt: data.updated_at,
   };
 }

@@ -4,6 +4,7 @@
 //   POST /api/v1/admin/candidates/{candidate_id}/sms_messages
 //   PATCH /api/v1/admin/candidates/{candidate_id}/sms_sender
 import type { Language } from '../i18n/translations';
+import type { StaffActorRef } from '../staffActors/staffActor';
 
 export type SmsLocale = Language;
 
@@ -33,7 +34,7 @@ export interface CandidateSmsDelivery {
   locale: SmsLocale;
   status: SmsDeliveryStatus;
   errorCode?: string;
-  sentBy?: { id: string; role: string };
+  sentBy?: StaffActorRef;
   createdAt: string;
   sentAt?: string;
 }

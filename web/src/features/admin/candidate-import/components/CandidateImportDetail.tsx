@@ -25,6 +25,7 @@ import { useErrorExportDownload } from '../hooks/useErrorExportDownload';
 import { useRetryCandidateImport } from '../hooks/useRetryCandidateImport';
 import { ImportProgress } from './ImportProgress';
 import { ImportRowResultsTable } from './ImportRowResultsTable';
+import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
 
 const COUNT_TILE_CLASSNAME =
   'min-w-0 overflow-hidden border-border border-t-4 bg-surface-raised shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md';
@@ -130,6 +131,12 @@ export function CandidateImportDetail({ importId }: CandidateImportDetailProps) 
             <dt className="text-xs text-text-tertiary">{t('adminCandidateImportFileLabel')}</dt>
             <dd className="text-sm text-text-primary">{batch.sourceFilename}</dd>
           </div>
+          {batch.importedBy ? (
+            <div>
+              <dt className="text-xs text-text-tertiary">{t('adminCandidateImportImportedByLabel')}</dt>
+              <dd className="text-sm text-text-primary">{staffActorLabel(batch.importedBy, t)}</dd>
+            </div>
+          ) : null}
           <div>
             <dt className="text-xs text-text-tertiary">{t('adminCandidateImportSubmittedOnLabel')}</dt>
             <dd className="text-sm text-text-primary" dir="ltr">

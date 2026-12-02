@@ -14,6 +14,7 @@ import type {
   AdminFlightDetailSettingError,
   AdminFlightDetailSettingUpdateInput,
 } from './types';
+import { toStaffActorRef } from '../staffActors/staffActor';
 
 interface ActorResponse {
   id: string;
@@ -46,7 +47,7 @@ function toSetting(data: AdminFlightDetailSettingResponse): AdminFlightDetailSet
     sector: data.sector ?? null,
     departureOn: data.departure_on ?? null,
     departureTime: data.departure_time ?? null,
-    updatedBy: data.updated_by ? { id: data.updated_by.id, role: data.updated_by.role } : undefined,
+    updatedBy: toStaffActorRef(data.updated_by),
     updatedAt: data.updated_at,
   };
 }

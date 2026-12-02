@@ -3,6 +3,7 @@ import { formatDate } from '../../../../../../shared/i18n/locale';
 import { RECONCILIATION_FINDING_CODE_KEYS } from '../../../../../../shared/adminPayments/paymentLabels';
 import { useLanguage } from '../../../../contexts/LanguageContext';
 import type { ReconciliationFinding } from '../../../../lib/admin-payments-client';
+import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
 
 export interface ReconciliationFindingsSectionProps {
   findings: ReconciliationFinding[];
@@ -33,7 +34,7 @@ export function ReconciliationFindingsSection({ findings, canCorrect, onInvestig
                 <div className="text-sm text-text-secondary">
                   {finding.resolvedAt ? (
                     <p>
-                      {t('adminFinancePaymentResolvedByLabel')}: {finding.resolvedBy?.role ?? t('notAvailable')} ({formatDate(finding.resolvedAt, language, { dateStyle: 'medium', timeStyle: 'short' })})
+                      {t('adminFinancePaymentResolvedByLabel')}: {finding.resolvedBy ? staffActorLabel(finding.resolvedBy, t) : t('notAvailable')} ({formatDate(finding.resolvedAt, language, { dateStyle: 'medium', timeStyle: 'short' })})
                     </p>
                   ) : null}
                   {finding.resolutionNote ? (

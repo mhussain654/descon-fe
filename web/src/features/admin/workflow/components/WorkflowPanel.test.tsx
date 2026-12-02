@@ -87,7 +87,7 @@ function qvcAttempt(overrides: Record<string, unknown> = {}) {
     outcomeRecordedAt: null,
     status: "scheduled" as const,
     internalNote: null,
-    scheduledBy: { id: "staff-1", role: "mps" },
+    scheduledBy: { id: "staff-1", role: "mps", name: null },
     outcomeRecordedBy: null,
     ...overrides,
   };
@@ -111,7 +111,7 @@ function visaDecision(overrides: Record<string, unknown> = {}) {
     rejectionReasonCode: null,
     visaCopyAttached: true,
     createdAt: "2026-09-10T09:00:00Z",
-    recordedBy: { id: "staff-1", role: "mps" },
+    recordedBy: { id: "staff-1", role: "mps", name: null },
     ...overrides,
   };
 }
@@ -139,7 +139,7 @@ function flightDetailRecord(overrides: Record<string, unknown> = {}) {
     boardingPassUploadedAt: null,
     boardingPassCheck: null,
     boardingPassRejection: null,
-    recordedBy: { id: "staff-1", role: "mps" },
+    recordedBy: { id: "staff-1", role: "mps", name: null },
     mobilizedRecordedBy: null,
     ...overrides,
   };
@@ -252,6 +252,7 @@ function allowedTransitions(overrides: Record<string, unknown> = {}) {
     candidateId: "candidate-1",
     updatedAt: "2026-08-30T09:00:00Z",
     allowedNextTransitions: [qatarBuTransition()],
+    medicalReportStatus: null,
     ...overrides,
   };
 }
@@ -263,7 +264,7 @@ function historyItem(overrides: Record<string, unknown> = {}) {
     occurredAt: "2026-08-29T09:00:00Z",
     reasonCode: null,
     details: null,
-    actor: { id: "staff-1", role: "mps" },
+    actor: { id: "staff-1", role: "mps", name: null },
     ...overrides,
   };
 }
@@ -289,7 +290,7 @@ function transitionResult(overrides: Record<string, unknown> = {}) {
       toStage: { code: "documents_shared_with_qatar_bu", name: "Documents Shared with Qatar BU", position: 8 },
       occurredAt: "2026-08-30T09:00:00Z",
       reasonCode: "qatar_bu_shared",
-      actor: { id: "staff-2", role: "mps" },
+      actor: { id: "staff-2", role: "mps", name: null },
     }),
     ...overrides,
   };
@@ -858,6 +859,45 @@ describe("WorkflowPanel", () => {
       renderPanel(await signInAs(MANAGEMENT));
       await screen.findByText("GAMCA/Wafid Medical Pending");
       expect(screen.queryByRole("button", { name: "Skip medical" })).not.toBeInTheDocument();
+    });
+
+    it("shows Skip medical beside Complete stage on the medical card itself, with the uploaded report's status", async () => {
+      adminWorkflowClient.getWorkflowState.mockResolvedValue(workflowState());
+      adminWorkflowClient.getAllowedTransitions.mockResolvedValue(
+        allowedTransitions({ allowedNextTransitions: [medicalTransition()], medicalReportStatus: "verified" })
+      );
+      adminWorkflowClient.getWorkflowHistory.mockResolvedValue(workflowHistory());
+      renderPanel(await signInAs(MPS));
+
+      const title = await screen.findByText("GAMCA/Wafid Medical Pending");
+      const card = title.closest(".rounded-lg") as HTMLElement;
+      expect(within(card).getByText("Medical report uploaded and verified by admin")).toBeInTheDocument();
+      expect(within(card).getByRole("button", { name: "Skip medical" })).toBeInTheDocument();
+      expect(within(card).getByRole("button", { name: "Complete stage" })).toBeInTheDocument();
+    });
+
+    it.each([
+      ["pending_review", "Medical report uploaded, not yet reviewed"],
+      ["rejected", "Medical report uploaded but rejected"],
+    ])("labels a %s report", async (medicalReportStatus, label) => {
+      adminWorkflowClient.getWorkflowState.mockResolvedValue(workflowState());
+      adminWorkflowClient.getAllowedTransitions.mockResolvedValue(
+        allowedTransitions({ allowedNextTransitions: [medicalTransition()], medicalReportStatus })
+      );
+      adminWorkflowClient.getWorkflowHistory.mockResolvedValue(workflowHistory());
+      renderPanel(await signInAs(MPS));
+
+      expect(await screen.findByText(label)).toBeInTheDocument();
+    });
+
+    it("shows no report status when the candidate has not uploaded one", async () => {
+      adminWorkflowClient.getWorkflowState.mockResolvedValue(workflowState());
+      adminWorkflowClient.getAllowedTransitions.mockResolvedValue(allowedTransitions({ allowedNextTransitions: [medicalTransition()] }));
+      adminWorkflowClient.getWorkflowHistory.mockResolvedValue(workflowHistory());
+      renderPanel(await signInAs(MPS));
+
+      await screen.findByText("GAMCA/Wafid Medical Pending");
+      expect(screen.queryByText(/Medical report uploaded/)).not.toBeInTheDocument();
     });
   });
 

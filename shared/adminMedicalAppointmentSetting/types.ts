@@ -6,11 +6,10 @@
 // The centre, address, date and time filled in when staff move a candidate into
 // a medical appointment stage. Each move saves its own copy for that candidate,
 // so changing these only affects candidates moved afterwards. Web-only.
+import type { StaffActorRef } from '../staffActors/staffActor';
 
-export interface MedicalAppointmentSettingActorRef {
-  id: string;
-  role: string;
-}
+/** Who did it: role and name (Users::ActorReference). */
+export type MedicalAppointmentSettingActorRef = StaffActorRef;
 
 export interface AdminMedicalAppointmentSetting {
   centerName: string | null;

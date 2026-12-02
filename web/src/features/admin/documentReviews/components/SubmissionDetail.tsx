@@ -22,7 +22,8 @@ import { formatDate } from '../../../../../../shared/i18n/locale';
 import { ADMIN_DOCUMENT_REVIEW_ERROR_KEYS } from '../../../../../../shared/adminDocumentReviews/errorMessages';
 import { formatFileSize, referenceDisplayName } from '../../../../../../shared/adminDocumentReviews/formatting';
 import { supportsOcrExtraction } from '../../../../../../shared/adminDocumentReviews/ocrSupportedRequirementCodes';
-import { ADMIN_REVIEWER_ROLE_KEYS, DOCUMENT_STATUS_KEYS, DOCUMENT_STATUS_TONES } from '../../../../../../shared/adminDocumentReviews/statusLabels';
+import { DOCUMENT_STATUS_KEYS, DOCUMENT_STATUS_TONES } from '../../../../../../shared/adminDocumentReviews/statusLabels';
+import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
 import type { DocumentExtraction, SubmissionDocument } from '../../../../../../shared/adminDocumentReviews/types';
 import type { TranslationKey } from '../../../../../../shared/i18n/translations';
 import { useDocumentAccess } from '../hooks/useDocumentAccess';
@@ -463,11 +464,11 @@ function DocumentRow({ document, onPreview, onVerify, onReject }: DocumentRowPro
             </div>
             {document.reviewer ? (
               <div>
-                {/* "Approved by" for a verified document, "Reviewed by" for a rejected one -- the raw reviewer id is never rendered, only the translated role label (AGENTS.md/ticket: "Never expose raw reviewer public IDs as names."). */}
+                {/* "Approved by" for a verified document, "Reviewed by" for a rejected one: the reviewer's name and translated role, never the raw reviewer id. */}
                 <dt className="text-text-tertiary">
                   {t(document.status === 'verified' ? 'adminDocumentReviewApprovedByLabel' : 'adminDocumentReviewReviewerLabel')}
                 </dt>
-                <dd className="text-text-primary">{t(ADMIN_REVIEWER_ROLE_KEYS[document.reviewer.role] as TranslationKey)}</dd>
+                <dd className="text-text-primary">{staffActorLabel(document.reviewer, t)}</dd>
               </div>
             ) : null}
             {document.verifiedAt ? (

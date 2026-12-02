@@ -9,6 +9,7 @@ import type {
   AdminBankDetailsClient,
   AdminBankProofAccess,
 } from './types';
+import { toStaffActorRef } from '../staffActors/staffActor';
 
 interface BankDetailResponse {
   id: string;
@@ -20,7 +21,7 @@ interface BankDetailResponse {
   submitted_at: string;
   rejection_reason?: string | null;
   reviewed_at?: string | null;
-  reviewed_by?: { id: string; role: string } | null;
+  reviewed_by?: { id: string; role: string; name: string | null } | null;
 }
 
 export interface RealAdminBankDetailsClientOptions {
@@ -40,7 +41,7 @@ function toBankDetail(data: BankDetailResponse): AdminBankDetail {
     submittedAt: data.submitted_at,
     rejectionReason: data.rejection_reason ?? undefined,
     reviewedAt: data.reviewed_at ?? undefined,
-    reviewedBy: data.reviewed_by ?? undefined,
+    reviewedBy: toStaffActorRef(data.reviewed_by),
   };
 }
 

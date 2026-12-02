@@ -25,6 +25,7 @@ import {
   type SmsTemplateCreateInput,
   type SmsTemplateUpdateInput,
 } from './types';
+import { toStaffActorRef } from '../staffActors/staffActor';
 
 const SWITCH_FIELDS: Record<AppFeatureSwitch, string> = {
   cardPayment: 'card_payment',
@@ -38,7 +39,7 @@ const SWITCH_FIELDS: Record<AppFeatureSwitch, string> = {
 
 type AdminAppSettingsResponse = Record<string, unknown> & {
   server_ready: Record<string, boolean>;
-  updated_by: { id: string; role: string } | null;
+  updated_by: { id: string; role: string; name: string | null } | null;
   updated_at: string;
 };
 
@@ -61,7 +62,7 @@ export function toAdminAppSettings(data: AdminAppSettingsResponse): AdminAppSett
     serverReady: switchMap((field) => data.server_ready?.[field]),
     voucherDueDays: typeof data.voucher_due_days === 'number' ? data.voucher_due_days : 15,
     voucherGraceDays: typeof data.voucher_grace_days === 'number' ? data.voucher_grace_days : 2,
-    updatedBy: data.updated_by ? { id: data.updated_by.id, role: data.updated_by.role } : undefined,
+    updatedBy: toStaffActorRef(data.updated_by),
     updatedAt: data.updated_at,
   };
 }
@@ -88,7 +89,7 @@ interface SmsTemplateResponse {
   enabled: boolean;
   can_disable: boolean;
   variables: string[];
-  updated_by: { id: string; role: string } | null;
+  updated_by: { id: string; role: string; name: string | null } | null;
   updated_at: string;
 }
 
@@ -104,7 +105,7 @@ export function toSmsTemplate(data: SmsTemplateResponse): SmsTemplate {
     enabled: data.enabled === true,
     canDisable: data.can_disable === true,
     variables: data.variables ?? [],
-    updatedBy: data.updated_by ? { id: data.updated_by.id, role: data.updated_by.role } : undefined,
+    updatedBy: toStaffActorRef(data.updated_by),
     updatedAt: data.updated_at,
   };
 }

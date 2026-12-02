@@ -22,6 +22,7 @@ import type {
   CommunicationListSort,
 } from './types';
 import { displayRegistrationNumber } from '../registrationNumber';
+import { toStaffActorRef } from '../staffActors/staffActor';
 
 interface CommunicationActorResponse {
   id: string;
@@ -60,7 +61,7 @@ export interface RealAdminCommunicationsClientOptions {
 }
 
 function toActorRef(actor: CommunicationActorResponse | null): CommunicationActorRef | undefined {
-  return actor ? { id: actor.id, role: actor.role } : undefined;
+  return toStaffActorRef(actor);
 }
 
 function toAssignmentRef(assignment: CommunicationAssignmentResponse | null): CommunicationAssignmentRef | undefined {

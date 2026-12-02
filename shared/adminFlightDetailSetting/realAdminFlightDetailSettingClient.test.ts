@@ -17,7 +17,7 @@ const payload = {
   sector: 'LHE-DOH',
   departure_on: '2026-11-20',
   departure_time: '14:30',
-  updated_by: { id: 'staff-1', role: 'admin' },
+  updated_by: { id: 'staff-1', role: 'admin', name: null },
   updated_at: '2026-11-13T09:00:00Z',
 };
 
@@ -55,7 +55,7 @@ describe('createAdminFlightDetailSettingClient (real)', () => {
     expect(seen?.headers['X-Locale']).toBe('ur');
     expect(result).toEqual({
       airline: 'Qatar Airways', flightNumber: null, sector: 'LHE-DOH', departureOn: '2026-11-20', departureTime: '14:30',
-      updatedBy: { id: 'staff-1', role: 'admin' }, updatedAt: '2026-11-13T09:00:00Z',
+      updatedBy: { id: 'staff-1', role: 'admin', name: null }, updatedAt: '2026-11-13T09:00:00Z',
     });
   });
 

@@ -25,7 +25,7 @@ describe('createMockStaffDirectoryClient', () => {
 
   it('invites a new staff member with status "invited"', async () => {
     const client = createMockStaffDirectoryClient({ delayMs: 0 });
-    const invited = await client.inviteStaff({ email: 'new.person@descon.com', role: 'finance' });
+    const invited = await client.inviteStaff({ name: 'New Person', email: 'new.person@descon.com', role: 'finance' });
 
     expect(invited.status).toBe('invited');
     expect(invited.createdAt).toEqual(expect.any(String));
@@ -36,7 +36,7 @@ describe('createMockStaffDirectoryClient', () => {
 
   it('rejects inviting a duplicate email with a field-addressable validation error', async () => {
     const client = createMockStaffDirectoryClient({ delayMs: 0 });
-    const error = await client.inviteStaff({ email: 'admin@descon.com', role: 'finance' }).catch((e) => e);
+    const error = await client.inviteStaff({ name: 'Dup', email: 'admin@descon.com', role: 'finance' }).catch((e) => e);
 
     expect(error.status).toBe(422);
     expect(error.errors[0]).toMatchObject({ code: 'validation_failed', field: 'email' });
@@ -101,7 +101,7 @@ describe('createMockStaffDirectoryClient', () => {
     const clientA = createMockStaffDirectoryClient({ delayMs: 0 });
     const clientB = createMockStaffDirectoryClient({ delayMs: 0 });
 
-    await clientA.inviteStaff({ email: 'only-in-a@descon.com', role: 'finance' });
+    await clientA.inviteStaff({ name: 'Only A', email: 'only-in-a@descon.com', role: 'finance' });
 
     const staffB = await clientB.listStaff();
     expect(staffB.some((member) => member.email === 'only-in-a@descon.com')).toBe(false);

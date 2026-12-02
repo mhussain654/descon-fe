@@ -6,10 +6,9 @@ import type { BulkCallBatch } from '../../../../lib/admin-bulk-calls-client';
 import { workflowStageLabelKey } from '../../../../../../shared/adminCandidates/workflowStageLabels';
 import { formatDate, formatNumber } from '../../../../../../shared/i18n/locale';
 import { interpolate } from '../../../../../../shared/i18n/interpolate';
-import { STAFF_ROLE_LABEL_KEYS } from '../../../../../../shared/auth/staffTypes';
-import type { TranslationKey } from '../../../../../../shared/i18n/translations';
 import { useBulkCallBatches } from '../hooks/useBulkCallBatches';
 import { QueryStateView } from './QueryStateView';
+import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
 
 /** The most recent bulk calls with how far each has got; each links to its per-candidate results. */
 export function BulkCallBatchList() {
@@ -43,10 +42,7 @@ export function BulkCallBatchList() {
     {
       key: 'by',
       header: t('adminBulkCallBatchColumnBy'),
-      render: (batch) => {
-        const key = STAFF_ROLE_LABEL_KEYS[batch.createdBy.role as keyof typeof STAFF_ROLE_LABEL_KEYS] as TranslationKey | undefined;
-        return key ? t(key) : batch.createdBy.role;
-      },
+      render: (batch) => staffActorLabel(batch.createdBy, t),
     },
     {
       key: 'open',

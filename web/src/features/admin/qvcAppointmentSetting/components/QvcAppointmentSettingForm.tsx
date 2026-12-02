@@ -18,6 +18,7 @@ import { formatDate } from '../../../../../../shared/i18n/locale';
 import type { AdminQvcAppointmentSettingUpdateInput } from '../../../../lib/admin-qvc-appointment-setting-client';
 import { useQvcAppointmentSetting } from '../hooks/useQvcAppointmentSetting';
 import { useUpdateQvcAppointmentSetting } from '../hooks/useUpdateQvcAppointmentSetting';
+import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
 
 /**
  * The default QVC appointment (centre, address, date, time) filled in when staff
@@ -114,7 +115,7 @@ export function QvcAppointmentSettingForm() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4">
           <HelperText>
             {t('adminAiCallSettingsUpdatedBy')}:{' '}
-            {settings.updatedBy ? `${settings.updatedBy.role} (${settings.updatedBy.id})` : t('adminCommunicationSystemActor')} ·{' '}
+            {settings.updatedBy ? staffActorLabel(settings.updatedBy, t) : t('adminCommunicationSystemActor')} ·{' '}
             {formatDate(settings.updatedAt, language, { dateStyle: 'medium', timeStyle: 'short' })}
           </HelperText>
           <Button onClick={() => mutation.mutate(values)} loading={mutation.isPending}>

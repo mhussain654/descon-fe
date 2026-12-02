@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -13,6 +13,7 @@ const MANAGEMENT = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'manag
 const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'hr' && !account.locked && !account.suspended)!;
 const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'admin')!;
 const MPS = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'mps')!;
+const DEVELOPER = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'developer')!;
 
 beforeEach(() => {
   window.localStorage.removeItem('descon.admin.sidebar.collapsed');
@@ -118,8 +119,14 @@ describe('StaffShell sidebar navigation', () => {
     expect(await screen.findByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/admin/settings');
   });
 
-  it('shows the Audit log nav link under the Administration section for a staff member with view_audit_events', async () => {
+  it('shows the Audit log nav link under the Administration section only to a developer (view_audit_events)', async () => {
     await renderShellAs(MANAGEMENT);
+    await screen.findAllByRole('link', { name: 'Candidates' });
+    expect(screen.queryByRole('link', { name: 'Audit log' })).not.toBeInTheDocument();
+    cleanup();
+    sessionStorage.clear();
+
+    await renderShellAs(DEVELOPER);
 
     expect(await screen.findByRole('link', { name: 'Audit log' })).toHaveAttribute('href', '/admin/audit-log');
   });
@@ -254,7 +261,7 @@ describe('StaffShell sidebar navigation', () => {
   });
 
   it("highlights the active link's own href, not a separate group toggle", async () => {
-    await renderShellAs(MANAGEMENT, ['/admin/audit-log']);
+    await renderShellAs(DEVELOPER, ['/admin/audit-log']);
 
     const auditLogLink = await screen.findByRole('link', { name: 'Audit log' });
 
@@ -262,7 +269,7 @@ describe('StaffShell sidebar navigation', () => {
   });
 
   it('does not highlight an inactive link while on an unrelated route', async () => {
-    await renderShellAs(MANAGEMENT, ['/admin/finance/payments']);
+    await renderShellAs(DEVELOPER, ['/admin/finance/payments']);
 
     const auditLogLink = await screen.findByRole('link', { name: 'Audit log' });
 
@@ -451,7 +458,7 @@ describe('StaffShell mobile navigation drawer', () => {
   });
 
   it('renders a grouped section inside the mobile drawer without needing a toggle', async () => {
-    await renderShellAs(MANAGEMENT);
+    await renderShellAs(DEVELOPER);
     await screen.findByText('page content');
 
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }));

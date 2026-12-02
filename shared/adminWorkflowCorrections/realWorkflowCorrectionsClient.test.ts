@@ -19,7 +19,7 @@ const payload = {
     editable: true,
     blocked_reason: null,
     recent_changes: [
-      { occurred_at: '2026-11-15T07:00:00Z', reason: 'Moved', changes: { medical_center_name: ['Old', 'Al Shifa'] }, sms_requested: true, actor: { id: 'dev-1', role: 'developer' } },
+      { occurred_at: '2026-11-15T07:00:00Z', reason: 'Moved', changes: { medical_center_name: ['Old', 'Al Shifa'] }, sms_requested: true, actor: { id: 'dev-1', role: 'developer', name: null } },
     ],
   },
   qvc_appointment: { values: { attempt_number: null }, editable: false, blocked_reason: 'not_recorded', recent_changes: [] },
@@ -72,7 +72,7 @@ describe('createWorkflowCorrectionsClient (real)', () => {
       editable: true,
       blockedReason: null,
       recentChanges: [
-        { occurredAt: '2026-11-15T07:00:00Z', reason: 'Moved', changes: { medical_center_name: ['Old', 'Al Shifa'] }, smsRequested: true, actor: { id: 'dev-1', role: 'developer' } },
+        { occurredAt: '2026-11-15T07:00:00Z', reason: 'Moved', changes: { medical_center_name: ['Old', 'Al Shifa'] }, smsRequested: true, actor: { id: 'dev-1', role: 'developer', name: null } },
       ],
     });
     expect(result.qvcAppointment.blockedReason).toBe('not_recorded');

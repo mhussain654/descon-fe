@@ -34,7 +34,7 @@ function settingPayload() {
       bulk_calls: true,
       document_ocr: false,
     },
-    updated_by: { id: 'admin-1', role: 'admin' },
+    updated_by: { id: 'admin-1', role: 'admin', name: null },
     updated_at: '2026-10-29T09:00:00Z',
   };
 }
@@ -47,7 +47,7 @@ function smsTemplatePayload() {
     enabled: true,
     can_disable: false,
     variables: ['code', 'minutes'],
-    updated_by: { id: 'dev-1', role: 'developer' },
+    updated_by: { id: 'dev-1', role: 'developer', name: null },
     updated_at: '2026-10-30T09:00:00Z',
   };
 }
@@ -88,7 +88,7 @@ describe('createAdminAppSettingsClient (real)', () => {
     });
     expect(settings.serverReady.progressSms).toBe(false);
     expect([settings.voucherDueDays, settings.voucherGraceDays]).toEqual([15, 2]);
-    expect(settings.updatedBy).toEqual({ id: 'admin-1', role: 'admin' });
+    expect(settings.updatedBy).toEqual({ id: 'admin-1', role: 'admin', name: null });
   });
 
   it('sends only the switches given, in the backend field names', async () => {
@@ -137,7 +137,7 @@ describe('createAdminAppSettingsClient (real)', () => {
         enabled: true,
         canDisable: false,
         variables: ['code', 'minutes'],
-        updatedBy: { id: 'dev-1', role: 'developer' },
+        updatedBy: { id: 'dev-1', role: 'developer', name: null },
         updatedAt: '2026-10-30T09:00:00Z',
       },
     ]);

@@ -49,7 +49,7 @@ function batch(overrides: Partial<BulkSmsBatch> = {}): BulkSmsBatch {
     counts: { pending: 150, sent: 40, skipped: 7, failed: 3 },
     sendIntervalSeconds: 3,
     sendsUntil: "2026-12-01T09:10:00Z",
-    createdBy: { id: "staff-1", role: "developer" },
+    createdBy: { id: "staff-1", role: "developer", name: null },
     createdAt: "2026-12-01T09:00:00Z",
     ...overrides,
   };

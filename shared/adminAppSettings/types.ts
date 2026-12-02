@@ -13,6 +13,7 @@
 // every progress SMS) has its own send.pk template ids and on/off switch.
 //
 // Web-only (AGENTS.md: "administrative workflows remain web-focused").
+import type { StaffActorRef } from '../staffActors/staffActor';
 
 export type AppFeatureSwitch =
   | 'cardPayment'
@@ -33,10 +34,8 @@ export const APP_FEATURE_SWITCHES: readonly AppFeatureSwitch[] = [
   'documentIdentityCheck',
 ];
 
-export interface AppSettingsActorRef {
-  id: string;
-  role: string;
-}
+/** Who did it: role and name (Users::ActorReference). */
+export type AppSettingsActorRef = StaffActorRef;
 
 /** Allowed ranges for the KuickPay voucher dates (the backend enforces the same). */
 export const VOUCHER_DUE_DAYS_RANGE = { min: 1, max: 60 } as const;

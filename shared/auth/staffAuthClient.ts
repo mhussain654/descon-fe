@@ -69,6 +69,7 @@ export const MOCK_STAFF_ACCOUNTS: MockStaffAccount[] = [
       'send_candidate_otp',
       'edit_candidate_cnic',
       'send_bulk_sms',
+      'view_audit_events',
     ],
   },
   {
@@ -122,7 +123,6 @@ export const MOCK_STAFF_ACCOUNTS: MockStaffAccount[] = [
       'view_workflow',
       'view_payments',
       'view_communications',
-      'view_audit_events',
       'view_management_dashboard',
       'view_reports',
     ],

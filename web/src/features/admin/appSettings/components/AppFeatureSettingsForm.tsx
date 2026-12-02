@@ -10,6 +10,7 @@ import { useAppSettings } from '../hooks/useAppSettings';
 import { useUpdateAppSettings } from '../hooks/useUpdateAppSettings';
 import { CalendarClock, CreditCard, FileSearch, MessageSquare, PhoneCall, Save } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
 
 interface Draft {
   enabled: Record<AppFeatureSwitch, boolean>;
@@ -188,7 +189,7 @@ export function AppFeatureSettingsForm() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <HelperText>
             {t('adminAiCallSettingsUpdatedBy')}:{' '}
-            {settings.updatedBy ? `${settings.updatedBy.role} (${settings.updatedBy.id})` : t('adminCommunicationSystemActor')} ·{' '}
+            {settings.updatedBy ? staffActorLabel(settings.updatedBy, t) : t('adminCommunicationSystemActor')} ·{' '}
             {formatDate(settings.updatedAt, language, { dateStyle: 'medium', timeStyle: 'short' })}
           </HelperText>
           <Button onClick={save} loading={mutation.isPending} disabled={dueDays === null || graceDays === null}>

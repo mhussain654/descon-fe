@@ -27,7 +27,7 @@ function batchPayload(overrides: Record<string, unknown> = {}) {
     counts: { pending: 2 },
     send_interval_seconds: 3,
     sends_until: '2026-12-01T09:00:03Z',
-    created_by: { id: 'staff-1', role: 'developer' },
+    created_by: { id: 'staff-1', role: 'developer', name: null },
     created_at: '2026-12-01T09:00:00Z',
     ...overrides,
   };

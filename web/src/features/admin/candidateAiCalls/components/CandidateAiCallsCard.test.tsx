@@ -52,7 +52,7 @@ function call(overrides: Record<string, unknown> = {}) {
     voice: { voiceId: "538", nameEn: "Upload documents", nameUr: undefined },
     languageCode: "en",
     status: "completed" as const,
-    triggeredBy: { id: "staff-1", role: "hr" },
+    triggeredBy: { id: "staff-1", role: "hr", name: null },
     outcome: "answered" as const,
     outcomeReason: "resolved",
     verificationStatus: "not_applicable" as const,
@@ -238,7 +238,7 @@ describe("CandidateAiCallsCard", () => {
     expect(screen.getByText("Resolved on the call")).toBeInTheDocument();
     expect(screen.getByText(/Answered:/)).toBeInTheDocument();
     expect(screen.getByText(/Completed:/)).toBeInTheDocument();
-    expect(screen.getByText(/Triggered by: hr/)).toBeInTheDocument();
+    expect(screen.getByText(/Triggered by: HR/)).toBeInTheDocument();
   });
 
   it("makes a callback-required outcome visually prominent, including its reason", async () => {

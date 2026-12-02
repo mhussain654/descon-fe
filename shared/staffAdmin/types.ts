@@ -1,12 +1,11 @@
 // Staff/user & role administration types (MPS-F203), wired to the real
-// MPS-205 backend (`Users::SummarySerializer`). The backend's `User` model
-// has no name field for staff accounts -- only email, role, and staff
-// state -- so this interface intentionally has no `name`, matching the
-// real contract exactly (AGENTS.md: "Do not invent ... response fields").
+// MPS-205 backend (`Users::SummarySerializer`).
 import type { StaffRole, StaffStatus } from '../auth/staffTypes';
 
 export interface StaffMember {
   id: string;
+  /** Null for an account nobody has named yet. Shown wherever this staff member's actions are. */
+  name: string | null;
   email: string;
   role: StaffRole;
   status: StaffStatus;
@@ -22,6 +21,7 @@ export interface StaffDirectoryListParams {
 }
 
 export interface StaffInviteInput {
+  name: string;
   email: string;
   role: StaffRole;
   /** Developers only: create the account active with this password instead of emailing an invitation. */
@@ -32,6 +32,7 @@ export interface StaffInviteInput {
 export interface StaffDirectoryClient {
   listStaff(params?: StaffDirectoryListParams): Promise<StaffMember[]>;
   inviteStaff(input: StaffInviteInput): Promise<StaffMember>;
+  updateStaffName(staffId: string, name: string): Promise<StaffMember>;
   updateStaffRole(staffId: string, role: StaffRole): Promise<StaffMember>;
   updateStaffStatus(staffId: string, status: StaffStatus): Promise<StaffMember>;
 }

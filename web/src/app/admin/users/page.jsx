@@ -82,6 +82,7 @@ function StaffUsersContent() {
   const [roleDialogValue, setRoleDialogValue] = useState("hr");
   const [pendingDowngrade, setPendingDowngrade] = useState(null);
   const [suspendTarget, setSuspendTarget] = useState(null);
+  const [nameDialogMember, setNameDialogMember] = useState(null);
 
   const filters = useMemo(
     () => ({ query: query.trim() || undefined, role: roleFilter ?? undefined, status: statusFilter ?? undefined }),
@@ -111,6 +112,15 @@ function StaffUsersContent() {
       toast.success(t("staffAdminRoleUpdatedToast"));
       setRoleDialogMember(null);
       setPendingDowngrade(null);
+    },
+  });
+
+  const nameMutation = useMutation({
+    mutationFn: ({ staffId, name }) => staffDirectoryClient.updateStaffName(staffId, name),
+    onSuccess: () => {
+      invalidateStaffList();
+      toast.success(t("staffAdminNameUpdatedToast"));
+      setNameDialogMember(null);
     },
   });
 
@@ -145,6 +155,11 @@ function StaffUsersContent() {
     roleMutation.mutate({ staffId: roleDialogMember.id, role: roleDialogValue });
   }
 
+  function openNameDialog(member) {
+    nameMutation.reset();
+    setNameDialogMember(member);
+  }
+
   function openSuspendConfirm(member) {
     statusMutation.reset();
     setSuspendTarget(member);
@@ -158,15 +173,19 @@ function StaffUsersContent() {
   const inviteError = inviteMutation.isError ? describeStaffAdminError(inviteMutation.error, t) : null;
   const roleError = roleMutation.isError ? describeStaffAdminError(roleMutation.error, t) : null;
   const statusError = statusMutation.isError ? describeStaffAdminError(statusMutation.error, t) : null;
+  const nameError = nameMutation.isError ? describeStaffAdminError(nameMutation.error, t) : null;
 
   const columns = [
     {
-      key: "email",
-      header: t("staffAdminTableEmail"),
+      key: "name",
+      header: t("staffAdminTableName"),
       render: (member) => (
-        <div className="flex items-center gap-2 font-medium text-text-primary">
-          {member.email}
-          {member.id === session?.staffId ? <Badge tone="brand">{t("staffAdminYouBadge")}</Badge> : null}
+        <div>
+          <div className="flex items-center gap-2 font-medium text-text-primary">
+            {member.name ?? <span className="font-normal italic text-text-tertiary">{t("staffAdminNoName")}</span>}
+            {member.id === session?.staffId ? <Badge tone="brand">{t("staffAdminYouBadge")}</Badge> : null}
+          </div>
+          <div className="text-xs text-text-secondary">{member.email}</div>
         </div>
       ),
     },
@@ -193,6 +212,9 @@ function StaffUsersContent() {
         if (member.id === session?.staffId || member.role === "developer") return null;
         return (
           <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={() => openNameDialog(member)}>
+              {t("staffAdminEditName")}
+            </Button>
             <Button variant="outline" size="sm" onClick={() => openRoleDialog(member)}>
               {t("staffAdminChangeRole")}
             </Button>
@@ -294,6 +316,20 @@ function StaffUsersContent() {
         />
       )}
 
+      <NameDialog
+        key={nameDialogMember?.id ?? "closed"}
+        member={nameDialogMember}
+        onOpenChange={(open) => {
+          if (!open) {
+            setNameDialogMember(null);
+            nameMutation.reset();
+          }
+        }}
+        onSave={(name) => nameMutation.mutate({ staffId: nameDialogMember.id, name })}
+        isSubmitting={nameMutation.isPending}
+        error={nameError}
+        t={t}
+      />
       <RoleDialog
         member={roleDialogMember}
         value={roleDialogValue}
@@ -360,6 +396,7 @@ const MIN_PASSWORD_LENGTH = 12;
  * password (no invitation email; the account is active and can sign in at once).
  */
 function InviteDialog({ open, onOpenChange, onInvite, isSubmitting, error, canCreateDirectly, t }) {
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("hr");
   const [direct, setDirect] = useState(false);
@@ -368,6 +405,7 @@ function InviteDialog({ open, onOpenChange, onInvite, isSubmitting, error, canCr
   const [passwordError, setPasswordError] = useState(null);
 
   const reset = () => {
+    setName("");
     setEmail("");
     setRole("hr");
     setDirect(false);
@@ -379,13 +417,13 @@ function InviteDialog({ open, onOpenChange, onInvite, isSubmitting, error, canCr
   const submit = (event) => {
     event.preventDefault();
     if (!direct) {
-      onInvite({ email, role });
+      onInvite({ name, email, role });
       return;
     }
     if (password.length < MIN_PASSWORD_LENGTH) return setPasswordError(t("staffAdminPasswordTooShort"));
     if (password !== passwordConfirmation) return setPasswordError(t("staffAdminPasswordMismatch"));
     setPasswordError(null);
-    onInvite({ email, role, password, passwordConfirmation });
+    onInvite({ name, email, role, password, passwordConfirmation });
   };
 
   return (
@@ -405,6 +443,17 @@ function InviteDialog({ open, onOpenChange, onInvite, isSubmitting, error, canCr
         closeLabel={t("dsClose")}
       >
         <form className="space-y-4" onSubmit={submit}>
+          <Input
+            label={t("staffAdminNameLabel")}
+            placeholder={t("staffAdminEnterName")}
+            value={name}
+            maxLength={100}
+            onChange={(event) => setName(event.target.value)}
+            helperText={t("staffAdminNameHelp")}
+            errorMessage={isNameField(error?.field) ? error.message : undefined}
+            disabled={isSubmitting}
+            required
+          />
           <Input
             type="email"
             label={t("email")}
@@ -462,7 +511,7 @@ function InviteDialog({ open, onOpenChange, onInvite, isSubmitting, error, canCr
               />
             </>
           ) : null}
-          {error && !["email", "password", "password_confirmation"].includes(error.field) ? (
+          {error && !isNameField(error.field) && !["email", "password", "password_confirmation"].includes(error.field) ? (
             <ValidationMessage tone="error">{error.message}</ValidationMessage>
           ) : null}
           <DialogFooter>
@@ -474,6 +523,53 @@ function InviteDialog({ open, onOpenChange, onInvite, isSubmitting, error, canCr
             </Button>
           </DialogFooter>
         </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** The backend names the field `user.name` (or `name` for a model validation such as too long). */
+function isNameField(field) {
+  return field === "user.name" || field === "name";
+}
+
+/** Rename a staff member; the change is recorded in the audit log. Keyed by member, so it opens with their current name. */
+function NameDialog({ member, onOpenChange, onSave, isSubmitting, error, t }) {
+  const [name, setName] = useState(member?.name ?? "");
+  const [missing, setMissing] = useState(false);
+
+  return (
+    <Dialog open={!!member} onOpenChange={onOpenChange}>
+      <DialogContent title={t("staffAdminEditNameDialogTitle")} description={member?.email} closeLabel={t("dsClose")}>
+        {member ? (
+          <form
+            className="space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!name.trim()) return setMissing(true);
+              onSave(name.trim());
+            }}
+          >
+            <Input
+              label={t("staffAdminNameLabel")}
+              placeholder={t("staffAdminEnterName")}
+              value={name}
+              maxLength={100}
+              onChange={(event) => setName(event.target.value)}
+              errorMessage={missing ? t("staffAdminNameRequired") : error?.message}
+              disabled={isSubmitting}
+              autoFocus
+            />
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
+                {t("dsDialogCancel")}
+              </Button>
+              <Button type="submit" variant="primary" loading={isSubmitting}>
+                {t("save")}
+              </Button>
+            </DialogFooter>
+          </form>
+        ) : null}
       </DialogContent>
     </Dialog>
   );

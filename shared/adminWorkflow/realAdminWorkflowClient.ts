@@ -28,6 +28,7 @@ import type {
   AdminWorkflowState,
   AllowedWorkflowTransition,
   AllowedWorkflowTransitions,
+  MedicalReportStatus,
   AdminWorkflowHistory,
   FlightDetailResult,
   FlightTicketAccessResult,
@@ -58,6 +59,7 @@ import type {
   WorkflowTransitionResult,
 } from './types';
 import { toBoardingPassCheck, VISA_REJECTION_REASON_CODES } from './types';
+import { staffActorName } from '../staffActors/staffActor';
 
 interface TimelineStageResponse {
   code: string;
@@ -115,6 +117,7 @@ interface AllowedTransitionsResponse {
   candidate_id: string;
   updated_at: string | null;
   allowed_next_transitions: AllowedTransitionResponse[];
+  medical_report_status: string | null;
 }
 
 interface StageReferenceResponse {
@@ -262,7 +265,7 @@ export interface RealAdminWorkflowClientOptions {
   getLocale: () => 'en' | 'ur';
 }
 
-const KNOWN_ACTOR_ROLES = new Set<string>(['admin', 'hr', 'mps', 'finance', 'management']);
+const KNOWN_ACTOR_ROLES = new Set<string>(['admin', 'hr', 'mps', 'finance', 'management', 'developer']);
 const KNOWN_STAGE_STATUSES = new Set<string>(['completed', 'current', 'pending']);
 const KNOWN_ACTION_TYPES = new Set<string>([
   'none', 'document_submission', 'nomination', 'medical_appointment', 'medical_outcome', 'payment',
@@ -319,7 +322,7 @@ function toActor(raw: unknown): WorkflowActor | null {
   if (!raw || typeof raw !== 'object') return null;
   const value = raw as Partial<ActorResponse>;
   if (typeof value.id !== 'string' || !value.id) return null;
-  return { id: value.id, role: toActorRole(value.role) };
+  return { id: value.id, role: toActorRole(value.role), name: staffActorName(value) };
 }
 
 function toStageStatus(raw: unknown): WorkflowTimelineStage['status'] {
@@ -411,7 +414,14 @@ function toAllowedTransitions(raw: unknown): AllowedWorkflowTransitions {
     allowedNextTransitions: Array.isArray(value.allowed_next_transitions)
       ? value.allowed_next_transitions.map(toAllowedTransition)
       : [],
+    medicalReportStatus: toMedicalReportStatus(value.medical_report_status),
   };
+}
+
+const MEDICAL_REPORT_STATUSES: readonly MedicalReportStatus[] = ['uploaded', 'pending_review', 'verified', 'rejected'];
+
+function toMedicalReportStatus(raw: unknown): MedicalReportStatus | null {
+  return MEDICAL_REPORT_STATUSES.find((status) => status === raw) ?? null;
 }
 
 function toStageReference(raw: unknown): WorkflowStageReference {

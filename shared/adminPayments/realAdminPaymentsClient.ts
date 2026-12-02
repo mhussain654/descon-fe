@@ -35,6 +35,7 @@ import type {
   ReconciliationFinding,
 } from './types';
 import { displayRegistrationNumber } from '../registrationNumber';
+import { toStaffActorRef } from '../staffActors/staffActor';
 
 interface AdminPaymentCandidateResponse {
   id: string;
@@ -109,7 +110,7 @@ function toStatus(raw: string): AdminPaymentStatus {
 }
 
 function toActorRef(actor: AdminPaymentActorResponse | null | undefined): PaymentActorRef | undefined {
-  return actor ? { id: actor.id, role: actor.role } : undefined;
+  return toStaffActorRef(actor);
 }
 
 function toCandidateRef(candidate: AdminPaymentCandidateResponse): PaymentCandidateRef {

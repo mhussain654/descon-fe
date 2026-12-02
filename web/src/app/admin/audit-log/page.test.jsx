@@ -18,10 +18,9 @@ vi.mock("../../../lib/admin-audit-events-client", () => ({
   },
 }));
 
-// Only `management`'s mock account carries view_audit_events (see
-// shared/auth/staffAuthClient.ts) -- `admin`'s mock is deliberately scoped
-// to a narrow permission set for exactly this kind of gating test.
-const MANAGEMENT = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "management");
+// The audit log is developer-only: only the `developer` mock account carries
+// view_audit_events (see shared/auth/staffAuthClient.ts).
+const DEVELOPER = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "developer");
 const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "hr" && !account.locked && !account.suspended);
 
 async function signInAs(account) {
@@ -54,17 +53,49 @@ describe("AdminAuditLogPage", () => {
     sessionStorage.clear();
   });
 
-  it("allows a management staff member (view_audit_events) to reach the audit log", async () => {
+  it("allows a developer (view_audit_events) to reach the audit log", async () => {
     adminAuditEventsClient.listAuditEvents.mockResolvedValue({
       items: [],
       pagination: { page: 1, perPage: 20, totalCount: 0, totalPages: 0 },
       appliedFilters: {},
       summary: [],
     });
-    const client = await signInAs(MANAGEMENT);
+    const client = await signInAs(DEVELOPER);
     renderAt("/admin/audit-log", client);
 
     expect(await screen.findByRole("heading", { name: "Audit log" })).toBeInTheDocument();
+  });
+
+  it("shows who did it by name and role, the candidate, and each changed field's old and new value", async () => {
+    adminAuditEventsClient.listAuditEvents.mockResolvedValue({
+      items: [
+        {
+          id: 7,
+          actor: { id: "staff-1", role: "admin", name: "Asad Khan" },
+          actionCode: "candidate_updated",
+          entityType: "Candidate",
+          entityId: 3,
+          candidateId: "cand-1",
+          candidateName: "Muhammad Ali",
+          occurredAt: "2026-12-01T09:00:00Z",
+          metadata: {
+            changed_fields: ["full_name", "cnic"],
+            changes: { full_name: ["Ali", "Muhammad Ali"], cnic: ["*********5671", "*********5679"] },
+          },
+        },
+      ],
+      pagination: { page: 1, perPage: 20, totalCount: 1, totalPages: 1 },
+      appliedFilters: {},
+      summary: [],
+    });
+    const client = await signInAs(DEVELOPER);
+    renderAt("/admin/audit-log", client);
+
+    expect((await screen.findAllByText("Asad Khan (Admin)")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Muhammad Ali").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Changed (old → new)").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Ali").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("*********5679").length).toBeGreaterThan(0);
   });
 
   it("shows the real, backend-computed top entity types, not a page-scoped approximation", async () => {
@@ -77,7 +108,7 @@ describe("AdminAuditLogPage", () => {
         { code: "Payment", count: 8 },
       ],
     });
-    const client = await signInAs(MANAGEMENT);
+    const client = await signInAs(DEVELOPER);
     renderAt("/admin/audit-log", client);
 
     expect(await screen.findByText("Top entity types")).toBeInTheDocument();
@@ -93,7 +124,7 @@ describe("AdminAuditLogPage", () => {
       appliedFilters: {},
       summary: [],
     });
-    const client = await signInAs(MANAGEMENT);
+    const client = await signInAs(DEVELOPER);
     renderAt("/admin/audit-log", client);
 
     await screen.findByRole("heading", { name: "Audit log" });

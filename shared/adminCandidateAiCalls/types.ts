@@ -9,6 +9,7 @@
 // candidate had: placed by hand, automatic (workflow stage) and bulk.
 //
 // Web-only (AGENTS.md: "administrative workflows remain web-focused").
+import type { StaffActorRef } from '../staffActors/staffActor';
 
 /** What started a call: an admin placing it by hand, the candidate entering a workflow stage, or a bulk batch. */
 export type AdminAiCallTrigger = 'manual' | 'automatic' | 'bulk';
@@ -49,10 +50,8 @@ export type AdminAiCallOutcomeReason =
 /** Matches CandidateAiCall::VERIFICATION_STATUSES. */
 export type AdminAiCallVerificationStatus = 'not_applicable' | 'pending' | 'verified' | 'failed' | 'skipped';
 
-export interface AdminAiCallActorRef {
-  id: string;
-  role: string;
-}
+/** Who did it: role and name (Users::ActorReference). */
+export type AdminAiCallActorRef = StaffActorRef;
 
 export interface AdminCandidateAiCall {
   id: string;

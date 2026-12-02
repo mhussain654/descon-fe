@@ -94,7 +94,7 @@ function historyItemResponse(overrides: Record<string, unknown> = {}) {
     occurred_at: '2026-08-30T09:00:00Z',
     reason_code: 'qatar_bu_shared',
     details: null,
-    actor: { id: 'staff-1', role: 'mps' },
+    actor: { id: 'staff-1', role: 'mps', name: null },
     ...overrides,
   };
 }
@@ -276,6 +276,19 @@ describe('createAdminWorkflowClient (real)', () => {
       const result = await client.getAllowedTransitions('candidate-1');
 
       expect(result.allowedNextTransitions).toEqual([]);
+      expect(result.medicalReportStatus).toBeNull();
+    });
+
+    it('reads the medical report status, ignoring a status this build does not know', async () => {
+      stubFetch(async () =>
+        jsonResponse(successEnvelope({ candidate_id: 'candidate-1', updated_at: null, allowed_next_transitions: [], medical_report_status: 'verified' }))
+      );
+      expect((await buildClient().getAllowedTransitions('candidate-1')).medicalReportStatus).toBe('verified');
+
+      stubFetch(async () =>
+        jsonResponse(successEnvelope({ candidate_id: 'candidate-1', updated_at: null, allowed_next_transitions: [], medical_report_status: 'archived' }))
+      );
+      expect((await buildClient().getAllowedTransitions('candidate-1')).medicalReportStatus).toBeNull();
     });
   });
 
@@ -296,7 +309,7 @@ describe('createAdminWorkflowClient (real)', () => {
       const result = await client.getWorkflowHistory('candidate-1');
 
       expect(result.history).toHaveLength(1);
-      expect(result.history[0].actor).toEqual({ id: 'staff-1', role: 'mps' });
+      expect(result.history[0].actor).toEqual({ id: 'staff-1', role: 'mps', name: null });
       expect(result.history[0].fromStage).toEqual({ code: 'fee_paid', name: 'Fee Paid', position: 7 });
       expect(result.history[0].toStage.code).toBe('documents_shared_with_qatar_bu');
     });
@@ -307,7 +320,7 @@ describe('createAdminWorkflowClient (real)', () => {
           successEnvelope({
             candidate_id: 'candidate-1',
             assignment_id: 'assignment-1',
-            history: [historyItemResponse({ actor: { id: 'staff-1', role: 'some_future_role' } })],
+            history: [historyItemResponse({ actor: { id: 'staff-1', role: 'some_future_role', name: null } })],
             updated_at: '2026-08-30T09:00:00Z',
           })
         )
@@ -316,16 +329,16 @@ describe('createAdminWorkflowClient (real)', () => {
 
       const result = await client.getWorkflowHistory('candidate-1');
 
-      expect(result.history[0].actor).toEqual({ id: 'staff-1', role: 'unknown' });
+      expect(result.history[0].actor).toEqual({ id: 'staff-1', role: 'unknown', name: null });
     });
 
-    it('never maps an actor name or email -- only id and role', async () => {
+    it('maps the actor name but never their email', async () => {
       stubFetch(async () =>
         jsonResponse(
           successEnvelope({
             candidate_id: 'candidate-1',
             assignment_id: 'assignment-1',
-            history: [historyItemResponse({ actor: { id: 'staff-1', role: 'mps', name: 'Should Not Appear', email: 'nope@example.test' } })],
+            history: [historyItemResponse({ actor: { id: 'staff-1', role: 'mps', name: 'Adil', email: 'nope@example.test' } })],
             updated_at: '2026-08-30T09:00:00Z',
           })
         )
@@ -334,7 +347,7 @@ describe('createAdminWorkflowClient (real)', () => {
 
       const result = await client.getWorkflowHistory('candidate-1');
 
-      expect(result.history[0].actor).toEqual({ id: 'staff-1', role: 'mps' });
+      expect(result.history[0].actor).toEqual({ id: 'staff-1', role: 'mps', name: 'Adil' });
     });
 
     it('drops a malformed history item rather than crashing', async () => {
@@ -388,7 +401,7 @@ describe('createAdminWorkflowClient (real)', () => {
         },
       });
       expect(result.workflow.candidateId).toBe('candidate-1');
-      expect(result.transition.actor).toEqual({ id: 'staff-1', role: 'mps' });
+      expect(result.transition.actor).toEqual({ id: 'staff-1', role: 'mps', name: null });
     });
 
     it('omits expected_current_stage_code from the body when not provided', async () => {
@@ -473,7 +486,7 @@ describe('createAdminWorkflowClient (real)', () => {
         outcome_recorded_at: null,
         status: 'scheduled',
         internal_note: null,
-        scheduled_by: { id: 'staff-1', role: 'mps' },
+        scheduled_by: { id: 'staff-1', role: 'mps', name: null },
         outcome_recorded_by: null,
         ...overrides,
       };
@@ -492,7 +505,7 @@ describe('createAdminWorkflowClient (real)', () => {
                 status: 'approved',
                 outcome_code: 'approved',
                 outcome_recorded_at: '2026-09-03T10:00:00Z',
-                outcome_recorded_by: { id: 'staff-2', role: 'mps' },
+                outcome_recorded_by: { id: 'staff-2', role: 'mps', name: null },
                 internal_note: 'Cleared.',
                 center_name: 'QVC Islamabad',
                 center_address: '',
@@ -521,8 +534,8 @@ describe('createAdminWorkflowClient (real)', () => {
         outcomeRecordedAt: '2026-09-03T10:00:00Z',
         status: 'approved',
         internalNote: 'Cleared.',
-        scheduledBy: { id: 'staff-1', role: 'mps' },
-        outcomeRecordedBy: { id: 'staff-2', role: 'mps' },
+        scheduledBy: { id: 'staff-1', role: 'mps', name: null },
+        outcomeRecordedBy: { id: 'staff-2', role: 'mps', name: null },
       });
     });
 
@@ -610,7 +623,7 @@ describe('createAdminWorkflowClient (real)', () => {
               outcome_recorded_at: null,
               status: 'scheduled',
               internal_note: null,
-              scheduled_by: { id: 'staff-1', role: 'mps' },
+              scheduled_by: { id: 'staff-1', role: 'mps', name: null },
               outcome_recorded_by: null,
             },
           }),
@@ -695,7 +708,7 @@ describe('createAdminWorkflowClient (real)', () => {
         rejection_reason_code: null,
         visa_copy_attached: true,
         created_at: '2026-09-10T09:00:00Z',
-        recorded_by: { id: 'staff-1', role: 'mps' },
+        recorded_by: { id: 'staff-1', role: 'mps', name: null },
         ...overrides,
       };
     }
@@ -726,7 +739,7 @@ describe('createAdminWorkflowClient (real)', () => {
           rejectionReasonCode: null,
           visaCopyAttached: true,
           createdAt: '2026-09-10T09:00:00Z',
-          recordedBy: { id: 'staff-1', role: 'mps' },
+          recordedBy: { id: 'staff-1', role: 'mps', name: null },
         },
       ]);
     });
@@ -782,7 +795,7 @@ describe('createAdminWorkflowClient (real)', () => {
               rejection_reason_code: null,
               visa_copy_attached: true,
               created_at: '2026-09-10T09:00:00Z',
-              recorded_by: { id: 'staff-1', role: 'mps' },
+              recorded_by: { id: 'staff-1', role: 'mps', name: null },
             },
           }),
           { status: 201 }
@@ -844,7 +857,7 @@ describe('createAdminWorkflowClient (real)', () => {
         ticket_attached: true,
         mobilized_on: null,
         mobilized: false,
-        recorded_by: { id: 'staff-1', role: 'mps' },
+        recorded_by: { id: 'staff-1', role: 'mps', name: null },
         mobilized_recorded_by: null,
         ...overrides,
       };
@@ -880,7 +893,7 @@ describe('createAdminWorkflowClient (real)', () => {
         boardingPassUploadedAt: null,
         boardingPassCheck: null,
         boardingPassRejection: null,
-        recordedBy: { id: 'staff-1', role: 'mps' },
+        recordedBy: { id: 'staff-1', role: 'mps', name: null },
         mobilizedRecordedBy: null,
       });
     });
@@ -918,7 +931,7 @@ describe('createAdminWorkflowClient (real)', () => {
               ticket_attached: true,
               mobilized_on: null,
               mobilized: false,
-              recorded_by: { id: 'staff-1', role: 'mps' },
+              recorded_by: { id: 'staff-1', role: 'mps', name: null },
               mobilized_recorded_by: null,
             },
           }),
@@ -961,8 +974,8 @@ describe('createAdminWorkflowClient (real)', () => {
               ticket_attached: true,
               mobilized_on: '2026-09-21',
               mobilized: true,
-              recorded_by: { id: 'staff-1', role: 'mps' },
-              mobilized_recorded_by: { id: 'staff-1', role: 'mps' },
+              recorded_by: { id: 'staff-1', role: 'mps', name: null },
+              mobilized_recorded_by: { id: 'staff-1', role: 'mps', name: null },
             },
           })
         );

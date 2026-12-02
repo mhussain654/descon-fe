@@ -16,6 +16,7 @@ import type { StaffDirectoryClient, StaffDirectoryListParams, StaffInviteInput, 
 const INITIAL_STAFF: StaffMember[] = [
   {
     id: 'staff_admin_1',
+    name: 'Asad Khan',
     email: 'admin@descon.com',
     role: 'admin',
     status: 'active',
@@ -23,6 +24,7 @@ const INITIAL_STAFF: StaffMember[] = [
   },
   {
     id: 'staff_hr_1',
+    name: null,
     email: 'hr@descon.com',
     role: 'hr',
     status: 'active',
@@ -30,6 +32,7 @@ const INITIAL_STAFF: StaffMember[] = [
   },
   {
     id: 'staff_finance_1',
+    name: 'Farah Ali',
     email: 'finance@descon.com',
     role: 'finance',
     status: 'active',
@@ -37,6 +40,7 @@ const INITIAL_STAFF: StaffMember[] = [
   },
   {
     id: 'staff_invited_1',
+    name: 'Hamza Haroon',
     email: 'hamza.haroon@descon.com',
     role: 'hr',
     status: 'invited',
@@ -44,6 +48,7 @@ const INITIAL_STAFF: StaffMember[] = [
   },
   {
     id: 'staff_suspended_1',
+    name: 'Zara Zaidi',
     email: 'zara.zaidi@descon.com',
     role: 'finance',
     status: 'suspended',
@@ -69,7 +74,7 @@ function validationError(message: string, field: string): ApiError {
 function matchesQuery(member: StaffMember, query: string): boolean {
   const normalized = query.trim().toLowerCase();
   if (!normalized) return true;
-  return member.email.toLowerCase().includes(normalized);
+  return member.email.toLowerCase().includes(normalized) || (member.name ?? '').toLowerCase().includes(normalized);
 }
 
 export interface MockStaffDirectoryClientOptions {
@@ -101,7 +106,7 @@ export function createMockStaffDirectoryClient(options: MockStaffDirectoryClient
       });
     },
 
-    async inviteStaff({ email, role }: StaffInviteInput) {
+    async inviteStaff({ name, email, role }: StaffInviteInput) {
       await wait();
 
       const normalizedEmail = email.trim().toLowerCase();
@@ -111,6 +116,7 @@ export function createMockStaffDirectoryClient(options: MockStaffDirectoryClient
 
       const invited: StaffMember = {
         id: randomId(),
+        name: name.trim() || null,
         email: email.trim(),
         role,
         status: 'invited',
@@ -118,6 +124,19 @@ export function createMockStaffDirectoryClient(options: MockStaffDirectoryClient
       };
       staff = [...staff, invited];
       return invited;
+    },
+
+    async updateStaffName(staffId: string, name: string) {
+      await wait();
+
+      const existing = staff.find((member) => member.id === staffId);
+      if (!existing) {
+        throw { status: 404, code: 'HTTP_4XX', serverCode: 'staff_not_found' } satisfies ApiError;
+      }
+
+      const updated: StaffMember = { ...existing, name: name.trim() || existing.name };
+      staff = staff.map((member) => (member.id === staffId ? updated : member));
+      return updated;
     },
 
     async updateStaffRole(staffId: string, role: StaffRole) {

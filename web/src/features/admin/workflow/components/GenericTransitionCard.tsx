@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { AllowedWorkflowTransition, WorkflowTransitionField } from '../../../../../../shared/adminWorkflow/types';
 import type { TranslationKey } from '../../../../../../shared/i18n/translations';
 import { useLanguage } from '../../../../contexts/LanguageContext';
@@ -40,6 +40,12 @@ interface GenericTransitionCardProps {
   conflictMessage?: string;
   nonFieldError?: string;
   onSubmit: (toStageCode: string, currentStageCode: string | undefined, evidence: Record<string, string>) => void;
+  /** Extra status shown next to the stage name (e.g. the medical report's review status). */
+  status?: ReactNode;
+  /** A further line under the guidance (e.g. when to skip the medical instead). */
+  note?: ReactNode;
+  /** Another action shown beside "Complete stage" (e.g. Skip medical). */
+  secondaryAction?: ReactNode;
 }
 
 function inputType(field: WorkflowTransitionField): 'date' | 'datetime-local' | 'time' | 'text' {
@@ -75,6 +81,9 @@ export function GenericTransitionCard({
   conflictMessage,
   nonFieldError,
   onSubmit,
+  status,
+  note,
+  secondaryAction,
 }: GenericTransitionCardProps) {
   const { t } = useLanguage();
   const [values, setValues] = useState<Record<string, string>>({});
@@ -122,13 +131,22 @@ export function GenericTransitionCard({
     <div className="rounded-lg border border-border p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="font-medium text-text-primary">{transition.name}</div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium text-text-primary">{transition.name}</span>
+            {status}
+          </div>
           <p className="mt-1 text-sm text-text-secondary">{t(transitionGuidanceKey(transition.code))}</p>
+          {note ? <p className="mt-1 text-sm text-text-secondary">{note}</p> : null}
         </div>
-        {canAttempt && canTransition ? (
-          <Button type="button" onClick={() => onOpenChange(true)}>
-            {t('adminWorkflowGenericTransitionAction')}
-          </Button>
+        {secondaryAction || (canAttempt && canTransition) ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {secondaryAction}
+            {canAttempt && canTransition ? (
+              <Button type="button" onClick={() => onOpenChange(true)}>
+                {t('adminWorkflowGenericTransitionAction')}
+              </Button>
+            ) : null}
+          </div>
         ) : null}
       </div>
 

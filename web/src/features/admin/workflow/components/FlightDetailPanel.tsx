@@ -17,7 +17,7 @@ import { interpolate } from '../../../../../../shared/i18n/interpolate';
 import { ADMIN_WORKFLOW_ERROR_KEYS } from '../../../../../../shared/adminWorkflow/errorMessages';
 import { toWorkflowBlockingReason, WORKFLOW_BLOCKING_REASON_KEYS } from '../../../../../../shared/adminWorkflow/blockingReasons';
 import type { AdminFlightDetail, AllowedWorkflowTransition, BoardingPassCheckResult } from '../../../../../../shared/adminWorkflow/types';
-import { ADMIN_REVIEWER_ROLE_KEYS } from '../../../../../../shared/adminDocumentReviews/statusLabels';
+import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
 import type { TranslationKey } from '../../../../../../shared/i18n/translations';
 import { resolveDocumentAccessUrl } from '../../../../lib/resolveDocumentAccessUrl';
 import { blockedOnlyByEvidenceFields } from '../blockedByOwnEvidence';
@@ -226,7 +226,7 @@ export function FlightDetailPanel({
           </dl>
           <div className="mt-1 text-xs text-text-tertiary">
             {t('adminWorkflowRecordedByPrefix')}{' '}
-            {flightDetail.recordedBy ? t(ADMIN_REVIEWER_ROLE_KEYS[flightDetail.recordedBy.role] as TranslationKey) : t('adminWorkflowUnknownActor')}
+            {flightDetail.recordedBy ? staffActorLabel(flightDetail.recordedBy, t) : t('adminWorkflowUnknownActor')}
           </div>
           {flightDetail.ticketAttached ? (
             <div className="mt-2">

@@ -19,6 +19,7 @@ import type {
   AdminSupportSettingUpdateInput,
   SupportSettingActorRef,
 } from './types';
+import { toStaffActorRef } from '../staffActors/staffActor';
 
 interface SupportSettingActorResponse {
   id: string;
@@ -39,7 +40,7 @@ export interface RealAdminSupportSettingClientOptions {
 }
 
 function toActorRef(actor: SupportSettingActorResponse | null): SupportSettingActorRef | undefined {
-  return actor ? { id: actor.id, role: actor.role } : undefined;
+  return toStaffActorRef(actor);
 }
 
 function toAdminSupportSetting(data: AdminSupportSettingResponse): AdminSupportSetting {

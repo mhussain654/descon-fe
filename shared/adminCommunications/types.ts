@@ -8,12 +8,10 @@
 // directly through this API. This client therefore only ever lists.
 //
 // Web-only (AGENTS.md: "administrative workflows remain web-focused").
+import type { StaffActorRef } from '../staffActors/staffActor';
 
-/** A staff actor reference -- id + role only, matching every other admin serializer's convention. Absent for a system-initiated communication with no human actor. */
-export interface CommunicationActorRef {
-  id: string;
-  role: string;
-}
+/** Who did it: role and name (Users::ActorReference). */
+export type CommunicationActorRef = StaffActorRef;
 
 /** The candidate assignment a communication is about -- absent only for an inbound communication that never resolved to a known assignment (e.g. an unidentified inbound AI call). */
 export interface CommunicationAssignmentRef {

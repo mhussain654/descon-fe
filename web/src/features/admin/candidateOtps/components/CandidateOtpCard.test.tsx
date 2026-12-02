@@ -19,7 +19,7 @@ function overview(overrides: Record<string, unknown> = {}) {
     senderName: "DESCON MPS",
     otps: [
       { sentAt: "2026-11-28T09:00:00Z", expiresAt: "2026-11-28T09:10:00Z", status: "expired" as const, wrongAttempts: 2 },
-      { sentAt: "2026-11-27T09:00:00Z", expiresAt: "2026-11-27T09:10:00Z", status: "used" as const, wrongAttempts: 0, usedAt: "2026-11-27T09:02:00Z", sentBy: { id: "s-1", role: "developer" } },
+      { sentAt: "2026-11-27T09:00:00Z", expiresAt: "2026-11-27T09:10:00Z", status: "used" as const, wrongAttempts: 0, usedAt: "2026-11-27T09:02:00Z", sentBy: { id: "s-1", role: "developer", name: "Adil" } },
     ],
     ...overrides,
   };
@@ -31,7 +31,7 @@ const SENT = {
   expiresAt: "2026-11-28T09:30:00Z",
   status: "pending" as const,
   wrongAttempts: 0,
-  sentBy: { id: "s-1", role: "developer" },
+  sentBy: { id: "s-1", role: "developer", name: null },
   smsSent: true,
 };
 
@@ -64,7 +64,7 @@ describe("CandidateOtpCard", () => {
     expect(await screen.findByText("Expired")).toBeInTheDocument();
     expect(screen.getByText("Used")).toBeInTheDocument();
     expect(screen.getByText(/Requested in the app · Wrong tries: 2/)).toBeInTheDocument();
-    expect(screen.getByText(/Sent by: developer · Used:/)).toBeInTheDocument();
+    expect(screen.getByText(/Sent by: Adil \(Developer\) · Used:/)).toBeInTheDocument();
     expect(screen.getByText("Sent from: DESCON MPS")).toBeInTheDocument();
     expect(screen.queryByText("New code")).not.toBeInTheDocument();
   });

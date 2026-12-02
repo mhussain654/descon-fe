@@ -24,12 +24,13 @@ import type { AuditEvent, AuditEventEntityTypeSummaryRow, AuditEventListFilters,
 import type { TranslationKey } from '../../../../../../shared/i18n/translations';
 import { CategoryBarChart } from '../../reports/components/ReportCharts';
 import { useAuditEventList } from '../hooks/useAuditEventList';
-import { approvedMetadataEntries } from '../auditEventMetadata';
+import { approvedMetadataEntries, fieldChangeRows } from '../auditEventMetadata';
 import {
   DEFAULT_PAGE_SIZE,
   readAuditEventListStateFromSearchParams,
   writeAuditEventListStateToSearchParams,
 } from '../auditEventListUrlState';
+import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
 
 /**
  * Renders metadata as a compact, read-only key/value listing -- never a raw
@@ -40,19 +41,39 @@ import {
  * nested object as the literal text "[object Object]" and could surface a
  * field this module never approved for display.
  */
-function MetadataSummary({ metadata }: { metadata: Record<string, unknown> }) {
+function MetadataSummary({ metadata, changesLabel }: { metadata: Record<string, unknown>; changesLabel: string }) {
   const entries = approvedMetadataEntries(metadata);
-  if (entries.length === 0) return <span className="text-text-tertiary">—</span>;
+  const changes = fieldChangeRows(metadata);
+  if (entries.length === 0 && changes.length === 0) return <span className="text-text-tertiary">—</span>;
 
   return (
-    <dl className="space-y-0.5 text-xs">
-      {entries.map(([key, value]) => (
-        <div key={key} className="flex gap-1">
-          <dt className="font-medium text-text-tertiary">{key}:</dt>
-          <dd className="truncate text-text-secondary">{value}</dd>
+    <div className="space-y-2 text-xs">
+      {changes.length > 0 ? (
+        <div>
+          <div className="font-semibold text-text-primary">{changesLabel}</div>
+          <ul className="mt-0.5 space-y-0.5">
+            {changes.map((change) => (
+              <li key={change.field} className="break-words text-text-secondary">
+                <span className="font-medium text-text-tertiary">{change.field}:</span>{' '}
+                <span className="line-through decoration-danger/60">{change.from}</span>{' '}
+                <span aria-hidden="true">→</span>{' '}
+                <span className="font-medium text-text-primary">{change.to}</span>
+              </li>
+            ))}
+          </ul>
         </div>
-      ))}
-    </dl>
+      ) : null}
+      {entries.length > 0 ? (
+        <dl className="space-y-0.5">
+          {entries.map(([key, value]) => (
+            <div key={key} className="flex gap-1">
+              <dt className="font-medium text-text-tertiary">{key}:</dt>
+              <dd className="truncate text-text-secondary">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+    </div>
   );
 }
 
@@ -105,7 +126,7 @@ export function AuditEventList() {
       render: (row) =>
         row.actor ? (
           <div>
-            <div className="font-medium text-text-primary">{row.actor.role}</div>
+            <div className="font-medium text-text-primary">{staffActorLabel(row.actor, t)}</div>
             <div className="text-xs text-text-tertiary">{row.actor.id}</div>
           </div>
         ) : (
@@ -123,6 +144,7 @@ export function AuditEventList() {
       render: (row) => (
         <div>
           <div className="text-text-primary">{row.entityType}</div>
+          {row.candidateName ? <div className="text-xs font-medium text-text-secondary">{row.candidateName}</div> : null}
           {row.candidateId ? <div className="text-xs text-text-tertiary">{row.candidateId}</div> : null}
         </div>
       ),
@@ -130,7 +152,7 @@ export function AuditEventList() {
     {
       key: 'details',
       header: t('adminAuditEventColumnDetails'),
-      render: (row) => <MetadataSummary metadata={row.metadata} />,
+      render: (row) => <MetadataSummary metadata={row.metadata} changesLabel={t('adminAuditEventChangesLabel')} />,
     },
   ];
 

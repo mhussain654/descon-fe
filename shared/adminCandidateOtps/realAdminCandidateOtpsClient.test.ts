@@ -37,7 +37,7 @@ function buildClient() {
 
 const otp = {
   sent_at: '2026-11-28T09:00:00Z', expires_at: '2026-11-28T09:10:00Z', status: 'pending', used_at: null,
-  wrong_attempts: 0, sent_by: { id: 's-1', role: 'developer' },
+  wrong_attempts: 0, sent_by: { id: 's-1', role: 'developer', name: null },
 };
 
 describe('createAdminCandidateOtpsClient (real)', () => {

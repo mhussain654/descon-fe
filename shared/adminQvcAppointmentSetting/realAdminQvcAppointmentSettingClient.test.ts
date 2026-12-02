@@ -16,7 +16,7 @@ const payload = {
   center_address: null,
   appointment_on: '2026-11-20',
   appointment_time: '09:30',
-  updated_by: { id: 'staff-1', role: 'admin' },
+  updated_by: { id: 'staff-1', role: 'admin', name: null },
   updated_at: '2026-11-13T09:00:00Z',
 };
 
@@ -54,7 +54,7 @@ describe('createAdminQvcAppointmentSettingClient (real)', () => {
     expect(seen?.headers['X-Locale']).toBe('ur');
     expect(result).toEqual({
       centerName: 'QVC Lahore', centerAddress: null, appointmentOn: '2026-11-20', appointmentTime: '09:30',
-      updatedBy: { id: 'staff-1', role: 'admin' }, updatedAt: '2026-11-13T09:00:00Z',
+      updatedBy: { id: 'staff-1', role: 'admin', name: null }, updatedAt: '2026-11-13T09:00:00Z',
     });
   });
 

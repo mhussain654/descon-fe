@@ -23,6 +23,7 @@ import type {
   StartBulkSmsInput,
 } from './types';
 import { displayRegistrationNumber } from '../registrationNumber';
+import { staffActorName } from '../staffActors/staffActor';
 
 interface TemplateResponse {
   message_code: string;
@@ -60,7 +61,7 @@ interface BatchResponse {
   counts: Partial<Record<SmsDeliveryStatus, number>>;
   send_interval_seconds: number;
   sends_until: string;
-  created_by: { id: string; role: string };
+  created_by: { id: string; role: string; name: string | null };
   created_at: string;
   items?: BatchItemResponse[];
 }
@@ -114,7 +115,7 @@ function toBatch(data: BatchResponse): BulkSmsBatch {
     counts: Object.fromEntries(STATUSES.map((status) => [status, data.counts?.[status] ?? 0])) as Record<SmsDeliveryStatus, number>,
     sendIntervalSeconds: data.send_interval_seconds,
     sendsUntil: data.sends_until,
-    createdBy: data.created_by,
+    createdBy: { id: data.created_by.id, role: data.created_by.role, name: staffActorName(data.created_by) },
     createdAt: data.created_at,
     items: data.items ? data.items.map(toBatchItem) : undefined,
   };

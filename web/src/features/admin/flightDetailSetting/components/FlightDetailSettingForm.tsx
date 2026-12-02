@@ -17,6 +17,7 @@ import { formatDate } from '../../../../../../shared/i18n/locale';
 import type { AdminFlightDetailSettingUpdateInput } from '../../../../lib/admin-flight-detail-setting-client';
 import { useFlightDetailSetting } from '../hooks/useFlightDetailSetting';
 import { useUpdateFlightDetailSetting } from '../hooks/useUpdateFlightDetailSetting';
+import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
 
 /**
  * The default flight details (airline, flight number, sector, departure date and
@@ -123,7 +124,7 @@ export function FlightDetailSettingForm() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4">
           <HelperText>
             {t('adminAiCallSettingsUpdatedBy')}:{' '}
-            {settings.updatedBy ? `${settings.updatedBy.role} (${settings.updatedBy.id})` : t('adminCommunicationSystemActor')} ·{' '}
+            {settings.updatedBy ? staffActorLabel(settings.updatedBy, t) : t('adminCommunicationSystemActor')} ·{' '}
             {formatDate(settings.updatedAt, language, { dateStyle: 'medium', timeStyle: 'short' })}
           </HelperText>
           <Button onClick={() => mutation.mutate(values)} loading={mutation.isPending}>

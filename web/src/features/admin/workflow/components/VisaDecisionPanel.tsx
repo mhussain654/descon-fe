@@ -17,7 +17,7 @@ import { ADMIN_WORKFLOW_ERROR_KEYS } from '../../../../../../shared/adminWorkflo
 import { toWorkflowBlockingReason, WORKFLOW_BLOCKING_REASON_KEYS } from '../../../../../../shared/adminWorkflow/blockingReasons';
 import { VISA_REJECTION_REASON_KEYS, VISA_REJECTION_REASON_SELECT_VALUES } from '../../../../../../shared/adminWorkflow/visaRejectionReasonLabels';
 import type { AdminVisaDecision, AllowedWorkflowTransition, VisaOutcomeCode, VisaRejectionReasonCode } from '../../../../../../shared/adminWorkflow/types';
-import { ADMIN_REVIEWER_ROLE_KEYS } from '../../../../../../shared/adminDocumentReviews/statusLabels';
+import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
 import type { TranslationKey } from '../../../../../../shared/i18n/translations';
 import { resolveDocumentAccessUrl } from '../../../../lib/resolveDocumentAccessUrl';
 import { blockedOnlyByEvidenceFields } from '../blockedByOwnEvidence';
@@ -182,7 +182,7 @@ function VisaDecisionRow({ decision, actions }: { decision: AdminVisaDecision; a
       ) : null}
       <div className="mt-1 text-xs text-text-tertiary">
         {t('adminWorkflowRecordedByPrefix')}{' '}
-        {decision.recordedBy ? t(ADMIN_REVIEWER_ROLE_KEYS[decision.recordedBy.role] as TranslationKey) : t('adminWorkflowUnknownActor')}
+        {decision.recordedBy ? staffActorLabel(decision.recordedBy, t) : t('adminWorkflowUnknownActor')}
       </div>
       {decision.outcomeCode === 'issued' && decision.visaCopyAttached ? (
         <div className="mt-2">

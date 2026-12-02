@@ -33,6 +33,7 @@ import {
   readCommunicationListStateFromSearchParams,
   writeCommunicationListStateToSearchParams,
 } from '../communicationListUrlState';
+import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
 
 /**
  * The communications log: filters, sort and pagination, all backed by the
@@ -123,7 +124,7 @@ export function CommunicationList() {
       render: (row) =>
         row.initiatedBy ? (
           <div>
-            <div className="font-medium text-text-primary">{row.initiatedBy.role}</div>
+            <div className="font-medium text-text-primary">{staffActorLabel(row.initiatedBy, t)}</div>
             <div className="text-xs text-text-tertiary">{row.initiatedBy.id}</div>
           </div>
         ) : (
