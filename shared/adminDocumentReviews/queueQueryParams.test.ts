@@ -64,4 +64,9 @@ describe('buildDocumentReviewQueueQuery', () => {
     const query = buildDocumentReviewQueueQuery({ candidatePublicId: 'a b&c' }, {});
     expect(query).toBe('?filter%5Bcandidate_public_id%5D=a%20b%26c');
   });
+
+  it('sends the sort only when one is chosen (the backend defaults to oldest first)', () => {
+    expect(buildDocumentReviewQueueQuery({ sort: '-submitted_at' }, {})).toBe('?sort=-submitted_at');
+    expect(buildDocumentReviewQueueQuery({}, {})).toBe('');
+  });
 });

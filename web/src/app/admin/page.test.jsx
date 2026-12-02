@@ -419,27 +419,28 @@ describe("AdminCandidateListPage", () => {
       expect(screen.queryByText("Clear filters")).not.toBeInTheDocument();
     });
 
-    it("keeps boarding pass and sort under Advanced search, opening it by itself when the URL uses one", async () => {
+    it("shows Sort by in the header and keeps boarding pass under Advanced filters", async () => {
       adminCandidateClient.listCandidates.mockResolvedValue(listResult([]));
       renderAt("/admin", await signInAs(HR));
 
-      const toggle = await screen.findByRole("button", { name: "Advanced search" });
+      const toggle = await screen.findByRole("button", { name: "Advanced filters" });
       expect(toggle).toHaveAttribute("aria-expanded", "false");
-      expect(screen.queryByRole("combobox", { name: "Sort by" })).not.toBeInTheDocument();
+      expect(screen.getByRole("combobox", { name: "Sort by" })).toBeInTheDocument();
+      expect(screen.queryByRole("combobox", { name: "Boarding pass" })).not.toBeInTheDocument();
       expect(screen.getByRole("combobox", { name: "Status" })).toBeVisible();
       expect(screen.getByRole("group", { name: "Registration date" })).toBeInTheDocument();
       expect(screen.getByLabelText("Registered from")).toBeInTheDocument();
 
       fireEvent.click(toggle);
-      expect(screen.getByRole("button", { name: "Hide advanced search" })).toHaveAttribute("aria-expanded", "true");
-      expect(screen.getByRole("combobox", { name: "Sort by" })).toBeInTheDocument();
+      expect(toggle).toHaveAttribute("aria-expanded", "true");
+      expect(screen.getByRole("combobox", { name: "Boarding pass" })).toBeVisible();
     });
 
-    it("filters by a file number or range under Advanced search, and holds back an invalid one", async () => {
+    it("filters by a file number or range under Advanced filters, and holds back an invalid one", async () => {
       adminCandidateClient.listCandidates.mockResolvedValue(listResult([]));
       renderAt("/admin", await signInAs(HR));
 
-      fireEvent.click(await screen.findByRole("button", { name: "Advanced search" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Advanced filters" }));
       const input = screen.getByLabelText("File number");
 
       fireEvent.change(input, { target: { value: "9000a" } });
@@ -452,20 +453,20 @@ describe("AdminCandidateListPage", () => {
       expect(screen.queryByText("Enter a number such as 900005, or a range such as 900001-900050.")).not.toBeInTheDocument();
     });
 
-    it("keeps a file number from the URL and opens Advanced search for it", async () => {
+    it("keeps a file number from the URL and opens Advanced filters for it", async () => {
       adminCandidateClient.listCandidates.mockResolvedValue(listResult([]));
       renderAt("/admin?file_number=900005", await signInAs(HR));
 
-      expect(await screen.findByRole("button", { name: "Hide advanced search" })).toHaveAttribute("aria-expanded", "true");
+      expect(await screen.findByRole("button", { name: "Advanced filters" })).toHaveAttribute("aria-expanded", "true");
       expect(screen.getByLabelText("File number")).toHaveValue("900005");
       expect(adminCandidateClient.listCandidates.mock.calls.at(-1)[0].registrationNumber).toBe("900005");
     });
 
-    it("filters by SMS sender under Advanced search", async () => {
+    it("filters by SMS sender under Advanced filters", async () => {
       adminCandidateClient.listCandidates.mockResolvedValue(listResult([]));
       renderAt("/admin", await signInAs(HR));
 
-      fireEvent.click(await screen.findByRole("button", { name: "Advanced search" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Advanced filters" }));
       const select = screen.getByRole("combobox", { name: "SMS sender" });
       expect(within(select).getAllByRole("option").map((option) => option.textContent)).toEqual([
         "All senders",
@@ -477,26 +478,26 @@ describe("AdminCandidateListPage", () => {
       await waitFor(() => expect(adminCandidateClient.listCandidates.mock.calls.at(-1)[0].smsSender).toBe("short_code"));
     });
 
-    it("keeps an SMS sender from the URL, opens Advanced search for it, and ignores an unknown one", async () => {
+    it("keeps an SMS sender from the URL, opens Advanced filters for it, and ignores an unknown one", async () => {
       adminCandidateClient.listCandidates.mockResolvedValue(listResult([]));
       const { unmount } = renderAt("/admin?sms_sender=short_code", await signInAs(HR));
 
-      expect(await screen.findByRole("button", { name: "Hide advanced search" })).toHaveAttribute("aria-expanded", "true");
+      expect(await screen.findByRole("button", { name: "Advanced filters" })).toHaveAttribute("aria-expanded", "true");
       expect(screen.getByRole("combobox", { name: "SMS sender" })).toHaveValue("short_code");
       expect(adminCandidateClient.listCandidates.mock.calls.at(-1)[0].smsSender).toBe("short_code");
       unmount();
 
       renderAt("/admin?sms_sender=whatsapp", await signInAs(HR));
-      expect(await screen.findByRole("button", { name: "Advanced search" })).toHaveAttribute("aria-expanded", "false");
+      expect(await screen.findByRole("button", { name: "Advanced filters" })).toHaveAttribute("aria-expanded", "false");
       expect(adminCandidateClient.listCandidates.mock.calls.at(-1)[0].smsSender).toBeUndefined();
     });
 
-    it("opens Advanced search when the URL carries a sort", async () => {
+    it("shows a sort from the URL in the header without opening Advanced filters", async () => {
       adminCandidateClient.listCandidates.mockResolvedValue(listResult([]));
       renderAt("/admin?sort=full_name", await signInAs(HR));
 
-      expect(await screen.findByRole("button", { name: "Hide advanced search" })).toHaveAttribute("aria-expanded", "true");
-      expect(screen.getByRole("combobox", { name: "Sort by" })).toHaveValue("full_name");
+      expect(await screen.findByRole("combobox", { name: "Sort by" })).toHaveValue("full_name");
+      expect(screen.getByRole("button", { name: "Advanced filters" })).toHaveAttribute("aria-expanded", "false");
     });
 
     it("does not show Clear filters with no active search/filters/sort", async () => {

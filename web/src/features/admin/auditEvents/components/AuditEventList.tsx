@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ChevronDown, ClipboardList, ShieldCheck, SlidersHorizontal } from 'lucide-react';
+import { ClipboardList, ShieldCheck } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import { useLanguage } from '../../../../contexts/LanguageContext';
 import { useStaffAuth } from '../../../../contexts/StaffAuthContext';
@@ -15,7 +15,6 @@ import {
   OfflineState,
   Pagination,
   RetryBanner,
-  Select,
   type DataTableColumn,
 } from '../../../../design-system';
 import { formatDate } from '../../../../../../shared/i18n/locale';
@@ -31,6 +30,7 @@ import {
   writeAuditEventListStateToSearchParams,
 } from '../auditEventListUrlState';
 import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
+import { ListFilterHeader } from '../../shared/ListFilterHeader';
 
 /**
  * Renders metadata as a compact, read-only key/value listing -- never a raw
@@ -175,7 +175,24 @@ export function AuditEventList() {
       <TopEntityTypesCard summary={query.data?.summary} t={t} />
 
       <Card className="mb-5 p-5">
-        <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="font-semibold text-text-primary">{t('adminAuditEventFilterTitle')}</h2><p className="text-xs text-text-secondary">{t('adminAuditEventFilterDescription')}</p></div><button type="button" onClick={() => setShowAdvancedFilters((current) => !current)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm font-medium text-text-secondary hover:bg-surface-sunken" aria-expanded={showAdvancedFilters}><SlidersHorizontal className="h-4 w-4" />{t('adminAuditEventAdvancedFilters')}<ChevronDown className={`h-4 w-4 transition-transform ${showAdvancedFilters ? 'rotate-180' : ''}`} /></button></div>
+        <ListFilterHeader
+          title={t('adminAuditEventFilterTitle')}
+          description={t('adminAuditEventFilterDescription')}
+          sort={{
+            label: t('adminListSortLabel'),
+            value: sort ?? '',
+            options: [
+              { value: '', label: t('adminAuditEventSortOccurredDesc') },
+              { value: 'occurred_at', label: t('adminAuditEventSortOccurredAsc') },
+            ],
+            onChange: (value) => updateFilters({}, (value || undefined) as AuditEventListSort | undefined),
+          }}
+          advanced={{
+            label: t('adminListAdvancedFilters'),
+            open: showAdvancedFilters,
+            onToggle: () => setShowAdvancedFilters((current) => !current),
+          }}
+        />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Input
             label={t('adminAuditEventFilterActorLabel')}
@@ -196,7 +213,7 @@ export function AuditEventList() {
             onChange={(event) => updateFilters({ entityType: event.target.value || undefined })}
           />
         </div>
-        {showAdvancedFilters ? <div className="mt-4 grid grid-cols-1 gap-4 border-t border-border-subtle pt-4 sm:grid-cols-2 lg:grid-cols-4"><Input label={t('adminAuditEventFilterCandidateLabel')} placeholder={t('adminAuditEventFilterCandidatePlaceholder')} value={filters.candidate ?? ''} onChange={(event) => updateFilters({ candidate: event.target.value || undefined })} /><Input type="date" label={t('adminAuditEventFilterFromLabel')} value={filters.occurredFrom ?? ''} onChange={(event) => updateFilters({ occurredFrom: event.target.value || undefined })} /><Input type="date" label={t('adminAuditEventFilterToLabel')} value={filters.occurredTo ?? ''} onChange={(event) => updateFilters({ occurredTo: event.target.value || undefined })} /><Select label={t('adminAuditEventSortLabel')} value={sort ?? ''} onChange={(event) => updateFilters({}, (event.target.value || undefined) as AuditEventListSort | undefined)} options={[{ value: '', label: t('adminAuditEventSortOccurredDesc') }, { value: 'occurred_at', label: t('adminAuditEventSortOccurredAsc') }]} /></div> : null}
+        {showAdvancedFilters ? <div className="mt-4 grid grid-cols-1 gap-4 border-t border-border-subtle pt-4 sm:grid-cols-2 lg:grid-cols-4"><Input label={t('adminAuditEventFilterCandidateLabel')} placeholder={t('adminAuditEventFilterCandidatePlaceholder')} value={filters.candidate ?? ''} onChange={(event) => updateFilters({ candidate: event.target.value || undefined })} /><Input type="date" label={t('adminAuditEventFilterFromLabel')} value={filters.occurredFrom ?? ''} onChange={(event) => updateFilters({ occurredFrom: event.target.value || undefined })} /><Input type="date" label={t('adminAuditEventFilterToLabel')} value={filters.occurredTo ?? ''} onChange={(event) => updateFilters({ occurredTo: event.target.value || undefined })} /></div> : null}
         {hasActiveFilters ? (
           <div className="mt-4">
             <button type="button" onClick={clearFilters} className="text-sm font-medium text-brand hover:underline">

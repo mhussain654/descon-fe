@@ -94,4 +94,11 @@ describe('writeQueueStateToSearchParams', () => {
     const roundTripped = readQueueStateFromSearchParams(written);
     expect(roundTripped).toEqual(original);
   });
+
+  it('reads and writes the newest-first sort, and drops any other sort value', () => {
+    const state = readQueueStateFromSearchParams(new URLSearchParams('sort=-submitted_at'));
+    expect(state.filters.sort).toBe('-submitted_at');
+    expect(writeQueueStateToSearchParams(state.filters, state.page).get('sort')).toBe('-submitted_at');
+    expect(readQueueStateFromSearchParams(new URLSearchParams('sort=full_name')).filters.sort).toBeUndefined();
+  });
 });

@@ -45,7 +45,8 @@ export function useCandidateDocumentSummary(candidateId: string | undefined) {
     queryKey: documentQueries.staffCandidateSummary(candidateId ?? '', language),
     queryFn: () =>
       adminDocumentReviewsClient.getQueue(
-        { candidatePublicId: candidateId, status: ALL_REVIEW_STATUSES },
+        // Newest first: the queue itself defaults to oldest first.
+        { candidatePublicId: candidateId, status: ALL_REVIEW_STATUSES, sort: '-submitted_at' },
         { number: 1, size: 5 }
       ),
     enabled: Boolean(candidateId),

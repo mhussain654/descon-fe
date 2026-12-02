@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { AlertTriangle, CalendarCheck, CheckCircle2, ChevronDown, Clock3, PlaneTakeoff, SlidersHorizontal, Users } from 'lucide-react';
+import { AlertTriangle, CalendarCheck, CheckCircle2, Clock3, PlaneTakeoff, Users } from 'lucide-react';
 import { useLanguage } from '../../../../contexts/LanguageContext';
 import { useStaffAuth } from '../../../../contexts/StaffAuthContext';
 import {
@@ -38,6 +38,7 @@ import { CountryFilterSelect } from '../../shared/CountryFilterSelect';
 import { RegisteredDateRangeInputs } from '../../shared/RegisteredDateRangeInputs';
 import { DateRangeField } from '../../shared/DateRangeField';
 import { readMobilizationStateFromSearchParams, writeMobilizationStateToSearchParams } from '../mobilizationUrlState';
+import { ListFilterHeader } from '../../shared/ListFilterHeader';
 
 // Departures are shown, and filtered, in Pakistan time.
 const PAKISTAN_TIME_ZONE = 'Asia/Karachi';
@@ -132,7 +133,8 @@ export function MobilizationWorkspace() {
   );
 
   const [searchDraft, setSearchDraft] = useDebouncedUrlFilter(filters.search ?? '', (value) => updateFilters({ search: value || undefined }));
-  const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
+  // Opens by itself when the URL already carries one of its filters, so a shared link never hides one.
+  const [moreFiltersOpen, setMoreFiltersOpen] = useState(Boolean(filters.countryCode || filters.registeredFrom || filters.registeredTo));
   const clearFilters = () => {
     setSearchDraft('');
     setSearchParams(new URLSearchParams());
@@ -240,21 +242,35 @@ export function MobilizationWorkspace() {
       ) : null}
 
       <Card noPadding className="mb-5 p-4 sm:p-5">
-        <div className="mb-3 flex items-center gap-3 sm:mb-4">
-          <div className="hidden h-9 w-9 items-center justify-center rounded-xl bg-brand-subtle text-brand sm:flex">
-            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-          </div>
-          <h2 className="font-semibold text-text-primary">{t('adminCandidateListFilterTitle')}</h2>
-        </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ListFilterHeader
+          title={t('adminCandidateListFilterTitle')}
+          sort={{
+            label: t('adminListSortLabel'),
+            value: sort ?? '',
+            options: [
+              { value: '', label: t('adminMobilizationSortLatest') },
+              { value: 'departure_at', label: t('adminMobilizationSortEarliest') },
+              { value: '-mobilized_on', label: t('adminMobilizationSortMobilizedNewest') },
+              { value: 'mobilized_on', label: t('adminMobilizationSortMobilizedOldest') },
+              { value: 'full_name', label: t('adminMobilizationSortNameAsc') },
+              { value: '-full_name', label: t('adminMobilizationSortNameDesc') },
+            ],
+            onChange: (value) => updateFilters({}, (value || undefined) as MobilizationSort | undefined),
+          }}
+          advanced={{
+            label: t('adminListAdvancedFilters'),
+            open: moreFiltersOpen,
+            onToggle: () => setMoreFiltersOpen((open) => !open),
+            controls: 'mobilization-more-filters',
+          }}
+        />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Input
             label={t('adminCandidateListSearchLabel')}
             placeholder={t('adminMobilizationSearchPlaceholder')}
             value={searchDraft}
             onChange={(event) => setSearchDraft(event.target.value)}
           />
-          {/* On phones only Search shows until "Advanced search" is opened. */}
-          <div id="mobilization-more-filters" className={moreFiltersOpen ? 'contents' : 'hidden sm:contents'}>
           <Input
             type="date"
             label={t('adminMobilizationFilterFlightDate')}
@@ -269,19 +285,6 @@ export function MobilizationWorkspace() {
             value={{ from: filters.mobilizedFrom, to: filters.mobilizedTo }}
             onChange={(patch) => updateFilters('from' in patch ? { mobilizedFrom: patch.from } : { mobilizedTo: patch.to })}
           />
-          {/* Country and registered dates pick out one import batch. */}
-          <CountryFilterSelect value={filters.countryCode} onChange={(countryCode) => updateFilters({ countryCode })} t={t} />
-          <RegisteredDateRangeInputs value={filters} onChange={updateFilters} t={t} />
-          <Select
-            label={t('adminCandidateListFilterBoardingPassLabel')}
-            value={filters.boardingPass ?? ''}
-            onChange={(event) => updateFilters({ boardingPass: (event.target.value || undefined) as MobilizationBoardingPassFilter | undefined })}
-            options={[
-              { value: '', label: t('adminCandidateListFilterBoardingPassAll') },
-              { value: 'uploaded', label: interpolate(t('adminCandidateListFilterBoardingPassUploaded'), { count: summary?.boardingPass.uploaded ?? 0 }) },
-              { value: 'missing', label: interpolate(t('adminCandidateListFilterBoardingPassMissing'), { count: summary?.boardingPass.missing ?? 0 }) },
-            ]}
-          />
           <Select
             label={t('adminMobilizationFilterStatusLabel')}
             value={filters.status ?? ''}
@@ -294,28 +297,26 @@ export function MobilizationWorkspace() {
               })),
             ]}
           />
+          {/* The summary cards above also set this one, so it stays in view. */}
           <Select
-            label={t('adminCandidateListSortLabel')}
-            value={sort ?? ''}
-            onChange={(event) => updateFilters({}, (event.target.value || undefined) as MobilizationSort | undefined)}
+            label={t('adminCandidateListFilterBoardingPassLabel')}
+            value={filters.boardingPass ?? ''}
+            onChange={(event) => updateFilters({ boardingPass: (event.target.value || undefined) as MobilizationBoardingPassFilter | undefined })}
             options={[
-              { value: '', label: t('adminMobilizationSortLatest') },
-              { value: 'departure_at', label: t('adminMobilizationSortEarliest') },
+              { value: '', label: t('adminCandidateListFilterBoardingPassAll') },
+              { value: 'uploaded', label: interpolate(t('adminCandidateListFilterBoardingPassUploaded'), { count: summary?.boardingPass.uploaded ?? 0 }) },
+              { value: 'missing', label: interpolate(t('adminCandidateListFilterBoardingPassMissing'), { count: summary?.boardingPass.missing ?? 0 }) },
             ]}
           />
-          </div>
         </div>
+        {moreFiltersOpen ? (
+          <div id="mobilization-more-filters" className="mt-4 grid grid-cols-1 gap-4 border-t border-border-subtle pt-4 sm:grid-cols-2 lg:grid-cols-4">
+            {/* Country and registered dates pick out one import batch. */}
+            <CountryFilterSelect value={filters.countryCode} onChange={(countryCode) => updateFilters({ countryCode })} t={t} />
+            <RegisteredDateRangeInputs value={filters} onChange={updateFilters} t={t} />
+          </div>
+        ) : null}
         <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-          <button
-            type="button"
-            aria-expanded={moreFiltersOpen}
-            aria-controls="mobilization-more-filters"
-            onClick={() => setMoreFiltersOpen((open) => !open)}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline sm:hidden"
-          >
-            {t(moreFiltersOpen ? 'adminCandidateListHideAdvancedSearch' : 'adminCandidateListAdvancedSearch')}
-            <ChevronDown className={`h-4 w-4 transition-transform ${moreFiltersOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
-          </button>
           <button
             type="button"
             onClick={() => updateFilters({ flightDate: flightDateToday() }, 'departure_at')}

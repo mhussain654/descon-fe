@@ -26,10 +26,16 @@ describe('mobilizationUrlState', () => {
   });
 
   it('drops values the backend would reject', () => {
-    const state = readMobilizationStateFromSearchParams(new URLSearchParams('flight_date=20/11/2026&mobilized_from=21/11/2026&boarding_pass=maybe&status=flying&sort=full_name'));
+    const state = readMobilizationStateFromSearchParams(new URLSearchParams('flight_date=20/11/2026&mobilized_from=21/11/2026&boarding_pass=maybe&status=flying&sort=created_at'));
 
     expect(state.filters).toEqual({});
     expect(state.sort).toBeUndefined();
     expect(state.page).toEqual({ number: 1, size: DEFAULT_PAGE_SIZE });
+  });
+
+  it('keeps the mobilization-day and name sorts', () => {
+    for (const sort of ['mobilized_on', '-mobilized_on', 'full_name', '-full_name'] as const) {
+      expect(readMobilizationStateFromSearchParams(new URLSearchParams(`sort=${sort}`)).sort).toBe(sort);
+    }
   });
 });

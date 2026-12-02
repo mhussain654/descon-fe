@@ -22,6 +22,18 @@ export const CANDIDATE_LIST_STAGE_LABEL_KEYS: Record<string, TranslationKey> = {
   ticket_handover: 'adminListStageTicketHandover',
 };
 
+/**
+ * Stages no current process has any more (Campaign Nomination, Dec 2026). Their
+ * labels stay above for old history entries, but they are not offered as a
+ * filter or a choice.
+ */
+export const RETIRED_STAGE_CODES: readonly string[] = ['campaign_nomination'];
+
+/** Every stage a candidate can be at today, for stage filters. */
+export const SELECTABLE_STAGE_CODES = Object.keys(CANDIDATE_LIST_STAGE_LABEL_KEYS).filter(
+  (code) => !RETIRED_STAGE_CODES.includes(code)
+);
+
 /** Every stage in the backend's own order (WorkflowStage::CANONICAL_STAGES positions), for lists that should read as the candidate's journey. */
 export const ORDERED_WORKFLOW_STAGE_CODES = [
   'registered',
@@ -29,7 +41,6 @@ export const ORDERED_WORKFLOW_STAGE_CODES = [
   'documents_uploaded',
   'under_verification',
   'verified',
-  'campaign_nomination',
   'medical_pending',
   'medical_completed',
   'medical_appointment',

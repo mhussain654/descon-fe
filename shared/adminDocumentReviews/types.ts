@@ -131,6 +131,9 @@ export interface DocumentReviewQueueResult {
  */
 export type QueueStatusFilter = ReviewState | 'rejected' | 'expired_pcc' | 'near_expiry_pcc';
 
+/** By submission time: oldest first (the backend default, so whoever has waited longest is reviewed first) or newest first. */
+export type DocumentReviewQueueSort = 'submitted_at' | '-submitted_at';
+
 /** Also narrows by the candidate's registered (import batch) date range. */
 export interface DocumentReviewQueueFilters extends RegisteredDateRange {
   /** Omit to use the backend's own default (`pending_review, partially_reviewed`) -- never invent a different client-side default. */
@@ -141,6 +144,8 @@ export interface DocumentReviewQueueFilters extends RegisteredDateRange {
   candidatePublicId?: string;
   projectCode?: string;
   countryCode?: string;
+  /** Omit for the backend default, oldest submission first. */
+  sort?: DocumentReviewQueueSort;
 }
 
 export interface DocumentReviewQueuePage {

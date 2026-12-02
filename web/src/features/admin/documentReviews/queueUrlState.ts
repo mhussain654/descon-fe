@@ -4,10 +4,22 @@
 // a router.
 import { readRegisteredDateRange, writeRegisteredDateRange } from '../../../../../shared/adminCandidates/registeredDates';
 import { FILTERABLE_QUEUE_STATUSES } from '../../../../../shared/adminDocumentReviews/statusLabels';
-import type { DocumentReviewQueueFilters, DocumentReviewQueuePage, QueueStatusFilter, ReviewState } from '../../../../../shared/adminDocumentReviews/types';
+import type {
+  DocumentReviewQueueFilters,
+  DocumentReviewQueuePage,
+  DocumentReviewQueueSort,
+  QueueStatusFilter,
+  ReviewState,
+} from '../../../../../shared/adminDocumentReviews/types';
 
 export const DEFAULT_STATUS_FILTER: ReviewState[] = ['pending_review', 'partially_reviewed'];
 export const DEFAULT_PAGE_SIZE = 20;
+
+const QUEUE_SORTS: readonly DocumentReviewQueueSort[] = ['submitted_at', '-submitted_at'];
+
+function isQueueSort(value: string | null): value is DocumentReviewQueueSort {
+  return QUEUE_SORTS.some((sort) => sort === value);
+}
 
 function isQueueStatusFilter(value: string): value is QueueStatusFilter {
   return (FILTERABLE_QUEUE_STATUSES as readonly string[]).includes(value);
@@ -36,6 +48,7 @@ export function readQueueStateFromSearchParams(searchParams: URLSearchParams): Q
       submittedFrom: searchParams.get('from') || undefined,
       submittedTo: searchParams.get('to') || undefined,
       ...readRegisteredDateRange(searchParams),
+      ...(isQueueSort(searchParams.get('sort')) ? { sort: searchParams.get('sort') as DocumentReviewQueueSort } : {}),
     },
     page: {
       number: Number.isFinite(pageNumber) && pageNumber > 0 ? pageNumber : 1,
@@ -57,6 +70,7 @@ export function writeQueueStateToSearchParams(filters: DocumentReviewQueueFilter
   if (filters.submittedFrom) params.set('from', filters.submittedFrom);
   if (filters.submittedTo) params.set('to', filters.submittedTo);
   writeRegisteredDateRange(params, filters);
+  if (filters.sort) params.set('sort', filters.sort);
   if (page.number && page.number !== 1) params.set('page', String(page.number));
   if (page.size && page.size !== DEFAULT_PAGE_SIZE) params.set('size', String(page.size));
 

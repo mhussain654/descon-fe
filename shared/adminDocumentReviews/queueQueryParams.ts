@@ -42,6 +42,9 @@ export function buildDocumentReviewQueueQuery(
     appendParam(params, 'filter[country_code]', filters.countryCode);
   }
   appendRegisteredDateParams(params, filters);
+  if (filters.sort) {
+    appendParam(params, 'sort', filters.sort);
+  }
   if (page.number) {
     appendParam(params, 'page[number]', String(page.number));
   }

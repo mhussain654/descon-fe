@@ -1,4 +1,3 @@
-import { describe, expect, it } from 'vitest';
 import { staffActorLabel, staffActorName, staffRoleLabel, toStaffActorRef } from './staffActor';
 import type { TranslationKey } from '../i18n/translations';
 

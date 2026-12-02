@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { ArrowDownLeft, ArrowUpRight, ChevronDown, MessageSquareText, Radio, SlidersHorizontal } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, MessageSquareText, Radio } from 'lucide-react';
 import { useLanguage } from '../../../../contexts/LanguageContext';
 import { useStaffAuth } from '../../../../contexts/StaffAuthContext';
 import {
@@ -34,6 +34,7 @@ import {
   writeCommunicationListStateToSearchParams,
 } from '../communicationListUrlState';
 import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
+import { ListFilterHeader } from '../../shared/ListFilterHeader';
 
 /**
  * The communications log: filters, sort and pagination, all backed by the
@@ -185,22 +186,24 @@ export function CommunicationList() {
       ) : null}
 
       <Card className="mb-5 p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-semibold text-text-primary">{t('adminCommunicationFilterTitle')}</h2>
-            <p className="text-xs text-text-secondary">{t('adminCommunicationFilterDescription')}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowAdvancedFilters((current) => !current)}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm font-medium text-text-secondary transition hover:bg-surface-sunken"
-            aria-expanded={showAdvancedFilters}
-          >
-            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-            {t('adminCommunicationAdvancedFilters')}
-            <ChevronDown className={`h-4 w-4 transition-transform ${showAdvancedFilters ? 'rotate-180' : ''}`} aria-hidden="true" />
-          </button>
-        </div>
+        <ListFilterHeader
+          title={t('adminCommunicationFilterTitle')}
+          description={t('adminCommunicationFilterDescription')}
+          sort={{
+            label: t('adminListSortLabel'),
+            value: sort ?? '',
+            options: [
+              { value: '', label: t('adminCommunicationSortCreatedDesc') },
+              { value: 'created_at', label: t('adminCommunicationSortCreatedAsc') },
+            ],
+            onChange: (value) => updateFilters({}, (value || undefined) as CommunicationListSort | undefined),
+          }}
+          advanced={{
+            label: t('adminListAdvancedFilters'),
+            open: showAdvancedFilters,
+            onToggle: () => setShowAdvancedFilters((current) => !current),
+          }}
+        />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Input
             label={t('adminCommunicationFilterChannelLabel')}
@@ -243,12 +246,6 @@ export function CommunicationList() {
             />
             <Input type="date" label={t('adminCommunicationFilterFromLabel')} value={filters.occurredFrom ?? ''} onChange={(event) => updateFilters({ occurredFrom: event.target.value || undefined })} />
             <Input type="date" label={t('adminCommunicationFilterToLabel')} value={filters.occurredTo ?? ''} onChange={(event) => updateFilters({ occurredTo: event.target.value || undefined })} />
-            <Select
-              label={t('adminCommunicationSortLabel')}
-              value={sort ?? ''}
-              onChange={(event) => updateFilters({}, (event.target.value || undefined) as CommunicationListSort | undefined)}
-              options={[{ value: '', label: t('adminCommunicationSortCreatedDesc') }, { value: 'created_at', label: t('adminCommunicationSortCreatedAsc') }]}
-            />
           </div>
         ) : null}
         {hasActiveFilters ? (

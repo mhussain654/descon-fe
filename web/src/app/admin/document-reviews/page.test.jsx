@@ -159,6 +159,20 @@ describe("DocumentReviewsPage", () => {
       expect(await screen.findByText("Nothing to review")).toBeInTheDocument();
     });
 
+    it("lists the oldest submissions first by default, and can switch to newest first", async () => {
+      adminDocumentReviewsClient.getQueue.mockResolvedValue(queueResult([]));
+      const client = await signInAs(ADMIN);
+      renderAt("/admin/document-reviews", client);
+
+      const sort = await screen.findByRole("combobox", { name: "Sort by" });
+      expect(sort).toHaveValue("submitted_at");
+      expect(adminDocumentReviewsClient.getQueue.mock.calls.at(-1)[0].sort).toBeUndefined();
+
+      fireEvent.change(sort, { target: { value: "-submitted_at" } });
+      await waitFor(() => expect(adminDocumentReviewsClient.getQueue.mock.calls.at(-1)[0].sort).toBe("-submitted_at"));
+      expect(screen.getByRole("button", { name: "Advanced filters" })).toHaveAttribute("aria-expanded", "false");
+    });
+
     it("shows the empty-filtered-results state when filters are active and nothing matches", async () => {
       adminDocumentReviewsClient.getQueue.mockResolvedValue(queueResult([]));
       const client = await signInAs(ADMIN);

@@ -80,6 +80,15 @@ describe("StaffUsersPage", () => {
     expect(within(table).getByText("zara.zaidi@descon.com")).toBeInTheDocument();
   });
 
+  it("sorts the staff list by name when asked", async () => {
+    staffDirectoryClient.listStaff.mockResolvedValue(seedStaff());
+    const client = await signInAs(ADMIN);
+    await renderUsersPage(client);
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Sort by" }), { target: { value: "name" } });
+    await waitFor(() => expect(staffDirectoryClient.listStaff.mock.calls.at(-1)[0].sort).toBe("name"));
+  });
+
   it("redirects a non-admin (lacking the admin-only role) to the forbidden route, never rendering the table", async () => {
     staffDirectoryClient.listStaff.mockResolvedValue(seedStaff());
     const client = await signInAs(HR);

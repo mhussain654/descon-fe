@@ -20,7 +20,8 @@ export function isMobilizationStatus(value: unknown): value is MobilizationStatu
 }
 export type MobilizationBoardingPassFilter = 'uploaded' | 'missing';
 /** Matches Admin::Mobilizations::IndexQuery::ALLOWED_SORTS; the backend defaults to `-departure_at`. */
-export type MobilizationSort = 'departure_at' | '-departure_at';
+export const MOBILIZATION_SORTS = ['departure_at', '-departure_at', 'mobilized_on', '-mobilized_on', 'full_name', '-full_name'] as const;
+export type MobilizationSort = (typeof MOBILIZATION_SORTS)[number];
 
 export interface MobilizationFilters extends RegisteredDateRange {
   search?: string;

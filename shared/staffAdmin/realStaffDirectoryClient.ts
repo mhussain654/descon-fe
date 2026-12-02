@@ -47,6 +47,7 @@ function buildListQuery(params: StaffDirectoryListParams): string {
   if (params.query) query.set('filter[email]', params.query);
   if (params.role) query.set('filter[role]', params.role);
   if (params.status) query.set('filter[staff_state]', params.status);
+  if (params.sort) query.set('sort', params.sort);
   // A generous page size: this is an internal staff directory, not a
   // large paginated collection like candidates/payments -- the UI has no
   // pagination controls (matching the mock it replaces), so fetch enough

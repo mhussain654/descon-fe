@@ -28,6 +28,7 @@ import {
 import { STAFF_ROLE_LABEL_KEYS, STAFF_ROLE_RANK } from "../../../../../shared/auth/staffTypes";
 import { staffDirectoryClient } from "../../../lib/staff-directory-client";
 import { ShieldCheck, UserCheck, UserPlus, Users } from "lucide-react";
+import { ListSortSelect } from "../../../features/admin/shared/ListFilterHeader";
 
 const ROLES = ["admin", "hr", "mps", "finance", "management"];
 const STATUSES = ["active", "invited", "suspended"];
@@ -76,6 +77,7 @@ function StaffUsersContent() {
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState(null);
   const [statusFilter, setStatusFilter] = useState(null);
+  const [sort, setSort] = useState("");
 
   const [inviteOpen, setInviteOpen] = useState(false);
   const [roleDialogMember, setRoleDialogMember] = useState(null);
@@ -85,8 +87,8 @@ function StaffUsersContent() {
   const [nameDialogMember, setNameDialogMember] = useState(null);
 
   const filters = useMemo(
-    () => ({ query: query.trim() || undefined, role: roleFilter ?? undefined, status: statusFilter ?? undefined }),
-    [query, roleFilter, statusFilter]
+    () => ({ query: query.trim() || undefined, role: roleFilter ?? undefined, status: statusFilter ?? undefined, sort: sort || undefined }),
+    [query, roleFilter, statusFilter, sort]
   );
 
   const staffQuery = useQuery({
@@ -275,13 +277,27 @@ function StaffUsersContent() {
 
       <Card className="mb-5 p-5">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <SearchField
-            value={query}
-            onValueChange={setQuery}
-            placeholder={t("staffAdminSearchPlaceholder")}
-            label={t("dsSearchLabel")}
-            clearLabel={t("staffAdminClearSearch")}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <SearchField
+              value={query}
+              onValueChange={setQuery}
+              placeholder={t("staffAdminSearchPlaceholder")}
+              label={t("dsSearchLabel")}
+              clearLabel={t("staffAdminClearSearch")}
+            />
+            <ListSortSelect
+              label={t("adminListSortLabel")}
+              value={sort}
+              onChange={setSort}
+              options={[
+                { value: "", label: t("staffAdminSortNewest") },
+                { value: "created_at", label: t("staffAdminSortOldest") },
+                { value: "name", label: t("staffAdminSortNameAsc") },
+                { value: "-name", label: t("staffAdminSortNameDesc") },
+                { value: "role", label: t("staffAdminSortRole") },
+              ]}
+            />
+          </div>
           <div className="flex flex-wrap gap-2">
             <FilterChip selected={roleFilter === null} onClick={() => setRoleFilter(null)}>
               {t("staffAdminFilterAllRoles")}

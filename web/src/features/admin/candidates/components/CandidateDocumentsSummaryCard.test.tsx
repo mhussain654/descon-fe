@@ -55,7 +55,7 @@ describe("CandidateDocumentsSummaryCard", () => {
     // its outcome", not "what's still actionable" (the review queue's own
     // question).
     expect(adminDocumentReviewsClient.getQueue).toHaveBeenCalledWith(
-      { candidatePublicId: "candidate-1", status: ["pending_review", "partially_reviewed", "changes_required", "verified"] },
+      { candidatePublicId: "candidate-1", status: ["pending_review", "partially_reviewed", "changes_required", "verified"], sort: "-submitted_at" },
       { number: 1, size: 5 }
     );
   });

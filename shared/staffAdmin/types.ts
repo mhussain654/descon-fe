@@ -18,7 +18,12 @@ export interface StaffDirectoryListParams {
   query?: string;
   role?: StaffRole;
   status?: StaffStatus;
+  /** Omit for newest first (the backend default). */
+  sort?: StaffDirectorySort;
 }
+
+/** Matches Users::IndexQuery::ALLOWED_SORTS (a subset the Staff Users page offers). */
+export type StaffDirectorySort = 'created_at' | 'name' | '-name' | 'role';
 
 export interface StaffInviteInput {
   name: string;

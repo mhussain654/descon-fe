@@ -17,6 +17,7 @@ import { useDebouncedUrlFilter } from '../../documentReviews/hooks/useDebouncedU
 import { useCandidateSignInList } from '../hooks/useAuthenticationLogs';
 import { CandidateHistoryDialog } from './SignInHistoryDialogs';
 import { formatActivityTime, ListPagination, QueryStatus } from './signInListParts';
+import { ListFilterHeader } from '../../shared/ListFilterHeader';
 
 const ACTIVITY_LABEL_KEYS: Record<CandidateSignInActivity, TranslationKey> = {
   signed_in: 'adminAuthLogsActivitySignedIn',
@@ -87,8 +88,17 @@ export function CandidateSignInPanel({ query, onQueryChange }: CandidateSignInPa
   return (
     <div>
       <Card noPadding className="mb-5 p-4 sm:p-5">
-        <p className="mb-4 text-xs text-text-secondary">{t('adminAuthLogsCandidatesHelp')}</p>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <ListFilterHeader
+          title={t('adminCandidateListFilterTitle')}
+          description={t('adminAuthLogsCandidatesHelp')}
+          sort={{
+            label: t('adminListSortLabel'),
+            value: query.sort ?? '-last_login_at',
+            options: CANDIDATE_SIGN_IN_SORTS.map((sort) => ({ value: sort, label: t(SORT_LABEL_KEYS[sort]) })),
+            onChange: (value) => update({ sort: value as SortValue<CandidateSignInSortField> }),
+          }}
+        />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Input
             label={t('adminAuthLogsSearchLabel')}
             placeholder={t('adminAuthLogsCandidateSearchPlaceholder')}
@@ -103,12 +113,6 @@ export function CandidateSignInPanel({ query, onQueryChange }: CandidateSignInPa
               { value: '', label: t('adminAuthLogsActivityAll') },
               ...CANDIDATE_SIGN_IN_ACTIVITIES.map((activity) => ({ value: activity, label: t(ACTIVITY_LABEL_KEYS[activity]) })),
             ]}
-          />
-          <Select
-            label={t('adminAuthLogsSortLabel')}
-            value={query.sort ?? '-last_login_at'}
-            onChange={(event) => update({ sort: event.target.value as SortValue<CandidateSignInSortField> })}
-            options={CANDIDATE_SIGN_IN_SORTS.map((sort) => ({ value: sort, label: t(SORT_LABEL_KEYS[sort]) }))}
           />
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">

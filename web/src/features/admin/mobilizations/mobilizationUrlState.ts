@@ -4,6 +4,7 @@ import { isFlightDate } from '../../../../../shared/adminCandidates/flightDate';
 import { isIsoDay, readRegisteredDateRange, writeRegisteredDateRange } from '../../../../../shared/adminCandidates/registeredDates';
 import {
   isMobilizationStatus,
+  MOBILIZATION_SORTS,
   type MobilizationFilters,
   type MobilizationPage,
   type MobilizationSort,
@@ -38,7 +39,7 @@ export function readMobilizationStateFromSearchParams(searchParams: URLSearchPar
       countryCode: searchParams.get('country') || undefined,
       ...readRegisteredDateRange(searchParams),
     },
-    sort: sort === 'departure_at' || sort === '-departure_at' ? sort : undefined,
+    sort: (MOBILIZATION_SORTS as readonly string[]).includes(sort ?? '') ? (sort as MobilizationSort) : undefined,
     page: {
       number: Number.isFinite(pageNumber) && pageNumber > 0 ? pageNumber : 1,
       size: Number.isFinite(pageSize) && pageSize > 0 ? pageSize : DEFAULT_PAGE_SIZE,

@@ -10,7 +10,7 @@
 import type { ApiError } from '../api-client';
 import { STAFF_ROLE_RANK } from '../auth/staffTypes';
 import type { StaffRole, StaffStatus } from '../auth/staffTypes';
-import type { StaffDirectoryClient, StaffDirectoryListParams, StaffInviteInput, StaffMember } from './types';
+import type { StaffDirectoryClient, StaffDirectoryListParams, StaffDirectorySort, StaffInviteInput, StaffMember } from './types';
 
 /** Seed data. IDs/emails intentionally match shared/auth/staffAuthClient.ts's MOCK_STAFF_ACCOUNTS for the admin/hr/finance identities, so signing in as one of them and viewing the staff list shows a consistent, recognizable "this is you" row. */
 const INITIAL_STAFF: StaffMember[] = [
@@ -77,6 +77,16 @@ function matchesQuery(member: StaffMember, query: string): boolean {
   return member.email.toLowerCase().includes(normalized) || (member.name ?? '').toLowerCase().includes(normalized);
 }
 
+function sortStaff(staff: StaffMember[], sort: StaffDirectorySort | undefined): StaffMember[] {
+  const byName = (a: StaffMember, b: StaffMember) => (a.name ?? '').localeCompare(b.name ?? '');
+  const sorted = [...staff];
+  if (sort === 'name') return sorted.sort(byName);
+  if (sort === '-name') return sorted.sort((a, b) => byName(b, a));
+  if (sort === 'role') return sorted.sort((a, b) => a.role.localeCompare(b.role));
+  if (sort === 'created_at') return sorted.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  return sorted.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
 export interface MockStaffDirectoryClientOptions {
   /** Simulated network latency in ms. Set to 0 in tests. */
   delayMs?: number;
@@ -98,12 +108,13 @@ export function createMockStaffDirectoryClient(options: MockStaffDirectoryClient
   return {
     async listStaff(params: StaffDirectoryListParams = {}) {
       await wait();
-      return staff.filter((member) => {
+      const listed = staff.filter((member) => {
         if (params.query && !matchesQuery(member, params.query)) return false;
         if (params.role && member.role !== params.role) return false;
         if (params.status && member.status !== params.status) return false;
         return true;
       });
+      return sortStaff(listed, params.sort);
     },
 
     async inviteStaff({ name, email, role }: StaffInviteInput) {

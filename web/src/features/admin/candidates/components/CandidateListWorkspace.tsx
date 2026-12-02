@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { ChevronDown, SlidersHorizontal, Users } from 'lucide-react';
+import { Users } from 'lucide-react';
 import { useLanguage } from '../../../../contexts/LanguageContext';
 import { useStaffAuth } from '../../../../contexts/StaffAuthContext';
 import {
@@ -30,13 +30,14 @@ import type { TranslationKey } from '../../../../../../shared/i18n/translations'
 import type { AdminCandidateBoardingPassFilter } from '../../../../../../shared/adminCandidates/types';
 import { interpolate } from '../../../../../../shared/i18n/interpolate';
 import { CategoryBarChart } from '../../reports/components/ReportCharts';
-import { CANDIDATE_LIST_STAGE_LABEL_KEYS } from '../../../../../../shared/adminCandidates/workflowStageLabels';
+import { CANDIDATE_LIST_STAGE_LABEL_KEYS, SELECTABLE_STAGE_CODES } from '../../../../../../shared/adminCandidates/workflowStageLabels';
 import { useDebouncedUrlFilter } from '../../documentReviews/hooks/useDebouncedUrlFilter';
 import { useCandidateList } from '../hooks/useCandidateList';
 import { CountryFilterSelect } from '../../shared/CountryFilterSelect';
 import type { SmsSender } from '../../../../../../shared/adminCandidateSms/types';
 import { RegisteredDateRangeInputs } from '../../shared/RegisteredDateRangeInputs';
 import { readCandidateListStateFromSearchParams, writeCandidateListStateToSearchParams } from '../candidateListUrlState';
+import { ListFilterHeader } from '../../shared/ListFilterHeader';
 
 function stageLabel(code: string, t: (key: TranslationKey) => string): string {
   const key = CANDIDATE_LIST_STAGE_LABEL_KEYS[code];
@@ -91,7 +92,7 @@ export function CandidateListWorkspace() {
 
   const query = useCandidateList(filters, sort, page);
   // Opens by itself when the URL already carries an advanced filter, so a shared link never hides one.
-  const [advancedOpen, setAdvancedOpen] = useState(Boolean(filters.boardingPass || filters.registrationNumber || filters.smsSender || sort));
+  const [advancedOpen, setAdvancedOpen] = useState(Boolean(filters.boardingPass || filters.registrationNumber || filters.smsSender));
 
   // See DocumentReviewQueue.tsx's identical comment -- a confirmed-dead
   // session or a deactivated account must end the local session so
@@ -231,12 +232,24 @@ export function CandidateListWorkspace() {
       </div>
 
       <Card noPadding className="mb-4 p-4 sm:p-5">
-        <div className="mb-3 flex items-center gap-3 sm:mb-4">
-          <div className="hidden h-9 w-9 items-center justify-center rounded-xl bg-brand-subtle text-brand sm:flex">
-            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-          </div>
-          <h2 className="font-semibold text-text-primary">{t('adminCandidateListFilterTitle')}</h2>
-        </div>
+        <ListFilterHeader
+          title={t('adminCandidateListFilterTitle')}
+          sort={{
+            label: t('adminListSortLabel'),
+            value: sort ?? '',
+            options: [
+              { value: '', label: t('adminCandidateListSortNewest') },
+              ...SORT_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) })),
+            ],
+            onChange: (value) => updateFilters({}, (value || undefined) as AdminCandidateListSort | undefined),
+          }}
+          advanced={{
+            label: t('adminListAdvancedFilters'),
+            open: advancedOpen,
+            onToggle: () => setAdvancedOpen((open) => !open),
+            controls: 'candidate-list-advanced-search',
+          }}
+        />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <Input
             label={t('adminCandidateListSearchLabel')}
@@ -244,7 +257,7 @@ export function CandidateListWorkspace() {
             value={searchDraft}
             onChange={(event) => setSearchDraft(event.target.value)}
           />
-          {/* On phones only Search shows until Advanced search is opened, so the
+          {/* On phones only Search shows until Advanced filters is opened, so the
               list itself starts near the top; wider screens always show these. */}
           <div className={advancedOpen ? 'contents' : 'hidden sm:contents'}>
           {/* Country and registration date together pick out one import batch. */}
@@ -256,7 +269,7 @@ export function CandidateListWorkspace() {
             onChange={(event) => updateFilters({ status: event.target.value || undefined })}
             options={[
               { value: '', label: t('adminCandidateListFilterAllStatuses') },
-              ...Object.keys(CANDIDATE_LIST_STAGE_LABEL_KEYS).map((code) => ({ value: code, label: stageLabel(code, t) })),
+              ...SELECTABLE_STAGE_CODES.map((code) => ({ value: code, label: stageLabel(code, t) })),
             ]}
           />
           </div>
@@ -293,31 +306,15 @@ export function CandidateListWorkspace() {
                 { value: 'short_code', label: t('adminCandidateListFilterSmsSenderShortCode') },
               ]}
             />
-            <Select
-              label={t('adminCandidateListSortLabel')}
-              value={sort ?? ''}
-              onChange={(event) => updateFilters({}, (event.target.value || undefined) as AdminCandidateListSort | undefined)}
-              options={[{ value: '', label: t('adminCandidateListSortNewest') }, ...SORT_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) }))]}
-            />
           </div>
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-          <button
-            type="button"
-            aria-expanded={advancedOpen}
-            aria-controls="candidate-list-advanced-search"
-            onClick={() => setAdvancedOpen((open) => !open)}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
-          >
-            {t(advancedOpen ? 'adminCandidateListHideAdvancedSearch' : 'adminCandidateListAdvancedSearch')}
-            <ChevronDown className={`h-4 w-4 transition-transform ${advancedOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
-          </button>
-          {hasActiveFilters ? (
+        {hasActiveFilters ? (
+          <div className="mt-4">
             <button type="button" onClick={clearFilters} className="text-sm font-medium text-brand hover:underline">
               {t('adminCandidateListClearFilters')}
             </button>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
       </Card>
 
       {view === 'list' ? <CandidateStatusSummaryCard summary={query.data?.summary} selected={filters.status} onSelect={(status) => updateFilters({ status })} t={t} /> : null}

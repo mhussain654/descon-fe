@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RegisteredDateRangeInputs } from '../../shared/RegisteredDateRangeInputs';
-import { ChevronDown, Clock, FileCheck2, SlidersHorizontal } from 'lucide-react';
+import { Clock, FileCheck2 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
 import { useLanguage } from '../../../../contexts/LanguageContext';
 import { useStaffAuth } from '../../../../contexts/StaffAuthContext';
@@ -57,6 +57,7 @@ import { datetimeLocalValueToIso, isoToDatetimeLocalValue } from '../dateTimeLoc
 import { useDebouncedUrlFilter } from '../hooks/useDebouncedUrlFilter';
 import { useDocumentReviewQueue } from '../hooks/useDocumentReviewQueue';
 import { DEFAULT_PAGE_SIZE, readQueueStateFromSearchParams, writeQueueStateToSearchParams } from '../queueUrlState';
+import { ListFilterHeader } from '../../shared/ListFilterHeader';
 
 /** The full admin document-review queue screen: filters, table and pagination, all backed by the URL. */
 export function DocumentReviewQueue() {
@@ -202,7 +203,7 @@ export function DocumentReviewQueue() {
               <p className="text-xs text-text-secondary">{t('adminDocumentReviewSummarySubtitle')}</p>
             </div>
           </div>
-          <div className="grid items-center gap-5 lg:grid-cols-[170px_minmax(0,1fr)]">
+          <div className={`grid items-center gap-5 ${documentTotal > 0 ? 'lg:grid-cols-[170px_minmax(0,1fr)]' : ''}`}>
             {/* Phones skip the donut: the tiles beside it carry the same numbers. With
                 nothing to chart there is no donut, so its centre total is left out too. */}
             <div className={`relative mx-auto hidden ${documentTotal > 0 ? 'sm:block' : ''}`}>
@@ -243,29 +244,31 @@ export function DocumentReviewQueue() {
       ) : null}
 
       <Card className="mb-5 p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <h2 className="font-semibold text-text-primary">{t('adminDocumentReviewFilterTitle')}</h2>
-            <p className="text-xs text-text-secondary">{t('adminDocumentReviewFilterSubtitle')}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {FILTERABLE_QUEUE_STATUSES.map((status) => (
-              <FilterChip key={status} selected={(filters.status ?? []).includes(status)} onClick={() => toggleStatus(status)}>
-                {t(QUEUE_STATUS_KEYS[status] as TranslationKey)}
-              </FilterChip>
-            ))}
-          </div>
+        <ListFilterHeader
+          title={t('adminDocumentReviewFilterTitle')}
+          description={t('adminDocumentReviewFilterSubtitle')}
+          sort={{
+            label: t('adminListSortLabel'),
+            value: filters.sort ?? 'submitted_at',
+            options: [
+              { value: 'submitted_at', label: t('adminDocumentReviewSortOldest') },
+              { value: '-submitted_at', label: t('adminDocumentReviewSortNewest') },
+            ],
+            onChange: (value) => updateFilters({ sort: value === '-submitted_at' ? '-submitted_at' : undefined }),
+          }}
+          advanced={{
+            label: t('adminListAdvancedFilters'),
+            open: showAdvancedFilters,
+            onToggle: () => setShowAdvancedFilters((value) => !value),
+          }}
+        />
+        <div className="flex flex-wrap gap-2">
+          {FILTERABLE_QUEUE_STATUSES.map((status) => (
+            <FilterChip key={status} selected={(filters.status ?? []).includes(status)} onClick={() => toggleStatus(status)}>
+              {t(QUEUE_STATUS_KEYS[status] as TranslationKey)}
+            </FilterChip>
+          ))}
         </div>
-        <button
-          type="button"
-          onClick={() => setShowAdvancedFilters((value) => !value)}
-          className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-brand hover:underline"
-          aria-expanded={showAdvancedFilters}
-        >
-          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-          {t('adminDocumentReviewAdvancedFilters')}
-          <ChevronDown className={`h-4 w-4 transition-transform ${showAdvancedFilters ? 'rotate-180' : ''}`} aria-hidden="true" />
-        </button>
         {showAdvancedFilters ? <div className="mt-4 grid grid-cols-1 gap-4 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-3">
           <Input
             label={t('adminDocumentReviewFilterCandidateIdLabel')}

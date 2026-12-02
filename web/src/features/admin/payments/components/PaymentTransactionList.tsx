@@ -4,7 +4,7 @@ import { RegisteredDateRangeInputs } from '../../shared/RegisteredDateRangeInput
 import { DateRangeField } from '../../shared/DateRangeField';
 import { flightDateToday as pakistanToday } from '../../../../../../shared/adminCandidates/flightDate';
 import { interpolate } from '../../../../../../shared/i18n/interpolate';
-import { AlertTriangle, CalendarCheck, ChevronDown, CircleDollarSign, CreditCard, SlidersHorizontal, WalletCards } from 'lucide-react';
+import { AlertTriangle, CalendarCheck, CircleDollarSign, CreditCard, WalletCards } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
 import { useLanguage } from '../../../../contexts/LanguageContext';
 import { useStaffAuth } from '../../../../contexts/StaffAuthContext';
@@ -44,6 +44,7 @@ import { CategoryDonutChart, PAYMENT_STATUS_ICON } from '../../reports/component
 import { useDebouncedUrlFilter } from '../../documentReviews/hooks/useDebouncedUrlFilter';
 import { usePaymentList } from '../hooks/usePaymentList';
 import { DEFAULT_PAGE_SIZE, readPaymentListStateFromSearchParams, writePaymentListStateToSearchParams } from '../paymentListUrlState';
+import { ListFilterHeader } from '../../shared/ListFilterHeader';
 
 const STATUSES: AdminPaymentStatus[] = ['checkout_pending', 'paid', 'failed', 'cancelled'];
 
@@ -182,15 +183,25 @@ export function PaymentTransactionList() {
       <PaymentStatusSummaryCard summary={query.data?.summary} t={t} />
 
       <Card noPadding className="mb-5 p-4 sm:p-5">
-        <div className="mb-4 flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-subtle text-brand">
-            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-          </div>
-          <div>
-            <h2 className="font-semibold text-text-primary">{t('adminFinancePaymentFilterTitle')}</h2>
-            <p className="text-xs text-text-secondary">{t('adminFinancePaymentFilterSubtitle')}</p>
-          </div>
-        </div>
+        <ListFilterHeader
+          title={t('adminFinancePaymentFilterTitle')}
+          description={t('adminFinancePaymentFilterSubtitle')}
+          sort={{
+            label: t('adminListSortLabel'),
+            value: sort ?? '',
+            options: [
+              { value: '', label: t('adminFinancePaymentSortCreatedDesc') },
+              ...SORT_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) })),
+            ],
+            onChange: (value) => updateFilters({}, (value || undefined) as PaymentListSort | undefined),
+          }}
+          advanced={{
+            label: t('adminListAdvancedFilters'),
+            open: showAdvancedFilters,
+            onToggle: () => setShowAdvancedFilters((value) => !value),
+            controls: 'payment-more-filters',
+          }}
+        />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Input
             label={t('adminFinancePaymentSearchLabel')}
@@ -233,15 +244,6 @@ export function PaymentTransactionList() {
               { value: 'clean', label: t(RECONCILIATION_STATE_KEYS.clean) },
             ]}
           />
-          <Select
-            label={t('adminFinancePaymentSortLabel')}
-            value={sort ?? ''}
-            onChange={(event) => updateFilters({}, (event.target.value || undefined) as PaymentListSort | undefined)}
-            options={[
-              { value: '', label: t('adminFinancePaymentSortCreatedDesc') },
-              ...SORT_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) })),
-            ]}
-          />
           </div>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -255,17 +257,6 @@ export function PaymentTransactionList() {
           >
             <CalendarCheck className="h-4 w-4" aria-hidden="true" />
             {t('adminFinancePaymentFilterPaidToday')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowAdvancedFilters((value) => !value)}
-            className="inline-flex items-center gap-2 text-sm font-medium text-brand hover:underline"
-            aria-expanded={showAdvancedFilters}
-            aria-controls="payment-more-filters"
-          >
-            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-            {t('adminFinancePaymentAdvancedFilters')}
-            <ChevronDown className={`h-4 w-4 transition-transform ${showAdvancedFilters ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
         </div>
         {showAdvancedFilters ? <div className="mt-4 grid grid-cols-1 gap-4 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Badge, Button, Card, DataTable, EmptyState, Input, Select, type DataTableColumn } from '../../../../design-system';
+import { Badge, Button, Card, DataTable, EmptyState, Input, type DataTableColumn } from '../../../../design-system';
 import { useLanguage } from '../../../../contexts/LanguageContext';
 import { formatNumber } from '../../../../../../shared/i18n/locale';
 import { STAFF_ROLE_LABEL_KEYS } from '../../../../../../shared/auth/staffTypes';
@@ -15,6 +15,7 @@ import { useDebouncedUrlFilter } from '../../documentReviews/hooks/useDebouncedU
 import { useStaffSignInList } from '../hooks/useAuthenticationLogs';
 import { StaffHistoryDialog } from './SignInHistoryDialogs';
 import { formatActivityTime, ListPagination, QueryStatus, type Translate } from './signInListParts';
+import { ListFilterHeader } from '../../shared/ListFilterHeader';
 
 const SORT_LABEL_KEYS: Record<SortValue<StaffSignInSortField>, TranslationKey> = {
   '-last_login_at': 'adminAuthLogsSortLastLogin',
@@ -73,19 +74,22 @@ export function StaffSignInPanel({ query, onQueryChange }: StaffSignInPanelProps
   return (
     <div>
       <Card noPadding className="mb-5 p-4 sm:p-5">
-        <p className="mb-4 text-xs text-text-secondary">{t('adminAuthLogsStaffHelp')}</p>
+        <ListFilterHeader
+          title={t('adminCandidateListFilterTitle')}
+          description={t('adminAuthLogsStaffHelp')}
+          sort={{
+            label: t('adminListSortLabel'),
+            value: query.sort ?? '-last_login_at',
+            options: STAFF_SIGN_IN_SORTS.map((sort) => ({ value: sort, label: t(SORT_LABEL_KEYS[sort]) })),
+            onChange: (value) => update({ sort: value as SortValue<StaffSignInSortField> }),
+          }}
+        />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Input
             label={t('adminAuthLogsSearchLabel')}
             placeholder={t('adminAuthLogsStaffSearchPlaceholder')}
             value={searchDraft}
             onChange={(event) => setSearchDraft(event.target.value)}
-          />
-          <Select
-            label={t('adminAuthLogsSortLabel')}
-            value={query.sort ?? '-last_login_at'}
-            onChange={(event) => update({ sort: event.target.value as SortValue<StaffSignInSortField> })}
-            options={STAFF_SIGN_IN_SORTS.map((sort) => ({ value: sort, label: t(SORT_LABEL_KEYS[sort]) }))}
           />
         </div>
         {list.data ? (
