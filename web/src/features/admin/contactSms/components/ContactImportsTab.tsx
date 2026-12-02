@@ -1,16 +1,15 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { FileSpreadsheet, Upload } from 'lucide-react';
+import { FileSpreadsheet, Plus, Upload } from 'lucide-react';
 import { useLanguage } from '../../../../contexts/LanguageContext';
-import { Badge, Button, Card, DataTable, Dialog, DialogContent, EmptyState, Input, Pagination, Select, ValidationMessage, type DataTableColumn } from '../../../../design-system';
+import { Badge, Button, Card, DataTable, Dialog, DialogContent, EmptyState, Label, Pagination, Select, ValidationMessage, type DataTableColumn } from '../../../../design-system';
 import type { ContactImport, ContactImportRow, ImportRowStatus } from '../../../../lib/admin-contact-sms-client';
 import { formatDate, formatNumber } from '../../../../../../shared/i18n/locale';
 import type { TranslationKey } from '../../../../../../shared/i18n/translations';
 import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
 import { QueryStateView } from '../../bulkCalls/components/QueryStateView';
 import { useContactGroups, useContactImports, useImportRows, useUploadContacts } from '../hooks/useContactSms';
-import { contactSmsErrorMessage } from './ContactGroupsTab';
-
-const NEW_GROUP = '__new__';
+import { contactSmsErrorMessage } from './contactSmsErrors';
+import { NewGroupDialog } from './NewGroupDialog';
 
 export const ROW_ERROR_KEYS: Record<NonNullable<ContactImportRow['errorCode']>, TranslationKey> = {
   mobile_number_missing: 'adminContactSmsErrorMissing',
@@ -19,37 +18,34 @@ export const ROW_ERROR_KEYS: Record<NonNullable<ContactImportRow['errorCode']>, 
 };
 
 /**
- * Uploads: add an Excel or CSV file's numbers to the contact book and into a
- * group -- an existing one or a new one named here -- then the recent uploads,
+ * Imports: add an Excel or CSV file's numbers to the contact book and into a
+ * group -- an existing one, or a new one made in a pop-up and selected straight
+ * away -- then the recent imports,
  * each with its row report (which rows were left out and why).
  */
-export function ContactUploadsTab({ onOpenGroup }: { onOpenGroup: (id: string) => void }) {
+export function ContactImportsTab({ onOpenGroup }: { onOpenGroup: (id: string) => void }) {
   const { t, language } = useLanguage();
   const groups = useContactGroups();
   const imports = useContactImports();
   const upload = useUploadContacts();
   const fileInput = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [groupChoice, setGroupChoice] = useState('');
-  const [newGroupName, setNewGroupName] = useState('');
+  const [groupId, setGroupId] = useState('');
+  const [creatingGroup, setCreatingGroup] = useState(false);
   const [uploaded, setUploaded] = useState<ContactImport | null>(null);
   const [report, setReport] = useState<ContactImport | null>(null);
   const number = (value: number) => formatNumber(value, language);
 
-  const choosingNew = groupChoice === NEW_GROUP || (groups.isSuccess && (groups.data ?? []).length === 0);
-  const groupReady = choosingNew ? newGroupName.trim() !== '' : groupChoice !== '';
-
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!file || !groupReady) return;
+    if (!file || !groupId) return;
     setUploaded(null);
     upload.mutate(
-      { file, group: choosingNew ? { groupName: newGroupName.trim() } : { groupId: groupChoice } },
+      { file, group: { groupId } },
       {
         onSuccess: (result) => {
           setUploaded(result);
           setFile(null);
-          setNewGroupName('');
           if (fileInput.current) fileInput.current.value = '';
         },
       }
@@ -99,7 +95,7 @@ export function ContactUploadsTab({ onOpenGroup }: { onOpenGroup: (id: string) =
           </div>
         </div>
         <form className="space-y-4" onSubmit={submit}>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:items-end">
             <label className="block text-sm text-text-primary">
               <span className="mb-1.5 block font-medium">{t('adminContactSmsFileLabel')}</span>
               <input
@@ -110,28 +106,24 @@ export function ContactUploadsTab({ onOpenGroup }: { onOpenGroup: (id: string) =
                 className="block w-full rounded-lg border border-border bg-background p-2 text-sm file:me-3 file:rounded-md file:border-0 file:bg-brand-subtle file:px-3 file:py-1.5 file:font-medium file:text-brand"
               />
             </label>
-            <Select
-              label={t('adminContactSmsGroupLabel')}
-              value={choosingNew ? NEW_GROUP : groupChoice}
-              onChange={(event) => setGroupChoice(event.target.value)}
-              options={[
-                ...((groups.data ?? []).length > 0 ? [{ value: '', label: t('adminContactSmsChooseGroup') }] : []),
-                ...(groups.data ?? []).map((group) => ({ value: group.id, label: group.name })),
-                { value: NEW_GROUP, label: t('adminContactSmsNewGroupOption') },
-              ]}
-            />
-            {choosingNew ? (
-              <Input
-                label={t('adminContactSmsGroupNameLabel')}
-                placeholder={t('adminContactSmsGroupNamePlaceholder')}
-                value={newGroupName}
-                maxLength={80}
-                onChange={(event) => setNewGroupName(event.target.value)}
+            <div className="md:col-span-2">
+              <div className="mb-1.5 flex items-center justify-between gap-3 [&>label]:mb-0">
+                <Label htmlFor="contact-import-group">{t('adminContactSmsGroupLabel')}</Label>
+                <Button type="button" variant="soft" size="sm" leadingIcon={<Plus className="h-4 w-4" aria-hidden="true" />} onClick={() => setCreatingGroup(true)}>
+                  {t('adminContactSmsNewGroupOption')}
+                </Button>
+              </div>
+              <Select
+                id="contact-import-group"
+                value={groupId}
+                disabled={groups.isPending}
+                onChange={(event) => setGroupId(event.target.value)}
+                options={[{ value: '', label: t('adminContactSmsChooseGroup') }, ...(groups.data ?? []).map((group) => ({ value: group.id, label: group.name }))]}
               />
-            ) : null}
+            </div>
           </div>
           <p className="text-xs text-text-secondary">{t('adminContactSmsColumnsHint')}</p>
-          <Button type="submit" disabled={!file || !groupReady} loading={upload.isPending}>
+          <Button type="submit" disabled={!file || !groupId} loading={upload.isPending}>
             <Upload className="me-1.5 h-4 w-4" aria-hidden="true" />
             {t('adminContactSmsUploadAction')}
           </Button>
@@ -158,6 +150,7 @@ export function ContactUploadsTab({ onOpenGroup }: { onOpenGroup: (id: string) =
       </QueryStateView>
 
       <ImportReportDialog item={report} onClose={() => setReport(null)} />
+      <NewGroupDialog open={creatingGroup} onOpenChange={setCreatingGroup} onCreated={(group) => setGroupId(group.id)} />
     </>
   );
 }

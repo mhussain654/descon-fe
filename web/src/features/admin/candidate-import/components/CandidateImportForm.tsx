@@ -67,7 +67,7 @@ export function CandidateImportForm() {
         <p className="mb-3 text-xs text-text-secondary">{t('adminCandidateImportNameOrCodeHint')}</p>
         <Button
           type="button"
-          variant="outline"
+          variant="soft"
           size="sm"
           onClick={() => templateDownload.mutate()}
           loading={templateDownload.isPending}

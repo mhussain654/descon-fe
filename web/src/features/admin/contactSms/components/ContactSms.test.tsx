@@ -6,7 +6,7 @@ import type { ContactGroup, ContactImport, ContactsResult, ContactSmsBatch } fro
 import { ADMIN, renderWithStaff, signInAs } from "../../bulkCalls/components/bulkCallTestSupport";
 import { ContactGroupsTab } from "./ContactGroupsTab";
 import { ContactSendTab } from "./ContactSendTab";
-import { ContactUploadsTab } from "./ContactUploadsTab";
+import { ContactImportsTab } from "./ContactImportsTab";
 
 vi.mock("../../../../lib/admin-contact-sms-client", () => ({
   adminContactSmsClient: {
@@ -94,9 +94,12 @@ describe("ContactGroupsTab", () => {
     renderWithStaff(await signInAs(DEVELOPER), <ContactGroupsTab onOpenGroup={onOpenGroup} />);
 
     expect(await screen.findByText("Adil (Developer)")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Group name"), { target: { value: "Drivers" } });
-    fireEvent.click(screen.getByRole("button", { name: "Create group" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add new group" }));
+    const newGroup = await screen.findByRole("dialog");
+    fireEvent.change(within(newGroup).getByLabelText("Group name"), { target: { value: "Drivers" } });
+    fireEvent.click(within(newGroup).getByRole("button", { name: "Create group" }));
     await waitFor(() => expect(client.createGroup).toHaveBeenCalledWith("Drivers"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
     fireEvent.click(screen.getByRole("button", { name: "Rename" }));
     const dialog = await screen.findByRole("dialog");
@@ -122,27 +125,31 @@ describe("ContactGroupsTab", () => {
   });
 });
 
-describe("ContactUploadsTab", () => {
-  it("uploads a file into a new group and shows each upload's report", async () => {
-    client.listGroups.mockResolvedValue([group()]);
+describe("ContactImportsTab", () => {
+  it("imports a file into a group made in the pop-up and shows each import's report", async () => {
+    client.listGroups.mockResolvedValueOnce([group()]).mockResolvedValue([group(), group({ id: "g3", name: "Drivers Dec", memberCount: 0 })]);
+    client.createGroup.mockResolvedValue(group({ id: "g3", name: "Drivers Dec", memberCount: 0 }));
     client.listImports.mockResolvedValue([upload()]);
     client.uploadImport.mockResolvedValue(upload({ group: { id: "g3", name: "Drivers Dec" } }));
     client.listImportRows.mockResolvedValue({
       rows: [{ rowNumber: 4, mobileNumber: "12345", status: "invalid", errorCode: "mobile_number_invalid" }],
       pagination: { page: 1, perPage: 50, totalCount: 1, totalPages: 1 },
     });
-    renderWithStaff(await signInAs(DEVELOPER), <ContactUploadsTab onOpenGroup={vi.fn()} />);
+    renderWithStaff(await signInAs(DEVELOPER), <ContactImportsTab onOpenGroup={vi.fn()} />);
 
     expect(await screen.findByText("shortlist.xlsx")).toBeInTheDocument();
     const file = new File(["x"], "drivers.xlsx", { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
     fireEvent.change(screen.getByLabelText("Contact file"), { target: { files: [file] } });
-    fireEvent.change(screen.getByRole("combobox", { name: "Add to group" }), { target: { value: "__new__" } });
-    const submit = screen.getByRole("button", { name: "Upload" });
+    const submit = screen.getByRole("button", { name: "Import" });
     expect(submit).toBeDisabled();
-    fireEvent.change(screen.getByLabelText("Group name"), { target: { value: "Drivers Dec" } });
+    fireEvent.click(screen.getByRole("button", { name: "New group" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Group name"), { target: { value: "Drivers Dec" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Create group" }));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Add to group" })).toHaveValue("g3"));
     fireEvent.click(submit);
 
-    await waitFor(() => expect(client.uploadImport).toHaveBeenCalledWith(file, { groupName: "Drivers Dec" }));
+    await waitFor(() => expect(client.uploadImport).toHaveBeenCalledWith(file, { groupId: "g3" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Drivers Dec");
 
     fireEvent.click(screen.getByRole("button", { name: "Report" }));
@@ -150,17 +157,17 @@ describe("ContactUploadsTab", () => {
     expect(client.listImportRows).toHaveBeenCalledWith("imp-1", { status: "invalid", page: 1, pageSize: 50 });
   });
 
-  it("uploads into an existing group", async () => {
+  it("imports into an existing group", async () => {
     client.listGroups.mockResolvedValue([group()]);
     client.listImports.mockResolvedValue([]);
     client.uploadImport.mockResolvedValue(upload());
-    renderWithStaff(await signInAs(DEVELOPER), <ContactUploadsTab onOpenGroup={vi.fn()} />);
+    renderWithStaff(await signInAs(DEVELOPER), <ContactImportsTab onOpenGroup={vi.fn()} />);
 
-    await screen.findByText("No uploads yet");
+    await screen.findByText("No imports yet");
     const file = new File(["x"], "a.csv", { type: "text/csv" });
     fireEvent.change(screen.getByLabelText("Contact file"), { target: { files: [file] } });
     fireEvent.change(screen.getByRole("combobox", { name: "Add to group" }), { target: { value: "g1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    fireEvent.click(screen.getByRole("button", { name: "Import" }));
 
     await waitFor(() => expect(client.uploadImport).toHaveBeenCalledWith(file, { groupId: "g1" }));
   });
@@ -184,7 +191,12 @@ describe("ContactSendTab", () => {
     expect(screen.getByText("Olayan, Drivers")).toBeInTheDocument();
     expect(screen.getByText("2 sent · 0 waiting · 0 not sent")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Drivers · 1" }));
+    const groupsField = screen.getByRole("button", { name: "Groups" });
+    expect(groupsField).toHaveTextContent("Olayan");
+    fireEvent.click(groupsField);
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search groups" }), { target: { value: "driv" } });
+    expect(screen.queryByRole("checkbox", { name: /Olayan/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Drivers/ }));
     expect(onGroupsChange).toHaveBeenCalledWith(["g1", "g2"]);
   });
 

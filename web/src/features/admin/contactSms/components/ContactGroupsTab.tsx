@@ -1,43 +1,27 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { Plus, Users } from 'lucide-react';
 import { useLanguage } from '../../../../contexts/LanguageContext';
-import { Button, Card, ConfirmDialog, DataTable, Dialog, DialogContent, DialogFooter, EmptyState, Input, ValidationMessage, toast, type DataTableColumn } from '../../../../design-system';
-import type { AdminContactSmsError, ContactGroup } from '../../../../lib/admin-contact-sms-client';
-import { BULK_SMS_ERROR_KEYS } from '../../../../../../shared/adminBulkSms/errorMessages';
+import { Button, Card, ConfirmDialog, DataTable, Dialog, DialogContent, DialogFooter, EmptyState, Input, ValidationMessage, type DataTableColumn } from '../../../../design-system';
+import type { ContactGroup } from '../../../../lib/admin-contact-sms-client';
 import { formatDate, formatNumber } from '../../../../../../shared/i18n/locale';
 import { interpolate } from '../../../../../../shared/i18n/interpolate';
-import type { TranslationKey } from '../../../../../../shared/i18n/translations';
 import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
 import { QueryStateView } from '../../bulkCalls/components/QueryStateView';
-import { useContactGroups, useCreateGroup, useDeleteGroup, useRenameGroup } from '../hooks/useContactSms';
-
-export function contactSmsErrorMessage(error: AdminContactSmsError | null, t: (key: TranslationKey) => string): string | undefined {
-  return error ? error.message || t(BULK_SMS_ERROR_KEYS[error.code] as TranslationKey) : undefined;
-}
+import { useContactGroups, useDeleteGroup, useRenameGroup } from '../hooks/useContactSms';
+import { contactSmsErrorMessage } from './contactSmsErrors';
+import { NewGroupDialog } from './NewGroupDialog';
 
 /** The groups, like WhatsApp groups: create, rename, delete (contacts stay), and open one to see and text its members. */
 export function ContactGroupsTab({ onOpenGroup }: { onOpenGroup: (id: string) => void }) {
   const { t, language } = useLanguage();
   const groups = useContactGroups();
-  const create = useCreateGroup();
   const rename = useRenameGroup();
   const remove = useDeleteGroup();
-  const [newName, setNewName] = useState('');
+  const [creating, setCreating] = useState(false);
   const [renaming, setRenaming] = useState<ContactGroup | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const [deleting, setDeleting] = useState<ContactGroup | null>(null);
   const number = (value: number) => formatNumber(value, language);
-
-  const submitNew = (event: FormEvent) => {
-    event.preventDefault();
-    if (!newName.trim()) return;
-    create.mutate(newName.trim(), {
-      onSuccess: () => {
-        setNewName('');
-        toast.success(t('adminContactSmsGroupCreated'));
-      },
-    });
-  };
 
   const columns: DataTableColumn<ContactGroup>[] = [
     {
@@ -88,42 +72,28 @@ export function ContactGroupsTab({ onOpenGroup }: { onOpenGroup: (id: string) =>
 
   return (
     <>
-      <Card className="mb-5 p-5">
-        <h2 className="font-semibold text-text-primary">{t('adminContactSmsNewGroupTitle')}</h2>
-        <p className="mb-4 text-xs text-text-secondary">{t('adminContactSmsNewGroupDescription')}</p>
-        <form className="flex flex-col gap-3 sm:flex-row sm:items-start" onSubmit={submitNew}>
-          <div className="flex-1">
-            <Input
-              label={t('adminContactSmsGroupNameLabel')}
-              placeholder={t('adminContactSmsGroupNamePlaceholder')}
-              value={newName}
-              maxLength={80}
-              onChange={(event) => setNewName(event.target.value)}
-              errorMessage={contactSmsErrorMessage(create.error, t)}
-            />
-          </div>
-          <Button type="submit" className="sm:mt-6" disabled={!newName.trim()} loading={create.isPending}>
-            <Plus className="me-1.5 h-4 w-4" aria-hidden="true" />
-            {t('adminContactSmsCreateGroup')}
-          </Button>
-        </form>
-      </Card>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 px-1">
+        <div className="flex items-center gap-2 text-sm text-text-secondary">
+          <Users className="h-4 w-4 text-brand" aria-hidden="true" />
+          <strong className="font-semibold text-text-primary">{number(groups.data?.length ?? 0)}</strong>
+        </div>
+        <Button onClick={() => setCreating(true)}>
+          <Plus className="me-1.5 h-4 w-4" aria-hidden="true" />
+          {t('adminContactSmsAddGroup')}
+        </Button>
+      </div>
 
       <QueryStateView query={groups}>
         {(groups.data ?? []).length === 0 ? (
           <EmptyState title={t('adminContactSmsNoGroupsTitle')} description={t('adminContactSmsNoGroupsDescription')} />
         ) : (
-          <>
-            <div className="mb-3 flex items-center gap-2 px-1 text-sm text-text-secondary">
-              <Users className="h-4 w-4 text-brand" aria-hidden="true" />
-              <strong className="font-semibold text-text-primary">{number(groups.data?.length ?? 0)}</strong>
-            </div>
-            <Card noPadding className="min-w-0 overflow-hidden">
-              <DataTable columns={columns} rows={groups.data ?? []} getRowId={(group) => group.id} />
-            </Card>
-          </>
+          <Card noPadding className="min-w-0 overflow-hidden">
+            <DataTable columns={columns} rows={groups.data ?? []} getRowId={(group) => group.id} />
+          </Card>
         )}
       </QueryStateView>
+
+      <NewGroupDialog open={creating} onOpenChange={setCreating} />
 
       <Dialog open={renaming !== null} onOpenChange={(open) => (!open && !rename.isPending ? setRenaming(null) : undefined)}>
         <DialogContent title={t('adminContactSmsRenameTitle')} closeLabel={t('dsClose')}>

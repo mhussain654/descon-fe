@@ -51,7 +51,7 @@ export function CsvFileField({
         onChange={(event) => onSelect(event.currentTarget.files?.[0] ?? null)}
       />
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" variant="outline" size="sm" onClick={() => inputRef.current?.click()} disabled={disabled}>
+        <Button type="button" variant="soft" size="sm" onClick={() => inputRef.current?.click()} disabled={disabled}>
           {chooseFileLabel}
         </Button>
         <span className="text-sm text-text-secondary">

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, MessageSquare, Users } from 'lucide-react';
 import { useLanguage } from '../../../../contexts/LanguageContext';
-import { Badge, Button, Card, ConfirmDialog, DataTable, EmptyState, FilterChip, Input, Pagination, Select, StatTile, ValidationMessage, type DataTableColumn } from '../../../../design-system';
+import { Badge, Button, Card, ConfirmDialog, DataTable, EmptyState, Input, Pagination, Select, StatTile, ValidationMessage, type DataTableColumn } from '../../../../design-system';
 import type { Contact, ContactSentFilter, ContactSmsBatch, ContactSmsTemplate } from '../../../../lib/admin-contact-sms-client';
 import type { SmsLocale } from '../../../../../../shared/adminCandidateSms/types';
 import { smsMessageLabel } from '../../../../../../shared/adminCandidateSms/messageLabels';
@@ -21,7 +21,8 @@ import {
   useRemoveMember,
   useStartContactSms,
 } from '../hooks/useContactSms';
-import { contactSmsErrorMessage } from './ContactGroupsTab';
+import { contactSmsErrorMessage } from './contactSmsErrors';
+import { GroupMultiSelect } from './GroupMultiSelect';
 
 const LOCALE_KEYS: Record<SmsLocale, TranslationKey> = { en: 'adminContactSmsLanguageEn', ur: 'adminContactSmsLanguageUr' };
 const SENT_OPTIONS: { value: ContactSentFilter; labelKey: TranslationKey }[] = [
@@ -92,7 +93,6 @@ export function ContactSendTab({ groupIds, onGroupsChange }: { groupIds: string[
   const pageRows = result?.contacts ?? [];
   const allOnPageTicked = pageRows.length > 0 && pageRows.every((contact) => ticked.has(contact.id));
 
-  const toggleGroup = (id: string) => onGroupsChange(groupIds.includes(id) ? groupIds.filter((value) => value !== id) : [...groupIds, id]);
   const toggleTick = (id: string) =>
     setTicked((current) => {
       const next = new Set(current);
@@ -207,19 +207,8 @@ export function ContactSendTab({ groupIds, onGroupsChange }: { groupIds: string[
       <Card className="mb-5 p-5">
         <h2 className="font-semibold text-text-primary">{t('adminContactSmsAudienceTitle')}</h2>
         <p className="mb-3 text-xs text-text-secondary">{t('adminContactSmsAudienceDescription')}</p>
-        <QueryStateView query={groups}>
-          <div className="mb-4 flex flex-wrap gap-2" aria-label={t('adminContactSmsColumnGroups')}>
-            <FilterChip selected={groupIds.length === 0} onClick={() => onGroupsChange([])}>
-              {t('adminContactSmsAllContacts')}
-            </FilterChip>
-            {(groups.data ?? []).map((group) => (
-              <FilterChip key={group.id} selected={groupIds.includes(group.id)} onClick={() => toggleGroup(group.id)}>
-                {group.name} · {number(group.memberCount)}
-              </FilterChip>
-            ))}
-          </div>
-        </QueryStateView>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <GroupMultiSelect groups={groups.data ?? []} value={groupIds} onChange={onGroupsChange} disabled={groups.isPending} />
           <Input label={t('adminContactSmsSearchLabel')} placeholder={t('adminContactSmsSearchPlaceholder')} value={searchDraft} onChange={(event) => setSearchDraft(event.target.value)} />
           <Select
             label={t('adminContactSmsColumnCampaign')}

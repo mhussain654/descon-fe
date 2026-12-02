@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { Plus } from 'lucide-react';
 import { useLanguage } from '../../../../contexts/LanguageContext';
-import { Button, Dialog, DialogContent, DialogFooter, HelperText, Input, Select, ValidationMessage } from '../../../../design-system';
+import { Button, Dialog, DialogContent, DialogFooter, HelperText, Input, Label, Select, ValidationMessage } from '../../../../design-system';
 import { useCountries } from '../../candidates/hooks/useReferenceData';
 import type { Campaign } from '../../../../lib/admin-campaigns-client';
 import { useCampaigns, useCreateCampaign } from '../hooks/useCampaigns';
@@ -23,28 +24,28 @@ export function CampaignSelectField({ value, onChange, errorMessage, helperText,
   const { t } = useLanguage();
   const campaigns = useCampaigns();
   const [creating, setCreating] = useState(false);
+  const selectId = useId();
   const list = campaigns.data ?? [];
 
   return (
     <div>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-        <div className="min-w-0 flex-1">
-          <Select
-            label={t('adminCampaignFieldLabel')}
-            value={value}
-            disabled={disabled || campaigns.isPending}
-            onChange={(event) => onChange(list.find((campaign) => campaign.id === event.target.value) ?? null)}
-            options={[
-              { value: '', label: t('adminCampaignSelectPlaceholder') },
-              ...list.map((campaign) => ({ value: campaign.id, label: campaignLabel(campaign) })),
-            ]}
-            errorMessage={errorMessage}
-          />
-        </div>
-        <Button type="button" variant="secondary" onClick={() => setCreating(true)} disabled={disabled}>
+      <div className="mb-1.5 flex items-center justify-between gap-3 [&>label]:mb-0">
+        <Label htmlFor={selectId}>{t('adminCampaignFieldLabel')}</Label>
+        <Button type="button" variant="soft" size="sm" leadingIcon={<Plus className="h-4 w-4" aria-hidden="true" />} onClick={() => setCreating(true)} disabled={disabled}>
           {t('adminCampaignNewAction')}
         </Button>
       </div>
+      <Select
+        id={selectId}
+        value={value}
+        disabled={disabled || campaigns.isPending}
+        onChange={(event) => onChange(list.find((campaign) => campaign.id === event.target.value) ?? null)}
+        options={[
+          { value: '', label: t('adminCampaignSelectPlaceholder') },
+          ...list.map((campaign) => ({ value: campaign.id, label: campaignLabel(campaign) })),
+        ]}
+        errorMessage={errorMessage}
+      />
       {!errorMessage && helperText ? (
         <div className="mt-1">
           <HelperText>{helperText}</HelperText>

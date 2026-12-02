@@ -2,10 +2,10 @@ import classNames from 'classnames';
 import { Loader2 } from 'lucide-react';
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'destructive' | 'text';
+export type ButtonVariant = 'primary' | 'secondary' | 'soft' | 'outline' | 'destructive' | 'text';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
-export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> {
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
   /** Shows a spinner and marks the control busy without changing its accessible name. */
@@ -13,11 +13,15 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
   leadingIcon?: ReactNode;
   trailingIcon?: ReactNode;
   fullWidth?: boolean;
+  /** Extra layout classes (margins, alignment), added to -- never replacing -- the button's own styles. */
+  className?: string;
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary: 'bg-brand text-brand-on hover:bg-brand-emphasis',
   secondary: 'bg-surface-sunken text-text-primary hover:bg-borderStrong/40',
+  // A tinted brand action beside a form field ("New campaign", "New group"): clearly a button, quieter than the form's primary submit.
+  soft: 'border border-brand/25 bg-brand-subtle text-brand hover:bg-brand/15',
   outline: 'border border-border bg-background text-text-primary hover:bg-surface-sunken',
   destructive: 'bg-danger text-danger-on hover:bg-danger-emphasis',
   text: 'bg-transparent text-brand hover:bg-brand-subtle',
@@ -30,7 +34,7 @@ const SIZE_CLASSES: Record<ButtonSize, string> = {
 };
 
 /**
- * Primary/secondary/outline/destructive/text button. Renders a native
+ * Primary/secondary/soft/outline/destructive/text button. Renders a native
  * `<button>` -- use a link/anchor for navigation instead (AGENTS.md: "Use
  * buttons for actions and links for navigation").
  */
@@ -45,6 +49,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     trailingIcon,
     children,
     type = 'button',
+    className,
     ...props
   },
   ref
@@ -63,7 +68,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         'disabled:pointer-events-none disabled:opacity-50',
         VARIANT_CLASSES[variant],
         SIZE_CLASSES[size],
-        fullWidth && 'w-full'
+        fullWidth && 'w-full',
+        className
       )}
       {...props}
     >

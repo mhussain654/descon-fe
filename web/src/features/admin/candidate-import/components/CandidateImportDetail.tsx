@@ -232,7 +232,7 @@ export function CandidateImportDetail({ importId }: CandidateImportDetailProps) 
           <div className="mt-4">
             <Button
               type="button"
-              variant="outline"
+              variant="soft"
               size="sm"
               onClick={() => errorExport.mutate()}
               loading={errorExport.isPending}
