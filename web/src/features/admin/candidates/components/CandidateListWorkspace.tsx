@@ -64,7 +64,7 @@ function CandidateStatusSummaryCard({ summary, selected, onSelect, graphical = f
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">{active.map(stageButton)}</div>
       {summary.length > active.length ? (
         <details className="mt-3">
-          <summary className="cursor-pointer text-sm font-semibold text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">{t('adminCandidateListAllStages')}</summary>
+          <summary className="w-fit cursor-pointer rounded text-sm font-semibold text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">{t('adminCandidateListAllStages')}</summary>
           <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">{summary.filter((row) => !active.includes(row)).map(stageButton)}</div>
         </details>
       ) : null}

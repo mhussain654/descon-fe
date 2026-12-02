@@ -25,7 +25,7 @@ import type {
 import { displayRegistrationNumber } from '../registrationNumber';
 import { staffActorName } from '../staffActors/staffActor';
 
-interface TemplateResponse {
+export interface TemplateResponse {
   message_code: string;
   name: string | null;
   locales: SmsLocale[];
@@ -50,7 +50,7 @@ interface BatchItemResponse {
   sent_at: string | null;
 }
 
-interface BatchResponse {
+export interface BatchResponse {
   id: string;
   message_code: string;
   message_name: string | null;
@@ -75,7 +75,7 @@ export interface RealAdminBulkSmsClientOptions {
 
 const STATUSES: SmsDeliveryStatus[] = ['pending', 'sent', 'failed', 'skipped'];
 
-function toTemplate(data: TemplateResponse): BulkSmsTemplate {
+export function toTemplate(data: TemplateResponse): BulkSmsTemplate {
   return { messageCode: data.message_code, name: data.name ?? undefined, locales: data.locales ?? [], variables: data.variables ?? [] };
 }
 
@@ -103,7 +103,7 @@ function toBatchItem(data: BatchItemResponse): BulkSmsBatchItem {
   };
 }
 
-function toBatch(data: BatchResponse): BulkSmsBatch {
+export function toBatch(data: BatchResponse): BulkSmsBatch {
   return {
     id: data.id,
     messageCode: data.message_code,
@@ -125,7 +125,7 @@ function numberField(value: Record<string, unknown>, key: string): number {
   return typeof value[key] === 'number' ? (value[key] as number) : 0;
 }
 
-function toPagination(raw: unknown): BulkSmsPagination {
+export function toPagination(raw: unknown): BulkSmsPagination {
   const value = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   return {
     page: numberField(value, 'page') || 1,

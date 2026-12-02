@@ -70,6 +70,7 @@ export const MOCK_STAFF_ACCOUNTS: MockStaffAccount[] = [
       'edit_candidate_cnic',
       'send_bulk_sms',
       'view_audit_events',
+      'send_contact_sms',
     ],
   },
   {
