@@ -175,7 +175,7 @@ describe("CandidateDetailsPage", () => {
     expect(await screen.findByText("Call history")).toBeInTheDocument();
     expect(screen.getByText("No calls yet.")).toBeInTheDocument();
     expect(adminDocumentReviewsClient.getQueue).toHaveBeenCalledWith(
-      { candidatePublicId: "candidate-1", status: ["pending_review", "partially_reviewed", "changes_required", "verified"] },
+      { candidatePublicId: "candidate-1", status: ["pending_review", "partially_reviewed", "changes_required", "verified"], sort: "-submitted_at" },
       { number: 1, size: 5 }
     );
   });
