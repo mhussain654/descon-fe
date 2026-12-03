@@ -272,6 +272,19 @@ describe("CandidateDetailsPage", () => {
     expect(adminCandidateOtpsClient.getOverview).toHaveBeenCalledWith("candidate-1");
   });
 
+  it("shows the Notifications tab to a developer", async () => {
+    await renderPage(DEVELOPER);
+
+    expect(await screen.findByRole("tab", { name: "Notifications" })).toBeInTheDocument();
+  });
+
+  it("does not show the Notifications tab to staff without the permission", async () => {
+    await renderPage();
+
+    await screen.findByRole("tab", { name: "Profile" });
+    expect(screen.queryByRole("tab", { name: "Notifications" })).not.toBeInTheDocument();
+  });
+
   it("opens the Documents tab from the overview's documents card instead of leaving the page", async () => {
     await renderPage();
 

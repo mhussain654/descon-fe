@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode, type RefOb
 import {
   Activity,
   BarChart3,
+  Bell,
   ChevronsUpDown,
   CreditCard,
   Database,
@@ -250,6 +251,12 @@ function StaffShellContent({ children }: { children: ReactNode }) {
           labelKey: 'staffNavContactSms',
           visible: hasPermission('send_contact_sms'),
           icon: Send,
+        },
+        {
+          href: '/admin/app-notifications',
+          labelKey: 'staffNavAppNotifications',
+          visible: hasPermission('manage_app_notifications'),
+          icon: Bell,
         },
       ],
     },

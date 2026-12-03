@@ -23,6 +23,7 @@ import { FlightDetails } from "../../../features/candidate/workflow/components/F
 import { FlightTicketDownload } from "../../../features/candidate/workflow/components/FlightTicketDownload";
 import { findLatestMedicalAppointment } from "../../../../../shared/candidateWorkflow/medicalAppointment";
 import { HomeHeader } from "../../../features/candidate/home/HomeHeader";
+import { useCandidateNotifications } from "../../../features/candidate/notifications/hooks/useCandidateNotifications";
 import { ApplicationProgressCard } from "../../../features/candidate/home/ApplicationProgressCard";
 import { NextStepCard } from "../../../features/candidate/home/NextStepCard";
 import { QuickActionTile } from "../../../features/candidate/home/QuickActionTile";
@@ -105,6 +106,9 @@ export default function DashboardScreen() {
   // as the SMS asks candidates to check them in the app. Neither blocks the screen.
   const flightDetailQuery = useCandidateFlightDetail();
   const ticketAccess = useFlightTicketAccess();
+  // The bell's unread count. Never blocks the screen.
+  const notificationsQuery = useCandidateNotifications();
+  useRefetchOnFocus(notificationsQuery.refetch, notificationsQuery.isFetching);
   useRefetchOnFocus(flightDetailQuery.refetch, flightDetailQuery.isFetching);
   useRefetchOnFocus(profileQuery.refetch, profileQuery.isFetching);
   useRefetchOnFocus(checklistQuery.refetch, checklistQuery.isFetching);
@@ -136,12 +140,13 @@ export default function DashboardScreen() {
         historyQuery.refetch(),
         supportQuery.refetch(),
         flightDetailQuery.refetch(),
+        notificationsQuery.refetch(),
       ]);
     } finally {
       isRefreshingRef.current = false;
       setIsRefreshing(false);
     }
-  }, [profileQuery.refetch, checklistQuery.refetch, progressQuery.refetch, historyQuery.refetch, supportQuery.refetch, flightDetailQuery.refetch]);
+  }, [profileQuery.refetch, checklistQuery.refetch, progressQuery.refetch, historyQuery.refetch, supportQuery.refetch, flightDetailQuery.refetch, notificationsQuery.refetch]);
 
   // Dashboard composes 3 independent queries (profile, checklist, progress)
   // -- a SESSION_EXPIRED/INACTIVE_ACCOUNT from *any* of them must win over a
@@ -306,6 +311,7 @@ export default function DashboardScreen() {
     ? resolveDocumentAccessUrl(profile.photoUrl, process.env.EXPO_PUBLIC_API_BASE_URL ?? "") || null
     : null;
   const supportPhone = supportQuery.data?.phoneNumber ?? null;
+  const unreadCount = notificationsQuery.data?.unreadCount ?? 0;
   const tileRowDirection = rowDirectionTowards(isUrdu ? "right" : "left");
 
   return (
@@ -347,6 +353,15 @@ export default function DashboardScreen() {
           photoLabel={t("homeProfilePhoto")}
           country={profile.country}
           countryLineTemplate={t("homeApplicationInProcessFor")}
+          notifications={
+            notificationsQuery.data?.enabled
+              ? {
+                  unreadCount,
+                  label: unreadCount > 0 ? interpolate(t("notificationsBellUnread"), { count: unreadCount }) : t("notificationsBell"),
+                  onPress: () => router.push("/notifications"),
+                }
+              : null
+          }
         />
 
         <View style={styles.content}>

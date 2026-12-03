@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "116825263763",
+    "project_id": "mps-connect-b6427",
+    "storage_bucket": "mps-connect-b6427.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:116825263763:android:6d812c095978c4cdd6c766",
+        "android_client_info": {
+          "package_name": "com.mps.connect"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAesqzoaI1ZcphAHLnY4hbsUTwju9pvJJ8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
