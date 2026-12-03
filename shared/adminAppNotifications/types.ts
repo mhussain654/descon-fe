@@ -1,0 +1,97 @@
+// The admin Notifications page (developers by default, `manage_app_notifications`):
+// the candidate app's notification switch and messages staff send to the app.
+//   GET/PATCH /api/v1/admin/app_notification_setting
+//   GET/POST  /api/v1/admin/app_announcements
+//   GET       /api/v1/admin/candidates/{candidate_id}/notifications
+//   POST      /api/v1/admin/app_announcement_audiences
+import type { StaffActorRef } from '../staffActors/staffActor';
+
+export const APP_ANNOUNCEMENT_LIMITS = { title: 80, body: 500, chosenCandidates: 100 } as const;
+
+export interface AppNotificationSetting {
+  inAppEnabled: boolean;
+}
+
+/** Who a message is for: everyone (optionally narrowed), or candidates picked by hand. */
+export interface AppAnnouncementAudience {
+  countryCode?: string;
+  stageCode?: string;
+  /** An empty list means nobody, never everyone. */
+  candidateIds?: string[];
+}
+
+export interface SendAppAnnouncementInput extends AppAnnouncementAudience {
+  titleEn?: string;
+  titleUr?: string;
+  bodyEn: string;
+  bodyUr?: string;
+  idempotencyKey: string;
+}
+
+export interface AppAnnouncement {
+  id: string;
+  titleEn?: string;
+  titleUr?: string;
+  bodyEn: string;
+  bodyUr?: string;
+  /** `candidate` when it went to one person; `chosenCandidates` when several were picked by hand. */
+  audience: {
+    countryCode?: string;
+    stageCode?: string;
+    candidate?: { id: string; fullName: string };
+    chosenCandidates?: boolean;
+  };
+  recipientCount: number;
+  createdBy?: StaffActorRef;
+  createdAt: string;
+}
+
+export interface AppAnnouncementPage {
+  announcements: AppAnnouncement[];
+  page: number;
+  totalPages: number;
+}
+
+/** One entry of a candidate's in-app list, as the candidate page shows it. A title may be empty. */
+export interface CandidateAppNotification {
+  id: string;
+  /** True for a message staff wrote; false for an automatic progress update. */
+  fromStaff: boolean;
+  title: { en: string; ur: string };
+  body: { en: string; ur: string };
+  read: boolean;
+  createdAt: string;
+}
+
+export interface CandidateAppNotificationPage {
+  notifications: CandidateAppNotification[];
+  page: number;
+  totalPages: number;
+  /** False while notifications are switched off, so the candidate cannot see them. */
+  inAppEnabled: boolean;
+}
+
+export type AdminAppNotificationsErrorCode =
+  | 'FORBIDDEN'
+  | 'INACTIVE_ACCOUNT'
+  | 'SESSION_EXPIRED'
+  | 'VALIDATION_FAILED'
+  | 'IDEMPOTENCY_CONFLICT'
+  | 'NETWORK_ERROR'
+  | 'OFFLINE'
+  | 'SERVER_ERROR'
+  | 'UNKNOWN';
+
+export interface AdminAppNotificationsError {
+  code: AdminAppNotificationsErrorCode;
+  message?: string;
+}
+
+export interface AdminAppNotificationsClient {
+  getSetting(): Promise<AppNotificationSetting>;
+  setInAppEnabled(inAppEnabled: boolean): Promise<AppNotificationSetting>;
+  countRecipients(audience: AppAnnouncementAudience): Promise<number>;
+  send(input: SendAppAnnouncementInput): Promise<AppAnnouncement>;
+  list(page: number): Promise<AppAnnouncementPage>;
+  listForCandidate(candidateId: string, page: number): Promise<CandidateAppNotificationPage>;
+}

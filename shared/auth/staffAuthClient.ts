@@ -71,6 +71,7 @@ export const MOCK_STAFF_ACCOUNTS: MockStaffAccount[] = [
       'send_bulk_sms',
       'view_audit_events',
       'send_contact_sms',
+      'manage_app_notifications',
     ],
   },
   {

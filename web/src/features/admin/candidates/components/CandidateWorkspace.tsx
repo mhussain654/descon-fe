@@ -26,6 +26,7 @@ import { WorkflowCorrectionsCard } from "../../workflowCorrections/components/Wo
 import { FeeSettingsCard } from "../../payments/components/FeeSettingsCard";
 import { CandidateSignInsCard } from "../../authenticationLogs/components/CandidateSignInsCard";
 import { CandidateOtpCard } from "../../candidateOtps/components/CandidateOtpCard";
+import { CandidateNotificationsCard } from "../../appNotifications/components/CandidateNotificationsCard";
 
 const SECTIONS = [
   ["overview", "adminCandidateOverviewTab"],
@@ -36,6 +37,7 @@ const SECTIONS = [
   ["mobilization", "adminCandidateMobilizationTab"],
   ["aiCalls", "adminCandidateAiCallsTab"],
   ["sms", "adminCandidateSmsTab"],
+  ["notifications", "adminCandidateNotificationsTab"],
   ["activity", "adminCandidateActivityTab"],
   ["signIns", "adminCandidateSignInsTab"],
   ["otp", "adminCandidateOtpTab"],
@@ -87,12 +89,13 @@ export function CandidateWorkspace({ candidateId }: { candidateId: string }) {
   const canReadFees =
     hasPermission("view_payments") || hasPermission("manage_payments");
   // Only staff who can place calls get the AI calls tab, only staff who
-  // can send SMS get the SMS tab, and only developers get the Sign-ins and
-  // OTP tabs.
+  // can send SMS get the SMS tab, and only developers get the Sign-ins, OTP
+  // and (unless granted to another role) Notifications tabs.
   const sections = SECTIONS.filter(
     ([id]) =>
       (id !== "aiCalls" || hasPermission("trigger_ai_calls")) &&
       (id !== "sms" || hasPermission("send_candidate_sms")) &&
+      (id !== "notifications" || hasPermission("manage_app_notifications")) &&
       (id !== "signIns" || hasPermission("view_authentication_logs")) &&
       (id !== "otp" || hasPermission("send_candidate_otp")),
   );
@@ -251,6 +254,7 @@ export function CandidateWorkspace({ candidateId }: { candidateId: string }) {
           <CandidateAiCallsCard candidateId={candidateId} />
         ) : null}
         {section === "sms" ? <CandidateSmsCard candidateId={candidateId} /> : null}
+        {section === "notifications" ? <CandidateNotificationsCard candidateId={candidateId} candidateName={candidate.fullName} /> : null}
         {section === "activity" ? (
           <WorkflowPanel candidateId={candidateId} section="activity" />
         ) : null}

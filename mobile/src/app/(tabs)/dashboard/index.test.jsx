@@ -11,6 +11,7 @@ import { applicationProgressClient } from "../../../lib/application-progress-cli
 import { supportSettingClient } from "../../../lib/support-setting-client";
 import { candidateWorkflowClient } from "../../../lib/candidate-workflow-client";
 import { candidateFlightDetailClient } from "../../../lib/candidate-flight-detail-client";
+import { candidateNotificationsClient } from "../../../lib/candidate-notifications-client";
 import { createQueryClientTestLifecycle } from "../../../testSupport/queryClientTestLifecycle";
 import { toast } from "../../../design-system";
 import DashboardScreen from "./index";
@@ -74,6 +75,10 @@ jest.mock("../../../lib/candidate-workflow-client", () => ({
 }));
 jest.mock("../../../lib/candidate-flight-detail-client", () => ({
   candidateFlightDetailClient: { getFlightDetail: jest.fn(), requestTicketAccess: jest.fn() },
+}));
+
+jest.mock("../../../lib/candidate-notifications-client", () => ({
+  candidateNotificationsClient: { list: jest.fn(), markRead: jest.fn(), markAllRead: jest.fn() },
 }));
 
 const CANONICAL_STAGES = [
@@ -200,6 +205,7 @@ afterEach(async () => {
   jest.mocked(candidateWorkflowClient.getWorkflowHistory).mockReset();
   jest.mocked(candidateFlightDetailClient.getFlightDetail).mockReset();
   jest.mocked(candidateFlightDetailClient.requestTicketAccess).mockReset();
+  jest.mocked(candidateNotificationsClient.list).mockReset();
   mockReplace.mockReset();
   mockPush.mockReset();
 });
@@ -804,6 +810,45 @@ describe("DashboardScreen", () => {
     });
 
     await waitFor(() => expect(screen.UNSAFE_getByType(RefreshControl).props.refreshing).toBe(false));
+  });
+
+  it("shows the unread count on the bell, which opens the notifications", async () => {
+    candidateProfileClient.getProfile.mockResolvedValue(profilePayload());
+    candidateDocumentsClient.getChecklist.mockResolvedValue([]);
+    applicationProgressClient.getProgress.mockResolvedValue(progress());
+    candidateNotificationsClient.list.mockResolvedValue({ enabled: true, items: [], unreadCount: 12 });
+    renderDashboardScreen();
+
+    fireEvent.press(await screen.findByLabelText("Notifications, 12 unread"));
+
+    expect(screen.getByText("9+")).toBeTruthy();
+    expect(mockPush).toHaveBeenCalledWith("/notifications");
+  });
+
+  it("shows no bell while notifications are switched off", async () => {
+    candidateProfileClient.getProfile.mockResolvedValue(profilePayload());
+    candidateDocumentsClient.getChecklist.mockResolvedValue([]);
+    applicationProgressClient.getProgress.mockResolvedValue(progress());
+    candidateNotificationsClient.list.mockResolvedValue({ enabled: false, items: [], unreadCount: 0 });
+    renderDashboardScreen();
+
+    expect((await screen.findAllByText("My Journey")).length).toBeGreaterThan(0);
+    await waitFor(() => expect(candidateNotificationsClient.list).toHaveBeenCalled());
+
+    expect(screen.queryByLabelText("Notifications")).toBeNull();
+  });
+
+  it("shows no bell when it cannot tell whether notifications are on", async () => {
+    candidateProfileClient.getProfile.mockResolvedValue(profilePayload());
+    candidateDocumentsClient.getChecklist.mockResolvedValue([]);
+    applicationProgressClient.getProgress.mockResolvedValue(progress());
+    candidateNotificationsClient.list.mockRejectedValue({ code: "HTTP_4XX", status: 404 });
+    renderDashboardScreen();
+
+    expect((await screen.findAllByText("My Journey")).length).toBeGreaterThan(0);
+    await waitFor(() => expect(candidateNotificationsClient.list).toHaveBeenCalled());
+
+    expect(screen.queryByLabelText("Notifications")).toBeNull();
   });
 
   it("renders the dashboard in Urdu when that is the persisted language", async () => {
