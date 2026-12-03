@@ -215,6 +215,7 @@ describe("AdminReferenceDataPage", () => {
       project: null,
       craft: null,
       driverOnly: false,
+      nextOfKinSpouseOnly: false,
       requirementLevel: "required",
       active: true,
       minimumFiles: 1,
@@ -235,6 +236,7 @@ describe("AdminReferenceDataPage", () => {
     fireEvent.click(within((await screen.findByText("Passport")).closest("tr")).getByRole("button", { name: "Edit" }));
     fireEvent.change(screen.getByLabelText("Requirement"), { target: { value: "optional" } });
     fireEvent.click(screen.getByLabelText("JPEG"));
+    fireEvent.click(screen.getByLabelText("Only if next of kin is wife"));
     fireEvent.change(screen.getByLabelText("Instructions (English)"), { target: { value: "Photo page only" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -243,6 +245,7 @@ describe("AdminReferenceDataPage", () => {
         "12",
         expect.objectContaining({
           requirementLevel: "optional",
+          nextOfKinSpouseOnly: true,
           acceptedContentTypes: ["application/pdf", "image/jpeg"],
           instructionsEn: "Photo page only",
         }),

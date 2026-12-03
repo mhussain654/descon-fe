@@ -152,6 +152,7 @@ describe('reference data client', () => {
       project: null,
       craft: null,
       driver_only: false,
+      next_of_kin_spouse_only: true,
       requirement_level: 'required',
       active: true,
       minimum_files: 1,
@@ -165,20 +166,20 @@ describe('reference data client', () => {
     const client = buildClient();
 
     const data = await client.getChecklist();
-    expect(data.requirements[0]).toMatchObject({ id: '12', requirementLevel: 'required', instructionsEn: '', instructionsUr: 'اپ لوڈ کریں' });
+    expect(data.requirements[0]).toMatchObject({ id: '12', nextOfKinSpouseOnly: true, requirementLevel: 'required', instructionsEn: '', instructionsUr: 'اپ لوڈ کریں' });
 
     respondWith(200, envelope(row), seen);
-    await client.updateRequirement('12', { active: false, maximumFiles: 3 }, '2026-11-26T09:00:00Z');
+    await client.updateRequirement('12', { active: false, nextOfKinSpouseOnly: false, maximumFiles: 3 }, '2026-11-26T09:00:00Z');
     expect(seen[1]).toMatchObject({
       method: 'PATCH',
       url: 'http://example.test/api/v1/admin/document_requirements/12',
-      body: { document_requirement: { active: false, maximum_files: 3, expected_updated_at: '2026-11-26T09:00:00Z' } },
+      body: { document_requirement: { active: false, next_of_kin_spouse_only: false, maximum_files: 3, expected_updated_at: '2026-11-26T09:00:00Z' } },
     });
   });
 
   it('adds a document to the common checklist with an idempotency key', async () => {
     const seen = respondWith(201, envelope({
-      id: 3, document_type: { code: 'pcc', name: 'PCC' }, country: null, project: null, craft: null, driver_only: false,
+      id: 3, document_type: { code: 'pcc', name: 'PCC' }, country: null, project: null, craft: null, driver_only: false, next_of_kin_spouse_only: false,
       requirement_level: 'optional', active: true, minimum_files: 1, maximum_files: 1, accepted_content_types: ['application/pdf'],
       instructions_en: null, instructions_ur: null, updated_at: '2026-11-26T09:00:00Z',
     }));

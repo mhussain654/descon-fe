@@ -44,6 +44,7 @@ interface RequirementResponse {
   project: ScopeRef | null;
   craft: ScopeRef | null;
   driver_only: boolean;
+  next_of_kin_spouse_only: boolean;
   requirement_level: RequirementLevel;
   active: boolean;
   minimum_files: number;
@@ -116,6 +117,7 @@ function toRequirement(data: RequirementResponse): ChecklistRequirement {
     project: data.project,
     craft: data.craft,
     driverOnly: data.driver_only,
+    nextOfKinSpouseOnly: data.next_of_kin_spouse_only,
     requirementLevel: data.requirement_level,
     active: data.active,
     minimumFiles: data.minimum_files,
@@ -154,6 +156,7 @@ function requirementBody(input: ChecklistRequirementInput) {
   const body: Record<string, unknown> = {};
   if (input.requirementLevel !== undefined) body.requirement_level = input.requirementLevel;
   if (input.active !== undefined) body.active = input.active;
+  if (input.nextOfKinSpouseOnly !== undefined) body.next_of_kin_spouse_only = input.nextOfKinSpouseOnly;
   if (input.maximumFiles !== undefined) body.maximum_files = input.maximumFiles;
   if (input.acceptedContentTypes !== undefined) body.accepted_content_types = input.acceptedContentTypes;
   if (input.instructionsEn !== undefined) body.instructions_en = input.instructionsEn;

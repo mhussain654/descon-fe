@@ -71,6 +71,8 @@ export interface ChecklistRequirement {
   project: ScopeRef | null;
   craft: ScopeRef | null;
   driverOnly: boolean;
+  /** Asked for only once the candidate's next of kin is their wife (the marriage certificate). */
+  nextOfKinSpouseOnly: boolean;
   requirementLevel: RequirementLevel;
   active: boolean;
   minimumFiles: number;
@@ -84,6 +86,7 @@ export interface ChecklistRequirement {
 export interface ChecklistRequirementInput {
   requirementLevel?: RequirementLevel;
   active?: boolean;
+  nextOfKinSpouseOnly?: boolean;
   maximumFiles?: number;
   acceptedContentTypes?: string[];
   instructionsEn?: string;

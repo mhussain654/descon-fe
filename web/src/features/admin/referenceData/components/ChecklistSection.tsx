@@ -24,6 +24,8 @@ import { useChecklist, useRequirementMutation } from '../hooks/useReferenceDataA
 import { ReferenceDataQueryState, referenceDataErrorMessage } from './ReferenceDataQueryState';
 
 const COMMON = '__common__';
+/** The relation is given with this document, so it can never wait for the relation. */
+const NEXT_OF_KIN_CNIC = 'next_of_kin_cnic';
 
 const LEVELS: RequirementLevel[] = ['required', 'optional', 'not_applicable'];
 const LEVEL_KEYS: Record<RequirementLevel, TranslationKey> = {
@@ -82,7 +84,12 @@ export function ChecklistSection() {
 }
 
 function scopeDetail(requirement: ChecklistRequirement, t: (key: TranslationKey) => string): string {
-  return [requirement.project?.name, requirement.craft?.name, requirement.driverOnly ? t('adminRefDataDriverOnly') : null]
+  return [
+    requirement.project?.name,
+    requirement.craft?.name,
+    requirement.driverOnly ? t('adminRefDataDriverOnly') : null,
+    requirement.nextOfKinSpouseOnly ? t('adminRefDataSpouseOnly') : null,
+  ]
     .filter(Boolean)
     .join(' · ');
 }
@@ -133,6 +140,7 @@ function RequirementDialog({ data, scope, editing, onClose }: { data: ChecklistD
   const [documentTypeCode, setDocumentTypeCode] = useState('');
   const [level, setLevel] = useState<RequirementLevel>('required');
   const [active, setActive] = useState(true);
+  const [spouseOnly, setSpouseOnly] = useState(false);
   const [maximumFiles, setMaximumFiles] = useState('1');
   const [contentTypes, setContentTypes] = useState<string[]>([]);
   const [instructionsEn, setInstructionsEn] = useState('');
@@ -145,6 +153,7 @@ function RequirementDialog({ data, scope, editing, onClose }: { data: ChecklistD
     setDocumentTypeCode(requirement?.documentType.code ?? '');
     setLevel(requirement?.requirementLevel ?? 'required');
     setActive(requirement?.active ?? true);
+    setSpouseOnly(requirement?.nextOfKinSpouseOnly ?? false);
     setMaximumFiles(String(requirement?.maximumFiles ?? 1));
     setContentTypes(requirement?.acceptedContentTypes ?? data.contentTypes);
     setInstructionsEn(requirement?.instructionsEn ?? '');
@@ -170,6 +179,7 @@ function RequirementDialog({ data, scope, editing, onClose }: { data: ChecklistD
     const input = {
       requirementLevel: level,
       active,
+      nextOfKinSpouseOnly: spouseOnly && documentTypeCode !== NEXT_OF_KIN_CNIC,
       maximumFiles: Number.parseInt(maximumFiles, 10) || 1,
       acceptedContentTypes: contentTypes,
       instructionsEn,
@@ -244,6 +254,23 @@ function RequirementDialog({ data, scope, editing, onClose }: { data: ChecklistD
           </fieldset>
           <Textarea label={t('adminRefDataInstructionsEn')} value={instructionsEn} rows={3} maxLength={2000} onChange={(event) => setInstructionsEn(event.target.value)} />
           <Textarea label={t('adminRefDataInstructionsUr')} value={instructionsUr} rows={3} maxLength={2000} dir="rtl" onChange={(event) => setInstructionsUr(event.target.value)} />
+          {documentTypeCode !== NEXT_OF_KIN_CNIC ? (
+            <div>
+              <label className="flex items-center gap-2 text-sm font-medium text-text-secondary">
+                <input
+                  type="checkbox"
+                  checked={spouseOnly}
+                  onChange={(event) => setSpouseOnly(event.target.checked)}
+                  className="h-4 w-4 accent-brand"
+                  aria-describedby="requirement-spouse-only-help"
+                />
+                {t('adminRefDataSpouseOnly')}
+              </label>
+              <p id="requirement-spouse-only-help" className="mt-1 ps-6 text-xs text-text-tertiary">
+                {t('adminRefDataSpouseOnlyHelp')}
+              </p>
+            </div>
+          ) : null}
           <label className="flex items-center gap-2 text-sm font-medium text-text-secondary">
             <input type="checkbox" checked={active} onChange={(event) => setActive(event.target.checked)} className="h-4 w-4 accent-brand" />
             {t('adminRefDataRequirementActive')}
