@@ -232,7 +232,7 @@ describe("CandidateDetailsPage", () => {
     vi.mocked(adminAuthenticationLogsClient.getCandidate).mockResolvedValue({
       id: "candidate-1",
       fullName: "Jane Applicant",
-      maskedCnic: "35202-*******-1",
+      cnic: "35202-*******-1",
       active: true,
       storeReviewAccount: false,
       otpCount: 2,

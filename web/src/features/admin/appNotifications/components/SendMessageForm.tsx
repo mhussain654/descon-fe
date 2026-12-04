@@ -39,9 +39,33 @@ export function SendMessageForm({ enabled, candidate }: { enabled: boolean; cand
   const [nobody, setNobody] = useState(false);
 
   const candidateIds = candidate ? [candidate.id] : to === 'chosen' ? chosen.map((item) => item.id) : undefined;
-  const complete = message.bodyEn.trim() !== '' && candidateIds?.length !== 0;
-  const body = message.bodyEn.trim();
-  const quoted = message.titleEn.trim() || (body.length > QUOTE_LENGTH ? `${body.slice(0, QUOTE_LENGTH)}…` : body);
+  const written = {
+    titleEn: message.titleEn.trim(),
+    titleUr: message.titleUr.trim(),
+    bodyEn: message.bodyEn.trim(),
+    bodyUr: message.bodyUr.trim(),
+  };
+  const hasBody = written.bodyEn !== '' || written.bodyUr !== '';
+  const lacksEnglish = written.titleEn !== '' && written.bodyEn === '';
+  const lacksUrdu = written.titleUr !== '' && written.bodyUr === '';
+  const complete = hasBody && !lacksEnglish && !lacksUrdu && candidateIds?.length !== 0;
+  const body = written.bodyEn || written.bodyUr;
+  const quoted = written.titleEn || written.titleUr || (body.length > QUOTE_LENGTH ? `${body.slice(0, QUOTE_LENGTH)}…` : body);
+  // Which language each recipient will read, said before and while confirming.
+  const languageNote: TranslationKey =
+    written.bodyEn && written.bodyUr
+      ? 'adminAppNotificationsLanguageBoth'
+      : written.bodyEn
+        ? 'adminAppNotificationsLanguageEnglish'
+        : written.bodyUr
+          ? 'adminAppNotificationsLanguageUrdu'
+          : 'adminAppNotificationsLanguageNone';
+  // Only once the other language has its message: no complaint while a title is being typed first.
+  const missingError = (field: keyof typeof EMPTY) => {
+    if (field === 'bodyEn' && lacksEnglish && written.bodyUr) return t('adminAppNotificationsNeedsEnglishMessage');
+    if (field === 'bodyUr' && lacksUrdu && written.bodyEn) return t('adminAppNotificationsNeedsUrduMessage');
+    return undefined;
+  };
   const set = (field: keyof typeof EMPTY) => (value: string) => {
     setMessage((current) => ({ ...current, [field]: value }));
   };
@@ -70,10 +94,10 @@ export function SendMessageForm({ enabled, candidate }: { enabled: boolean; cand
     if (!review) return;
     send.mutate(
       {
-        titleEn: message.titleEn.trim() || undefined,
-        titleUr: message.titleUr.trim() || undefined,
-        bodyEn: message.bodyEn.trim(),
-        bodyUr: message.bodyUr.trim() || undefined,
+        titleEn: written.titleEn || undefined,
+        titleUr: written.titleUr || undefined,
+        bodyEn: written.bodyEn || undefined,
+        bodyUr: written.bodyUr || undefined,
         ...review.audience,
         idempotencyKey: review.idempotencyKey,
       },
@@ -93,9 +117,8 @@ export function SendMessageForm({ enabled, candidate }: { enabled: boolean; cand
       label: t(labelKey),
       value: message[field],
       maxLength: field.startsWith('title') ? APP_ANNOUNCEMENT_LIMITS.title : APP_ANNOUNCEMENT_LIMITS.body,
-      helperText: urdu
-        ? t('adminAppNotificationsUrduHint')
-        : field === 'titleEn' ? t('adminAppNotificationsTitleOptionalHint') : undefined,
+      helperText: field.startsWith('title') ? t('adminAppNotificationsTitleOptionalHint') : undefined,
+      errorMessage: missingError(field),
       dir: urdu ? ('rtl' as const) : ('ltr' as const),
     };
     return field.startsWith('title') ? (
@@ -116,6 +139,7 @@ export function SendMessageForm({ enabled, candidate }: { enabled: boolean; cand
           {textField('bodyEn', 'adminAppNotificationsBodyEnLabel', false)}
           {textField('bodyUr', 'adminAppNotificationsBodyUrLabel', true)}
         </div>
+        <p className="text-sm text-text-secondary" aria-live="polite">{t(languageNote)}</p>
         {candidate ? null : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Select
@@ -174,6 +198,7 @@ export function SendMessageForm({ enabled, candidate }: { enabled: boolean; cand
         onConfirm={confirm}
         isConfirming={send.isPending}
       >
+        <p className="mb-2 text-sm text-text-secondary">{t(languageNote)}</p>
         {send.isError ? <ValidationMessage>{send.error.message || t('somethingWentWrong')}</ValidationMessage> : null}
       </ConfirmDialog>
     </Card>

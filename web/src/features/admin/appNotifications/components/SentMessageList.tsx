@@ -36,14 +36,17 @@ export function SentMessageList() {
     {
       key: 'message',
       header: t('adminAppNotificationsColumnMessage'),
-      render: (row) => (
-        <div className="min-w-48 max-w-md whitespace-normal text-start">
-          {(language === 'ur' ? row.titleUr ?? row.titleEn : row.titleEn) ? (
-            <p className="font-medium text-text-primary">{language === 'ur' ? row.titleUr ?? row.titleEn : row.titleEn}</p>
-          ) : null}
-          <p className="mt-0.5 text-sm text-text-secondary">{language === 'ur' ? row.bodyUr ?? row.bodyEn : row.bodyEn}</p>
-        </div>
-      ),
+      render: (row) => {
+        // A message may be written in one language only, so fall back to the other.
+        const title = language === 'ur' ? row.titleUr ?? row.titleEn : row.titleEn ?? row.titleUr;
+        const body = language === 'ur' ? row.bodyUr ?? row.bodyEn : row.bodyEn ?? row.bodyUr;
+        return (
+          <div className="min-w-48 max-w-md whitespace-normal text-start">
+            {title ? <p dir="auto" className="font-medium text-text-primary">{title}</p> : null}
+            <p dir="auto" className="mt-0.5 text-sm text-text-secondary">{body}</p>
+          </div>
+        );
+      },
     },
     { key: 'audience', header: t('adminAppNotificationsColumnAudience'), render: audienceText },
     { key: 'count', header: t('adminAppNotificationsColumnRecipients'), render: (row) => formatNumber(row.recipientCount, language) },

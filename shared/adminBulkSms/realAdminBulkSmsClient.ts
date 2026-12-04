@@ -37,14 +37,14 @@ interface CandidateRowResponse {
   id: string;
   full_name: string;
   registration_number: number | null;
-  mobile_number_masked: string;
+  mobile_number: string;
   sms_state: BulkSmsState;
   last_sms: { status: SmsDeliveryStatus; created_at: string; sent_at: string | null } | null;
 }
 
 interface BatchItemResponse {
   id: string;
-  candidate: { id: string; full_name: string; mobile_number_masked: string };
+  candidate: { id: string; full_name: string; mobile_number: string };
   status: SmsDeliveryStatus;
   error_code: string | null;
   locale: SmsLocale;
@@ -85,7 +85,7 @@ function toCandidateRow(data: CandidateRowResponse): BulkSmsCandidateRow {
     id: data.id,
     fullName: data.full_name,
     registrationNumber: displayRegistrationNumber(data.registration_number) || undefined,
-    mobileNumberMasked: data.mobile_number_masked,
+    mobileNumber: data.mobile_number,
     smsState: data.sms_state,
     lastSms: data.last_sms
       ? { status: data.last_sms.status, createdAt: data.last_sms.created_at, sentAt: data.last_sms.sent_at ?? undefined }
@@ -96,7 +96,7 @@ function toCandidateRow(data: CandidateRowResponse): BulkSmsCandidateRow {
 function toBatchItem(data: BatchItemResponse): BulkSmsBatchItem {
   return {
     id: data.id,
-    candidate: { id: data.candidate.id, fullName: data.candidate.full_name, mobileNumberMasked: data.candidate.mobile_number_masked },
+    candidate: { id: data.candidate.id, fullName: data.candidate.full_name, mobileNumber: data.candidate.mobile_number },
     status: data.status,
     errorCode: data.error_code ?? undefined,
     locale: data.locale,

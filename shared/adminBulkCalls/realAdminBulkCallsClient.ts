@@ -42,14 +42,14 @@ interface CandidateRowResponse {
   id: string;
   full_name: string;
   registration_number: number | null;
-  mobile_number_masked: string;
+  mobile_number: string;
   call_state: BulkCallState;
   last_call: { status: string; outcome: string | null; outcome_reason: string | null; called_at: string } | null;
 }
 
 interface BatchItemResponse {
   id: number;
-  candidate: { id: string; full_name: string; mobile_number_masked: string };
+  candidate: { id: string; full_name: string; mobile_number: string };
   status: BulkCallItemStatus;
   skip_reason: string | null;
   call: {
@@ -99,7 +99,7 @@ function toCandidateRow(data: CandidateRowResponse): BulkCallCandidateRow {
     id: data.id,
     fullName: data.full_name,
     registrationNumber: displayRegistrationNumber(data.registration_number) || undefined,
-    mobileNumberMasked: data.mobile_number_masked,
+    mobileNumber: data.mobile_number,
     callState: data.call_state,
     lastCall: data.last_call
       ? {
@@ -128,7 +128,7 @@ function toBatchItem(data: BatchItemResponse): BulkCallBatchItem {
     candidate: {
       id: data.candidate.id,
       fullName: data.candidate.full_name,
-      mobileNumberMasked: data.candidate.mobile_number_masked,
+      mobileNumber: data.candidate.mobile_number,
     },
     status: data.status,
     skipReason: data.skip_reason ?? undefined,

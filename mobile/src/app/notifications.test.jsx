@@ -1,5 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "../contexts/AuthContext";
 import { LanguageProvider } from "../contexts/LanguageContext";
@@ -129,6 +130,16 @@ describe("Notifications screen", () => {
 
     expect(await screen.findByText("Bring your passport.")).toBeTruthy();
     expect(screen.getByLabelText("Unread. Bring your passport.")).toBeTruthy();
+  });
+
+  it("sets an Urdu-only message as Urdu on an English app", async () => {
+    const urduOnly = { ...FEE, id: "n-ur", target: "none", title: { en: "", ur: "" }, body: { en: "پاسپورٹ لائیں۔", ur: "پاسپورٹ لائیں۔" } };
+    candidateNotificationsClient.list.mockResolvedValue({ enabled: true, items: [urduOnly], unreadCount: 1 });
+    renderScreen();
+
+    const text = await screen.findByText(/پاسپورٹ لائیں۔/);
+
+    expect(StyleSheet.flatten(text.props.style)).toMatchObject({ fontFamily: "NotoNastaliqUrdu_400Regular", textAlign: "right" });
   });
 
   it("marks all as read", async () => {

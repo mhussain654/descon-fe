@@ -2,6 +2,7 @@
 // descon-be's openapi.yaml:
 //   GET /api/v1/admin/authentication_logs/candidates
 //   GET /api/v1/admin/authentication_logs/candidates/{id}
+//   GET /api/v1/admin/authentication_logs/candidates/export
 //   GET /api/v1/admin/authentication_logs/staff
 //   GET /api/v1/admin/authentication_logs/staff/{id}
 //
@@ -9,10 +10,12 @@
 // times they signed in and when they last used the app, and the same sign-in
 // activity for staff accounts. Web-only.
 import type { StaffRole, StaffStatus } from '../auth/staffTypes';
+import type { CsvExportFile } from '../staffExports/downloadStaffCsv';
 
-export type CandidateSignInActivity = 'signed_in' | 'never_signed_in';
+/** Signed in to the app now, signed in once but not now, or never. */
+export type CandidateSignInActivity = 'signed_in' | 'signed_out' | 'never_signed_in';
 
-export const CANDIDATE_SIGN_IN_ACTIVITIES: CandidateSignInActivity[] = ['signed_in', 'never_signed_in'];
+export const CANDIDATE_SIGN_IN_ACTIVITIES: CandidateSignInActivity[] = ['signed_in', 'signed_out', 'never_signed_in'];
 
 /** Backend `sort` values without the `-` (descending) prefix. */
 export type CandidateSignInSortField = 'last_login_at' | 'last_seen_at' | 'login_count' | 'otp_count' | 'full_name';
@@ -34,7 +37,7 @@ export interface CandidateSignIn {
   id: string;
   fullName: string;
   registrationNumber?: number;
-  maskedCnic: string;
+  cnic: string;
   active: boolean;
   /** The fixed-code demo account Google Play and App Store reviewers use. */
   storeReviewAccount: boolean;
@@ -103,6 +106,9 @@ export interface SignInListQuery<Field extends string> {
 
 export interface CandidateSignInListQuery extends SignInListQuery<CandidateSignInSortField> {
   activity?: CandidateSignInActivity;
+  /** Day the app was last used (YYYY-MM-DD, Pakistan time); either end may be open. */
+  lastSeenFrom?: string;
+  lastSeenTo?: string;
 }
 
 export type StaffSignInListQuery = SignInListQuery<StaffSignInSortField>;
@@ -139,6 +145,8 @@ export interface AuthenticationLogError {
 export interface AdminAuthenticationLogsClient {
   listCandidates(query: CandidateSignInListQuery): Promise<SignInListResult<CandidateSignIn>>;
   getCandidate(id: string): Promise<CandidateSignInDetail>;
+  /** Every candidate the search and filters match, in the chosen order, as CSV. */
+  exportCandidates(query: CandidateSignInListQuery): Promise<CsvExportFile>;
   listStaff(query: StaffSignInListQuery): Promise<SignInListResult<StaffSignIn>>;
   getStaff(id: string): Promise<StaffSignInDetail>;
 }

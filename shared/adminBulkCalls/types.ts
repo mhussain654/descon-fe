@@ -45,7 +45,7 @@ export interface BulkCallCandidateRow {
   fullName: string;
   /** The registration (file) number as text; empty until staff add it. */
   registrationNumber?: string;
-  mobileNumberMasked: string;
+  mobileNumber: string;
   callState: BulkCallState;
   lastCall?: BulkCallLastCall;
 }
@@ -115,7 +115,7 @@ export interface BulkCallBatchItemCall {
 
 export interface BulkCallBatchItem {
   id: number;
-  candidate: { id: string; fullName: string; mobileNumberMasked: string };
+  candidate: { id: string; fullName: string; mobileNumber: string };
   status: BulkCallItemStatus;
   /** Why a candidate was skipped, or the provider failed, e.g. `stage_changed`. */
   skipReason?: string;

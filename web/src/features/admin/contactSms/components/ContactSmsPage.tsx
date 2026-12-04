@@ -3,12 +3,14 @@ import { useLanguage } from '../../../../contexts/LanguageContext';
 import type { TranslationKey } from '../../../../../../shared/i18n/translations';
 import { ContactGroupsTab } from './ContactGroupsTab';
 import { ContactSendTab } from './ContactSendTab';
+import { ContactsTab } from './ContactsTab';
 import { ContactSmsHero } from './ContactSmsHero';
 import { ContactImportsTab } from './ContactImportsTab';
 
-type Tab = 'send' | 'groups' | 'imports';
+type Tab = 'send' | 'contacts' | 'groups' | 'imports';
 const TABS: { value: Tab; labelKey: TranslationKey }[] = [
   { value: 'send', labelKey: 'adminContactSmsTabSend' },
+  { value: 'contacts', labelKey: 'adminContactSmsTabContacts' },
   { value: 'groups', labelKey: 'adminContactSmsTabGroups' },
   { value: 'imports', labelKey: 'adminContactSmsTabImports' },
 ];
@@ -16,7 +18,8 @@ const TABS: { value: Tab; labelKey: TranslationKey }[] = [
 /**
  * Contact SMS (developers only, `send_contact_sms`): a contact book of people
  * who are not candidates, grouped like WhatsApp groups. Send texts groups,
- * filtered contacts or ticked ones; Groups manages the groups; Imports adds an
+ * filtered contacts or ticked ones; Contacts adds, edits and deletes them;
+ * Groups manages the groups; Imports adds an
  * Excel/CSV file's numbers into a group. The tab and the groups being viewed
  * live in the URL, so a refresh or a shared link keeps them.
  */
@@ -52,6 +55,7 @@ export function ContactSmsPage() {
       </div>
       <div role="tabpanel">
         {tab === 'send' ? <ContactSendTab groupIds={groupIds} onGroupsChange={(groups) => go('send', groups)} /> : null}
+        {tab === 'contacts' ? <ContactsTab groupIds={groupIds} onGroupsChange={(groups) => go('contacts', groups)} /> : null}
         {tab === 'groups' ? <ContactGroupsTab onOpenGroup={(id) => go('send', [id])} /> : null}
         {tab === 'imports' ? <ContactImportsTab onOpenGroup={(id) => go('send', [id])} /> : null}
       </div>

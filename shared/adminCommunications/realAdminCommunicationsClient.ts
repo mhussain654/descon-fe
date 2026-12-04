@@ -44,7 +44,7 @@ interface CommunicationResponse {
   locale: string;
   candidate_assignment: CommunicationAssignmentResponse | null;
   initiated_by: CommunicationActorResponse | null;
-  recipient_masked: string | null;
+  recipient: string | null;
   provider_reference: string | null;
   error_code: string | null;
   sent_at: string | null;
@@ -80,7 +80,7 @@ function toCommunication(data: CommunicationResponse): Communication {
     locale: data.locale,
     candidateAssignment: toAssignmentRef(data.candidate_assignment),
     initiatedBy: toActorRef(data.initiated_by),
-    recipientMasked: data.recipient_masked ?? undefined,
+    recipient: data.recipient ?? undefined,
     providerReference: data.provider_reference ?? undefined,
     errorCode: data.error_code ?? undefined,
     sentAt: data.sent_at ?? undefined,

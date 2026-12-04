@@ -20,7 +20,7 @@ export interface AnnouncementResponse {
   id: string;
   title_en: string | null;
   title_ur: string | null;
-  body_en: string;
+  body_en: string | null;
   body_ur: string | null;
   audience: {
     country_code: string | null;
@@ -68,7 +68,7 @@ export function toAnnouncement(data: AnnouncementResponse): AppAnnouncement {
     id: data.id,
     titleEn: data.title_en ?? undefined,
     titleUr: data.title_ur ?? undefined,
-    bodyEn: data.body_en,
+    bodyEn: data.body_en ?? undefined,
     bodyUr: data.body_ur ?? undefined,
     audience: {
       countryCode: data.audience?.country_code ?? undefined,
@@ -94,9 +94,9 @@ function audienceBody({ countryCode, stageCode, candidateIds }: AppAnnouncementA
 function sendBody(input: SendAppAnnouncementInput) {
   return {
     app_announcement: {
-      body_en: input.bodyEn,
       ...(input.titleEn ? { title_en: input.titleEn } : {}),
       ...(input.titleUr ? { title_ur: input.titleUr } : {}),
+      ...(input.bodyEn ? { body_en: input.bodyEn } : {}),
       ...(input.bodyUr ? { body_ur: input.bodyUr } : {}),
       ...audienceBody(input),
     },

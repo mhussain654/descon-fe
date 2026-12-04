@@ -9,9 +9,9 @@ import type { Language, TranslationKey } from '../../../../../../shared/i18n/tra
 
 export type Translate = (key: TranslationKey) => string;
 
-/** Date and time, or "Never" when the person has no such activity yet. */
+/** Date and time in Pakistan, as the day filter and the CSV count them, or "Never" when there is no such activity yet. */
 export function formatActivityTime(value: string | undefined, language: Language, t: Translate): string {
-  return value ? formatDate(value, language, { dateStyle: 'medium', timeStyle: 'short' }) : t('adminAuthLogsNever');
+  return value ? formatDate(value, language, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Karachi' }) : t('adminAuthLogsNever');
 }
 
 /**

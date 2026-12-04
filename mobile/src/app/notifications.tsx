@@ -20,6 +20,18 @@ import { TARGET_ROUTES } from '../features/candidate/notifications/targetRoutes'
 import { formatShortDate } from '../../../shared/i18n/locale';
 import type { CandidateNotification } from '../../../shared/candidateNotifications/types';
 
+/**
+ * A staff message written in one language is shown to everyone, so each text is
+ * set by its own script rather than by the app's language.
+ */
+function wordingStyle(text: string, weight: 'regular' | 'semibold') {
+  const isUrdu = /[\u0600-\u06FF]/.test(text);
+  return {
+    isUrdu,
+    style: { fontFamily: getFontFamily(isUrdu ? 'ur' : 'en', weight), textAlign: physicalTextAlign(isUrdu ? 'right' : 'left') },
+  };
+}
+
 export default function NotificationsRoute() {
   return <RequireAuth><NotificationsScreen /></RequireAuth>;
 }
@@ -101,33 +113,37 @@ function NotificationsScreen() {
             <Text style={[styles.markAllLabel, { fontFamily: semibold, textAlign }]}>{t('notificationsMarkAllRead')}</Text>
           </Pressable>
         )}
-        {items.map((item) => (
-          <Pressable
-            key={item.id}
-            accessibilityRole="button"
-            accessibilityLabel={[item.read ? null : t('notificationsUnread'), item.title[locale], item.body[locale]]
-              .filter(Boolean)
-              .join('. ')}
-            onPress={() => open(item)}
-            style={[styles.card, !item.read && styles.cardUnread, { flexDirection: rowDirectionTowards(side) }]}
-          >
-            <View style={styles.icon}>
-              <Bell size={20} color={themed('#0871DF', '#7FBBFA')} />
-              {!item.read && <View testID={`notification-unread-${item.id}`} style={styles.dot} />}
-            </View>
-            <View style={styles.cardText}>
-              {!!item.title[locale] && (
-                <Text style={[styles.title, { fontFamily: semibold, textAlign, lineHeight: isUrdu ? 32 : 22 }]}>
-                  {item.title[locale]}
+        {items.map((item) => {
+          const title = wordingStyle(item.title[locale], 'semibold');
+          const body = wordingStyle(item.body[locale], 'regular');
+          return (
+            <Pressable
+              key={item.id}
+              accessibilityRole="button"
+              accessibilityLabel={[item.read ? null : t('notificationsUnread'), item.title[locale], item.body[locale]]
+                .filter(Boolean)
+                .join('. ')}
+              onPress={() => open(item)}
+              style={[styles.card, !item.read && styles.cardUnread, { flexDirection: rowDirectionTowards(side) }]}
+            >
+              <View style={styles.icon}>
+                <Bell size={20} color={themed('#0871DF', '#7FBBFA')} />
+                {!item.read && <View testID={`notification-unread-${item.id}`} style={styles.dot} />}
+              </View>
+              <View style={styles.cardText}>
+                {!!item.title[locale] && (
+                  <Text style={[styles.title, title.style, { lineHeight: title.isUrdu ? 32 : 22 }]}>
+                    {item.title[locale]}
+                  </Text>
+                )}
+                <Text style={[styles.body, body.style, { lineHeight: body.isUrdu ? 30 : 20 }]}>
+                  {item.body[locale]}
                 </Text>
-              )}
-              <Text style={[styles.body, { fontFamily: font, textAlign, lineHeight: isUrdu ? 30 : 20 }]}>
-                {item.body[locale]}
-              </Text>
-              <Text style={[styles.date, { fontFamily: font, textAlign }]}>{formatShortDate(item.createdAt, locale)}</Text>
-            </View>
-          </Pressable>
-        ))}
+                <Text style={[styles.date, { fontFamily: font, textAlign }]}>{formatShortDate(item.createdAt, locale)}</Text>
+              </View>
+            </Pressable>
+          );
+        })}
       </ScrollView>
     </View>
   );

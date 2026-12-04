@@ -5,6 +5,7 @@
 // or 404 reaches the caller intact.
 import type { ApiClient, ApiError } from '../api-client';
 import type { StaffAuthClient, StaffAuthError, StaffRole, StaffStatus } from '../auth/staffTypes';
+import { downloadStaffCsv } from '../staffExports/downloadStaffCsv';
 import type {
   AdminAuthenticationLogsClient,
   AuthenticationLogError,
@@ -26,7 +27,7 @@ interface CandidateResponse {
   id: string;
   full_name: string;
   registration_number: number | null;
-  masked_cnic: string;
+  cnic: string;
   active: boolean;
   store_review_account: boolean;
   otp_count: number;
@@ -77,6 +78,8 @@ export function buildSignInListQuery(query: CandidateSignInListQuery | StaffSign
   const entries: Array<[string, string | undefined]> = [
     ['search', query.search?.trim() || undefined],
     ['filter[activity]', 'activity' in query ? query.activity : undefined],
+    ['filter[last_seen_from]', 'lastSeenFrom' in query ? query.lastSeenFrom : undefined],
+    ['filter[last_seen_to]', 'lastSeenTo' in query ? query.lastSeenTo : undefined],
     ['sort', query.sort],
     ['page[number]', query.page && query.page > 1 ? String(query.page) : undefined],
   ];
@@ -93,7 +96,7 @@ function toCandidate(data: CandidateResponse): CandidateSignIn {
     id: data.id,
     fullName: data.full_name,
     registrationNumber: optional(data.registration_number),
-    maskedCnic: data.masked_cnic,
+    cnic: data.cnic,
     active: data.active,
     storeReviewAccount: data.store_review_account === true,
     otpCount: data.otp_count ?? 0,
@@ -204,6 +207,16 @@ export function createAdminAuthenticationLogsClient(options: RealAdminAuthentica
 
   return {
     listCandidates: (query) => list(`/admin/authentication_logs/candidates${buildSignInListQuery(query)}`, toCandidate),
+    async exportCandidates(query) {
+      try {
+        const path = `/admin/authentication_logs/candidates/export${buildSignInListQuery({ ...query, page: undefined })}`;
+        const file = await downloadStaffCsv({ apiClient, staffAuthClient, getLocale, path, name: 'candidate-sign-ins' });
+        if (!file) throw { code: 'UNKNOWN' } satisfies AuthenticationLogError;
+        return file;
+      } catch (error) {
+        throw toError(error);
+      }
+    },
     getCandidate: (id) => show(`/admin/authentication_logs/candidates/${encodeURIComponent(id)}`, toCandidateDetail),
     listStaff: (query) => list(`/admin/authentication_logs/staff${buildSignInListQuery(query)}`, toStaff),
     getStaff: (id) => show(`/admin/authentication_logs/staff/${encodeURIComponent(id)}`, toStaffDetail),

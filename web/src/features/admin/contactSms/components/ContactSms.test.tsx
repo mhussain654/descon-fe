@@ -7,6 +7,7 @@ import { ADMIN, renderWithStaff, signInAs } from "../../bulkCalls/components/bul
 import { ContactGroupsTab } from "./ContactGroupsTab";
 import { ContactSendTab } from "./ContactSendTab";
 import { ContactImportsTab } from "./ContactImportsTab";
+import { ContactsTab } from "./ContactsTab";
 
 vi.mock("../../../../lib/admin-contact-sms-client", () => ({
   adminContactSmsClient: {
@@ -22,6 +23,9 @@ vi.mock("../../../../lib/admin-contact-sms-client", () => ({
     listTemplates: vi.fn(),
     listBatches: vi.fn(),
     startBatch: vi.fn(),
+    createContact: vi.fn(),
+    updateContact: vi.fn(),
+    deleteContact: vi.fn(),
   },
 }));
 
@@ -230,5 +234,87 @@ describe("ContactSendTab", () => {
 
     fireEvent.click(screen.getAllByRole("button", { name: "Remove from group" })[1]);
     await waitFor(() => expect(client.removeMember).toHaveBeenCalledWith("g1", "c2"));
+  });
+});
+
+describe("ContactsTab", () => {
+  async function renderContacts(groupIds: string[] = [], onGroupsChange = vi.fn()) {
+    client.listGroups.mockResolvedValue([group(), group({ id: "g2", name: "Drivers" })]);
+    renderWithStaff(await signInAs(DEVELOPER), <ContactsTab groupIds={groupIds} onGroupsChange={onGroupsChange} />);
+    await screen.findByText("Ali Khan");
+  }
+
+  const dialog = () => screen.getByRole("dialog");
+  const type = (label: string, value: string) => fireEvent.change(within(dialog()).getByLabelText(label), { target: { value } });
+
+  it("shows every value in full and filters by name or number", async () => {
+    client.listContacts.mockResolvedValue(
+      contactsResult({
+        contacts: [{ id: "c1", mobileNumber: "+923001112222", fullName: "Ali Khan", cnic: "35202-1234567-1", passportNumber: "AB1234567", groups: [] }],
+      })
+    );
+    await renderContacts();
+
+    expect(screen.getByText("+923001112222")).toBeInTheDocument();
+    expect(screen.getByText("35202-1234567-1")).toBeInTheDocument();
+    expect(screen.getByText("AB1234567")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Search"), { target: { value: "ali" } });
+
+    await waitFor(() =>
+      expect(client.listContacts).toHaveBeenLastCalledWith(expect.objectContaining({ search: "ali", sent: "all" }))
+    );
+  });
+
+  it("adds a contact needing only the mobile number, into the group being viewed", async () => {
+    client.listContacts.mockResolvedValue(contactsResult());
+    client.createContact.mockResolvedValue(contactsResult().contacts[0]);
+    await renderContacts(["g1"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Add contact" }));
+    expect(within(dialog()).getByRole("button", { name: "Save" })).toBeDisabled();
+    type("Mobile number", "0300 7654321");
+    fireEvent.click(within(dialog()).getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(client.createContact).toHaveBeenCalledWith({
+        mobileNumber: "0300 7654321",
+        fullName: "",
+        cnic: "",
+        passportNumber: "",
+        campaignName: "",
+        groupIds: ["g1"],
+      })
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("edits a contact, keeping the pop-up open with the reason when it is refused", async () => {
+    client.listContacts.mockResolvedValue(contactsResult());
+    client.updateContact.mockRejectedValueOnce({ code: "VALIDATION_FAILED", message: "This number is already in your contacts." });
+    client.updateContact.mockResolvedValueOnce(contactsResult().contacts[0]);
+    await renderContacts();
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit Ali Khan" }));
+    expect(within(dialog()).getByLabelText("Mobile number")).toHaveValue("+923001112222");
+    type("Name", "Ali Raza");
+    fireEvent.click(within(dialog()).getByRole("button", { name: "Save" }));
+    expect(await within(dialog()).findByText("This number is already in your contacts.")).toBeInTheDocument();
+    fireEvent.click(within(dialog()).getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(client.updateContact).toHaveBeenLastCalledWith("c1", expect.objectContaining({ fullName: "Ali Raza", campaignName: "Olayan", groupIds: ["g1"] }));
+  });
+
+  it("deletes a contact only after confirming", async () => {
+    client.listContacts.mockResolvedValue(contactsResult());
+    client.deleteContact.mockResolvedValue(undefined);
+    await renderContacts();
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete +923003334444" }));
+    expect(client.deleteContact).not.toHaveBeenCalled();
+    expect(within(dialog()).getByText(/\+923003334444 will be removed/)).toBeInTheDocument();
+    fireEvent.click(within(dialog()).getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(client.deleteContact).toHaveBeenCalledWith("c2"));
   });
 });

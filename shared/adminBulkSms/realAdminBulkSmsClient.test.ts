@@ -84,7 +84,7 @@ describe('createAdminBulkSmsClient (real)', () => {
               id: 'c1',
               full_name: 'Ahmed Khan',
               registration_number: 500001,
-              mobile_number_masked: '+92300*****12',
+              mobile_number: '+923000000012',
               sms_state: 'sent',
               last_sms: { status: 'sent', created_at: '2026-11-30T09:00:00Z', sent_at: null },
             },
@@ -135,7 +135,7 @@ describe('createAdminBulkSmsClient (real)', () => {
         successEnvelope(
           batchPayload({
             items: [
-              { id: 'd1', candidate: { id: 'c1', full_name: 'Ahmed Khan', mobile_number_masked: '+92300*****12' }, status: 'failed', error_code: 'invalid_recipient', locale: 'en', sent_at: null },
+              { id: 'd1', candidate: { id: 'c1', full_name: 'Ahmed Khan', mobile_number: '+923000000012' }, status: 'failed', error_code: 'invalid_recipient', locale: 'en', sent_at: null },
             ],
           })
         )
@@ -145,7 +145,7 @@ describe('createAdminBulkSmsClient (real)', () => {
     const batch = await client().getBatch('batch-1');
 
     expect(batch.items).toEqual([
-      { id: 'd1', candidate: { id: 'c1', fullName: 'Ahmed Khan', mobileNumberMasked: '+92300*****12' }, status: 'failed', errorCode: 'invalid_recipient', locale: 'en', sentAt: undefined },
+      { id: 'd1', candidate: { id: 'c1', fullName: 'Ahmed Khan', mobileNumber: '+923000000012' }, status: 'failed', errorCode: 'invalid_recipient', locale: 'en', sentAt: undefined },
     ]);
   });
 

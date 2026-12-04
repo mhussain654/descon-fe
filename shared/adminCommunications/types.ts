@@ -37,7 +37,7 @@ export interface Communication {
   locale: string;
   candidateAssignment?: CommunicationAssignmentRef;
   initiatedBy?: CommunicationActorRef;
-  recipientMasked?: string;
+  recipient?: string;
   providerReference?: string;
   errorCode?: string;
   sentAt?: string;

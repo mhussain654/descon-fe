@@ -26,8 +26,8 @@ afterEach(() => {
 function candidatesResult(overrides: Partial<BulkSmsCandidatesResult> = {}): BulkSmsCandidatesResult {
   return {
     candidates: [
-      { id: "c1", fullName: "Ahmed Khan", registrationNumber: "500001", mobileNumberMasked: "+92300*****12", smsState: "not_sent" },
-      { id: "c2", fullName: "Bilal Raza", mobileNumberMasked: "+92301*****34", smsState: "sent", lastSms: { status: "sent", createdAt: "2026-11-30T08:00:00Z", sentAt: "2026-11-30T08:00:03Z" } },
+      { id: "c1", fullName: "Ahmed Khan", registrationNumber: "500001", mobileNumber: "+923000000012", smsState: "not_sent" },
+      { id: "c2", fullName: "Bilal Raza", mobileNumber: "+923010000034", smsState: "sent", lastSms: { status: "sent", createdAt: "2026-11-30T08:00:00Z", sentAt: "2026-11-30T08:00:03Z" } },
     ],
     pagination: { page: 1, perPage: 25, totalCount: 2, totalPages: 1 },
     summary: { matching: 340, sent: 140, remaining: 200 },
@@ -157,8 +157,8 @@ describe("BulkSmsBatchList and BulkSmsBatchDetail", () => {
       batch({
         counts: { pending: 0, sent: 1, skipped: 0, failed: 1 },
         items: [
-          { id: "d1", candidate: { id: "c1", fullName: "Ahmed Khan", mobileNumberMasked: "+92300*****12" }, status: "sent", locale: "en", sentAt: "2026-12-01T09:00:03Z" },
-          { id: "d2", candidate: { id: "c2", fullName: "Bilal Raza", mobileNumberMasked: "+92301*****34" }, status: "failed", errorCode: "invalid_recipient", locale: "ur" },
+          { id: "d1", candidate: { id: "c1", fullName: "Ahmed Khan", mobileNumber: "+923000000012" }, status: "sent", locale: "en", sentAt: "2026-12-01T09:00:03Z" },
+          { id: "d2", candidate: { id: "c2", fullName: "Bilal Raza", mobileNumber: "+923010000034" }, status: "failed", errorCode: "invalid_recipient", locale: "ur" },
         ],
       })
     );

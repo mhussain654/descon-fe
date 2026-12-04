@@ -112,7 +112,7 @@ export function PaymentDetail({ paymentId }: PaymentDetailProps) {
             <dt className="text-xs text-text-tertiary">{t('adminFinancePaymentCandidateLabel')}</dt>
             <dd className="text-sm text-text-primary">{payment.candidate.fullName}</dd>
             <dd className="text-xs text-text-tertiary" dir="ltr">
-              {payment.candidate.maskedCnic}
+              {payment.candidate.cnic}
             </dd>
           </div>
           <div>

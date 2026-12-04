@@ -17,7 +17,7 @@ export function BulkSmsBatchDetail({ batchId }: { batchId: string }) {
 
   const columns: DataTableColumn<BulkSmsBatchItem>[] = [
     { key: 'name', header: t('adminBulkCallColumnName'), render: (item) => <span className="font-medium text-text-primary">{item.candidate.fullName}</span> },
-    { key: 'phone', header: t('adminBulkCallColumnPhone'), render: (item) => <span dir="ltr">{item.candidate.mobileNumberMasked}</span> },
+    { key: 'phone', header: t('adminBulkCallColumnPhone'), render: (item) => <span dir="ltr">{item.candidate.mobileNumber}</span> },
     {
       key: 'result',
       header: t('adminBulkCallItemColumnResult'),

@@ -19,6 +19,8 @@ function pick<T extends string>(value: string | null, allowed: readonly T[]): T 
   return value && (allowed as readonly string[]).includes(value) ? (value as T) : undefined;
 }
 
+const day = (value: string | null) => (value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : undefined);
+
 /** Reads the open tab and its search, filter, sort and page from the URL, dropping anything malformed. */
 export function readAuthenticationLogState(params: URLSearchParams): AuthenticationLogUrlState {
   const tab: AuthenticationLogTab = params.get('tab') === 'staff' ? 'staff' : 'candidates';
@@ -34,6 +36,8 @@ export function readAuthenticationLogState(params: URLSearchParams): Authenticat
         ? {
             search,
             activity: pick<CandidateSignInActivity>(params.get('activity'), CANDIDATE_SIGN_IN_ACTIVITIES),
+            lastSeenFrom: day(params.get('used_from')),
+            lastSeenTo: day(params.get('used_to')),
             sort: pick(sort, CANDIDATE_SIGN_IN_SORTS),
             page,
           }
@@ -51,6 +55,8 @@ export function writeAuthenticationLogState(
   if (tab === 'staff') params.set('tab', 'staff');
   if (query.search) params.set('q', query.search);
   if ('activity' in query && query.activity) params.set('activity', query.activity);
+  if ('lastSeenFrom' in query && query.lastSeenFrom) params.set('used_from', query.lastSeenFrom);
+  if ('lastSeenTo' in query && query.lastSeenTo) params.set('used_to', query.lastSeenTo);
   if (query.sort) params.set('sort', query.sort);
   if (query.page && query.page > 1) params.set('page', String(query.page));
   return params;

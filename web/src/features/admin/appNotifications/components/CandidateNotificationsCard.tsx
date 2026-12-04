@@ -42,8 +42,8 @@ export function CandidateNotificationsCard({ candidateId, candidateName }: { can
                         {formatDate(item.createdAt, language, { dateStyle: 'medium', timeStyle: 'short' })}
                       </span>
                     </div>
-                    {item.title[language] ? <p className="mt-1.5 text-sm font-medium text-text-primary">{item.title[language]}</p> : null}
-                    <p className="mt-1 break-words text-sm text-text-secondary">{item.body[language]}</p>
+                    {item.title[language] ? <p dir="auto" className="mt-1.5 text-sm font-medium text-text-primary">{item.title[language]}</p> : null}
+                    <p dir="auto" className="mt-1 break-words text-sm text-text-secondary">{item.body[language]}</p>
                   </li>
                 ))}
               </ul>

@@ -3,9 +3,11 @@ import { useLanguage } from '../../../../contexts/LanguageContext';
 import { adminContactSmsClient } from '../../../../lib/admin-contact-sms-client';
 import type {
   AdminContactSmsError,
+  Contact,
   ContactGroup,
   ContactImport,
   ContactImportGroup,
+  ContactInput,
   ContactImportRow,
   ContactsQuery,
   ContactsResult,
@@ -62,6 +64,20 @@ export function useRemoveMember() {
     mutationFn: ({ groupId, contactId }) => adminContactSmsClient.removeMember(groupId, contactId),
     onSuccess: refresh,
   });
+}
+
+/** Adds a contact, or with an `id` saves changes to that one. */
+export function useSaveContact() {
+  const refresh = useRefreshAll();
+  return useMutation<Contact, AdminContactSmsError, { id?: string; input: ContactInput }>({
+    mutationFn: ({ id, input }) => (id ? adminContactSmsClient.updateContact(id, input) : adminContactSmsClient.createContact(input)),
+    onSuccess: refresh,
+  });
+}
+
+export function useDeleteContact() {
+  const refresh = useRefreshAll();
+  return useMutation<void, AdminContactSmsError, string>({ mutationFn: (id) => adminContactSmsClient.deleteContact(id), onSuccess: refresh });
 }
 
 export function useContactImports() {

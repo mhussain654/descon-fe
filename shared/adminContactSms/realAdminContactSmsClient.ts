@@ -11,6 +11,7 @@ import type {
   AdminContactSmsError,
   Contact,
   ContactGroup,
+  ContactInput,
   ContactImport,
   ContactImportRow,
   ContactsQuery,
@@ -114,6 +115,20 @@ function toContact(data: ContactResponse): Contact {
   };
 }
 
+/** Every value is sent, so emptying a field clears what was saved. */
+function contactBody(input: ContactInput) {
+  return {
+    sms_contact: {
+      mobile_number: input.mobileNumber,
+      full_name: input.fullName,
+      cnic: input.cnic,
+      passport_number: input.passportNumber,
+      campaign_name: input.campaignName,
+      group_ids: input.groupIds,
+    },
+  };
+}
+
 function toSummary(raw: unknown): ContactsSummary {
   const value = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const optional = (key: string) => (typeof value[key] === 'number' ? (value[key] as number) : undefined);
@@ -157,6 +172,7 @@ export function createAdminContactSmsClient(options: RealAdminContactSmsClientOp
 
   const get = <T>(path: string) => staffAuthClient.authenticatedDataRequest((token) => apiClient.get<T>(path, { headers: headers(token) }));
   const groupsPath = '/admin/sms_contact_groups';
+  const contactsPath = '/admin/sms_contacts';
 
   return {
     listGroups: () => guarded(async () => ((await get<GroupResponse[]>(groupsPath)) ?? []).map(toGroup)),
@@ -231,6 +247,27 @@ export function createAdminContactSmsClient(options: RealAdminContactSmsClientOp
           batchLimit: typeof meta.batch_limit === 'number' ? meta.batch_limit : 500,
           perMinute: typeof meta.per_minute === 'number' ? meta.per_minute : 20,
         };
+      }),
+
+    createContact: (input) =>
+      guarded(async () =>
+        toContact(required(await staffAuthClient.authenticatedDataRequest((token) =>
+          apiClient.post<ContactResponse>(contactsPath, contactBody(input), { headers: headers(token) })
+        )))
+      ),
+
+    updateContact: (id, input) =>
+      guarded(async () =>
+        toContact(required(await staffAuthClient.authenticatedDataRequest((token) =>
+          apiClient.patch<ContactResponse>(`${contactsPath}/${encodeURIComponent(id)}`, contactBody(input), { headers: headers(token) })
+        )))
+      ),
+
+    deleteContact: (id) =>
+      guarded(async () => {
+        await staffAuthClient.authenticatedDataRequest((token) =>
+          apiClient.del<null>(`${contactsPath}/${encodeURIComponent(id)}`, { headers: headers(token) })
+        );
       }),
 
     listTemplates: () => guarded(async () => ((await get<TemplateResponse[]>('/admin/sms_contacts/templates')) ?? []).map(toTemplate)),
