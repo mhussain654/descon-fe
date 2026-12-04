@@ -66,11 +66,11 @@ describe("BulkCallBatchDetail", () => {
       batch({
         counts: { queued: 1, placed: 2, skipped: 1, failed: 1 },
         items: [
-          { id: 1, candidate: { id: "c1", fullName: "Ahmed Khan", mobileNumberMasked: "+92300*****12" }, status: "placed", call: { id: "k1", status: "completed", outcome: "callback_required", outcomeReason: "candidate_requested" } },
-          { id: 2, candidate: { id: "c2", fullName: "Bilal Raza", mobileNumberMasked: "+92301*****34" }, status: "placed", call: { id: "k2", status: "queued" } },
-          { id: 3, candidate: { id: "c3", fullName: "Sana Malik", mobileNumberMasked: "+92302*****56" }, status: "skipped", skipReason: "stage_changed" },
-          { id: 4, candidate: { id: "c4", fullName: "Omar Sheikh", mobileNumberMasked: "+92303*****78" }, status: "failed", skipReason: "provider_error" },
-          { id: 5, candidate: { id: "c5", fullName: "Hina Aslam", mobileNumberMasked: "+92304*****90" }, status: "queued" },
+          { id: 1, candidate: { id: "c1", fullName: "Ahmed Khan", mobileNumber: "+923000000012" }, status: "placed", call: { id: "k1", status: "completed", outcome: "callback_required", outcomeReason: "candidate_requested" } },
+          { id: 2, candidate: { id: "c2", fullName: "Bilal Raza", mobileNumber: "+923010000034" }, status: "placed", call: { id: "k2", status: "queued" } },
+          { id: 3, candidate: { id: "c3", fullName: "Sana Malik", mobileNumber: "+923020000056" }, status: "skipped", skipReason: "stage_changed" },
+          { id: 4, candidate: { id: "c4", fullName: "Omar Sheikh", mobileNumber: "+923030000078" }, status: "failed", skipReason: "provider_error" },
+          { id: 5, candidate: { id: "c5", fullName: "Hina Aslam", mobileNumber: "+923040000090" }, status: "queued" },
         ],
       })
     );

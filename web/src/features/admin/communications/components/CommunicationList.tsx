@@ -117,7 +117,7 @@ export function CommunicationList() {
     {
       key: 'recipient',
       header: t('adminCommunicationColumnRecipient'),
-      render: (row) => row.recipientMasked || <span className="text-text-tertiary">—</span>,
+      render: (row) => row.recipient || <span className="text-text-tertiary">—</span>,
     },
     {
       key: 'initiatedBy',

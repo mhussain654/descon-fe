@@ -18,9 +18,13 @@ import { useCandidateSignInList } from '../hooks/useAuthenticationLogs';
 import { CandidateHistoryDialog } from './SignInHistoryDialogs';
 import { formatActivityTime, ListPagination, QueryStatus } from './signInListParts';
 import { ListFilterHeader } from '../../shared/ListFilterHeader';
+import { DateRangeField } from '../../shared/DateRangeField';
+import { ExportCsvButton } from '../../exports/ExportCsvButton';
+import { adminAuthenticationLogsClient } from '../../../../lib/admin-authentication-logs-client';
 
 const ACTIVITY_LABEL_KEYS: Record<CandidateSignInActivity, TranslationKey> = {
   signed_in: 'adminAuthLogsActivitySignedIn',
+  signed_out: 'adminAuthLogsActivitySignedOut',
   never_signed_in: 'adminAuthLogsActivityNeverSignedIn',
 };
 
@@ -48,7 +52,7 @@ export function CandidateSignInPanel({ query, onQueryChange }: CandidateSignInPa
     [onQueryChange, query]
   );
   const [searchDraft, setSearchDraft] = useDebouncedUrlFilter(query.search ?? '', (value) => update({ search: value || undefined }));
-  const hasActiveFilters = Boolean(query.search || query.activity);
+  const hasActiveFilters = Boolean(query.search || query.activity || query.lastSeenFrom || query.lastSeenTo);
   const count = (value: number) => formatNumber(value, language);
 
   const columns: DataTableColumn<CandidateSignIn>[] = [
@@ -59,7 +63,7 @@ export function CandidateSignInPanel({ query, onQueryChange }: CandidateSignInPa
         <div className="min-w-0">
           <p className="font-medium text-text-primary">{row.fullName}</p>
           <p className="text-xs text-text-tertiary" dir="ltr">
-            {displayRegistrationNumber(row.registrationNumber) || t('adminCandidateRegistrationNumberNotSet')} · {row.maskedCnic}
+            {displayRegistrationNumber(row.registrationNumber) || t('adminCandidateRegistrationNumberNotSet')} · {row.cnic}
           </p>
           {row.storeReviewAccount || !row.active ? (
             <div className="mt-1 flex flex-wrap gap-1">
@@ -98,7 +102,7 @@ export function CandidateSignInPanel({ query, onQueryChange }: CandidateSignInPa
             onChange: (value) => update({ sort: value as SortValue<CandidateSignInSortField> }),
           }}
         />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Input
             label={t('adminAuthLogsSearchLabel')}
             placeholder={t('adminAuthLogsCandidateSearchPlaceholder')}
@@ -113,6 +117,13 @@ export function CandidateSignInPanel({ query, onQueryChange }: CandidateSignInPa
               { value: '', label: t('adminAuthLogsActivityAll') },
               ...CANDIDATE_SIGN_IN_ACTIVITIES.map((activity) => ({ value: activity, label: t(ACTIVITY_LABEL_KEYS[activity]) })),
             ]}
+          />
+          <DateRangeField
+            label={t('adminAuthLogsColumnLastUsedApp')}
+            fromLabel={t('adminAuthLogsLastUsedFrom')}
+            toLabel={t('adminAuthLogsLastUsedTo')}
+            value={{ from: query.lastSeenFrom, to: query.lastSeenTo }}
+            onChange={(patch) => update('from' in patch ? { lastSeenFrom: patch.from } : { lastSeenTo: patch.to })}
           />
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
@@ -130,6 +141,10 @@ export function CandidateSignInPanel({ query, onQueryChange }: CandidateSignInPa
           ) : null}
         </div>
       </Card>
+
+      <div className="mb-3 flex justify-end">
+        <ExportCsvButton download={() => adminAuthenticationLogsClient.exportCandidates(query)} disabled={!list.data?.pagination.totalCount} />
+      </div>
 
       <QueryStatus query={list} t={t}>
         {(result) => (

@@ -34,7 +34,7 @@ export interface BulkSmsCandidateRow {
   fullName: string;
   /** The registration (file) number as text; empty until staff add it. */
   registrationNumber?: string;
-  mobileNumberMasked: string;
+  mobileNumber: string;
   smsState: BulkSmsState;
   lastSms?: { status: SmsDeliveryStatus; createdAt: string; sentAt?: string };
 }
@@ -93,7 +93,7 @@ export interface StartBulkSmsInput extends BulkSmsSelection {
 
 export interface BulkSmsBatchItem {
   id: string;
-  candidate: { id: string; fullName: string; mobileNumberMasked: string };
+  candidate: { id: string; fullName: string; mobileNumber: string };
   status: SmsDeliveryStatus;
   /** Why it was not sent, e.g. `candidate_inactive` or a send.pk error. */
   errorCode?: string;

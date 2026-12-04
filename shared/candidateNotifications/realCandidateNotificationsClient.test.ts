@@ -84,8 +84,8 @@ describe('candidate notifications client', () => {
   it('registers this phone for push notifications', async () => {
     const { client, calls } = setup([], {});
 
-    await client.registerPushDevice('token', 'device-token');
+    await client.registerPushDevice('token', 'device-token', 'ur');
 
-    expect(calls).toEqual([['/candidate/push_device', { push_device: { token: 'device-token', platform: 'android' } }, AUTH]]);
+    expect(calls).toEqual([['/candidate/push_device', { push_device: { token: 'device-token', platform: 'android', locale: 'ur' } }, AUTH]]);
   });
 });

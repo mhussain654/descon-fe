@@ -57,8 +57,8 @@ export function createCandidateNotificationsClient({ apiClient }: { apiClient: A
     async markAllRead(accessToken) {
       await apiClient.post('/candidate/notification_reads', undefined, authorized(accessToken));
     },
-    async registerPushDevice(accessToken, token) {
-      await apiClient.put('/candidate/push_device', { push_device: { token, platform: 'android' } }, authorized(accessToken));
+    async registerPushDevice(accessToken, token, locale) {
+      await apiClient.put('/candidate/push_device', { push_device: { token, platform: 'android', locale } }, authorized(accessToken));
     },
   };
 }

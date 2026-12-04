@@ -144,12 +144,12 @@ describe('createAdminBulkCallsClient (real)', () => {
         return jsonResponse(
           successEnvelope(
             [
-              { id: 'c1', full_name: 'Ahmed Khan', registration_number: 'DES-1', mobile_number_masked: '+92300*****12', call_state: 'not_called', last_call: null },
+              { id: 'c1', full_name: 'Ahmed Khan', registration_number: 'DES-1', mobile_number: '+923000000012', call_state: 'not_called', last_call: null },
               {
                 id: 'c2',
                 full_name: 'Bilal',
                 registration_number: null,
-                mobile_number_masked: '+92301*****34',
+                mobile_number: '+923010000034',
                 call_state: 'called',
                 last_call: { status: 'completed', outcome: 'answered', outcome_reason: 'resolved', called_at: '2026-10-18T08:00:00Z' },
               },
@@ -195,7 +195,7 @@ describe('createAdminBulkCallsClient (real)', () => {
         id: 'c1',
         fullName: 'Ahmed Khan',
         registrationNumber: 'DES-1',
-        mobileNumberMasked: '+92300*****12',
+        mobileNumber: '+923000000012',
         callState: 'not_called',
         lastCall: undefined,
       });
@@ -344,14 +344,14 @@ describe('createAdminBulkCallsClient (real)', () => {
               items: [
                 {
                   id: 11,
-                  candidate: { id: 'c1', full_name: 'Ahmed Khan', mobile_number_masked: '+92300*****12' },
+                  candidate: { id: 'c1', full_name: 'Ahmed Khan', mobile_number: '+923000000012' },
                   status: 'placed',
                   skip_reason: null,
                   call: { id: 'call-1', status: 'completed', outcome: 'callback_required', outcome_reason: 'candidate_requested', callback_requested_at: '2026-10-18T09:05:00Z' },
                 },
                 {
                   id: 12,
-                  candidate: { id: 'c2', full_name: 'Bilal', mobile_number_masked: '+92301*****34' },
+                  candidate: { id: 'c2', full_name: 'Bilal', mobile_number: '+923010000034' },
                   status: 'skipped',
                   skip_reason: 'stage_changed',
                   call: null,
@@ -368,14 +368,14 @@ describe('createAdminBulkCallsClient (real)', () => {
       expect(batch.items).toEqual([
         {
           id: 11,
-          candidate: { id: 'c1', fullName: 'Ahmed Khan', mobileNumberMasked: '+92300*****12' },
+          candidate: { id: 'c1', fullName: 'Ahmed Khan', mobileNumber: '+923000000012' },
           status: 'placed',
           skipReason: undefined,
           call: { id: 'call-1', status: 'completed', outcome: 'callback_required', outcomeReason: 'candidate_requested', callbackRequestedAt: '2026-10-18T09:05:00Z' },
         },
         {
           id: 12,
-          candidate: { id: 'c2', fullName: 'Bilal', mobileNumberMasked: '+92301*****34' },
+          candidate: { id: 'c2', fullName: 'Bilal', mobileNumber: '+923010000034' },
           status: 'skipped',
           skipReason: 'stage_changed',
           call: undefined,
@@ -391,7 +391,7 @@ describe('createAdminBulkCallsClient (real)', () => {
               items: [
                 {
                   id: 13,
-                  candidate: { id: 'c3', full_name: 'Sana', mobile_number_masked: '+92302*****56' },
+                  candidate: { id: 'c3', full_name: 'Sana', mobile_number: '+923020000056' },
                   status: 'placed',
                   skip_reason: null,
                   call: { id: 'call-2', status: 'queued', outcome: null, outcome_reason: null, callback_requested_at: null },

@@ -107,7 +107,7 @@ export function BulkSmsPlanner() {
   const columns: DataTableColumn<BulkSmsCandidateRow>[] = [
     { key: 'name', header: t('adminBulkCallColumnName'), render: (row) => <span className="font-medium text-text-primary">{row.fullName}</span> },
     { key: 'reference', header: t('adminBulkCallColumnRegistrationNumber'), render: (row) => row.registrationNumber ?? t('notAvailable') },
-    { key: 'phone', header: t('adminBulkCallColumnPhone'), render: (row) => <span dir="ltr">{row.mobileNumberMasked}</span> },
+    { key: 'phone', header: t('adminBulkCallColumnPhone'), render: (row) => <span dir="ltr">{row.mobileNumber}</span> },
     { key: 'sms', header: t('adminBulkSmsColumnSms'), render: (row) => <Badge tone={STATE_LABELS[row.smsState].tone}>{t(STATE_LABELS[row.smsState].key)}</Badge> },
     {
       key: 'last',

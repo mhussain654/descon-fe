@@ -41,7 +41,7 @@ import { toStaffActorRef } from '../staffActors/staffActor';
 interface AdminPaymentCandidateResponse {
   id: string;
   full_name: string;
-  masked_cnic: string;
+  cnic: string;
   registration_number: number | null;
 }
 
@@ -118,7 +118,7 @@ function toCandidateRef(candidate: AdminPaymentCandidateResponse): PaymentCandid
   return {
     id: candidate.id,
     fullName: candidate.full_name,
-    maskedCnic: candidate.masked_cnic,
+    cnic: candidate.cnic,
     registrationNumber: displayRegistrationNumber(candidate.registration_number),
   };
 }

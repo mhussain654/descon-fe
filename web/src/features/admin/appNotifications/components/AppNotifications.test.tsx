@@ -204,6 +204,51 @@ describe("AppNotificationsPage", () => {
     expect(client.send.mock.calls[0][0].titleEn).toBeUndefined();
   });
 
+  it("says who will read what, and sends a message written only in Urdu", async () => {
+    client.countRecipients.mockResolvedValue(2);
+    client.send.mockResolvedValue(announcement({ titleEn: undefined, bodyEn: undefined, bodyUr: "دفتر بند ہے" }));
+    await renderPage();
+    expect(screen.getByText("Write the message in English, Urdu or both.")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Message (English)"), { target: { value: "Office closed" } });
+    expect(screen.getByText(/Only English is written/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Message (Urdu)"), { target: { value: "دفتر بند ہے" } });
+    expect(screen.getByText(/Both are written/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Message (English)"), { target: { value: "" } });
+
+    fireEvent.click(reviewButton());
+    expect(await screen.findByText("“دفتر بند ہے” will be sent to this many candidates: 2.")).toBeInTheDocument();
+    expect(screen.getAllByText(/Only Urdu is written/)).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Send now" }));
+
+    await waitFor(() => expect(client.send).toHaveBeenCalled());
+    expect(client.send.mock.calls[0][0]).toMatchObject({ bodyUr: "دفتر بند ہے" });
+    expect(client.send.mock.calls[0][0].bodyEn).toBeUndefined();
+  });
+
+  it("does not allow a title without a message in its language", async () => {
+    await renderPage();
+    fireEvent.change(screen.getByLabelText("Title (Urdu)"), { target: { value: "دفتر بند" } });
+    expect(screen.queryByText(/message too/)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Message (English)"), { target: { value: "Office closed" } });
+
+    expect(screen.getByText("Write the Urdu message too, or remove the Urdu title.")).toBeInTheDocument();
+    expect(reviewButton()).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText("Title (Urdu)"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Title (English)"), { target: { value: "Office" } });
+    fireEvent.change(screen.getByLabelText("Message (English)"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Message (Urdu)"), { target: { value: "دفتر بند ہے" } });
+
+    expect(screen.getByText("Write the English message too, or remove the English title.")).toBeInTheDocument();
+    expect(reviewButton()).toBeDisabled();
+  });
+
+  it("lists a message written only in Urdu", async () => {
+    await renderPage({ sent: [announcement({ titleEn: undefined, bodyEn: undefined, bodyUr: "دفتر بند ہے" })] });
+
+    expect(await screen.findByText("دفتر بند ہے")).toBeInTheDocument();
+  });
+
   it("keeps the dialog and shows why when sending fails", async () => {
     client.countRecipients.mockResolvedValue(3);
     client.send.mockRejectedValue({ code: "VALIDATION_FAILED", message: "Turn app notifications on before sending a message." });

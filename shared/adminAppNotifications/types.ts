@@ -20,10 +20,11 @@ export interface AppAnnouncementAudience {
   candidateIds?: string[];
 }
 
+/** At least one of `bodyEn` and `bodyUr`; a title needs the message in the same language. */
 export interface SendAppAnnouncementInput extends AppAnnouncementAudience {
   titleEn?: string;
   titleUr?: string;
-  bodyEn: string;
+  bodyEn?: string;
   bodyUr?: string;
   idempotencyKey: string;
 }
@@ -32,7 +33,7 @@ export interface AppAnnouncement {
   id: string;
   titleEn?: string;
   titleUr?: string;
-  bodyEn: string;
+  bodyEn?: string;
   bodyUr?: string;
   /** `candidate` when it went to one person; `chosenCandidates` when several were picked by hand. */
   audience: {

@@ -10,16 +10,20 @@ import {
 import { LanguageProvider } from "../../../contexts/LanguageContext";
 import { StaffAuthProvider } from "../../../contexts/StaffAuthContext";
 import AdminAuthenticationPage from "./page";
+import { triggerBlobDownload } from "../../../features/admin/reports/triggerBlobDownload";
 import { adminAuthenticationLogsClient } from "../../../lib/admin-authentication-logs-client";
 
 vi.mock("../../../lib/admin-authentication-logs-client", () => ({
   adminAuthenticationLogsClient: {
     listCandidates: vi.fn(),
     getCandidate: vi.fn(),
+    exportCandidates: vi.fn(),
     listStaff: vi.fn(),
     getStaff: vi.fn(),
   },
 }));
+
+vi.mock("../../../features/admin/reports/triggerBlobDownload", () => ({ triggerBlobDownload: vi.fn() }));
 
 // Only the developer mock account carries view_authentication_logs (shared/auth/staffAuthClient.ts).
 const DEVELOPER = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "developer");
@@ -29,7 +33,7 @@ const frequent = {
   id: "cand-1",
   fullName: "Ali Raza",
   registrationNumber: 900002,
-  maskedCnic: "35202-*******-1",
+  cnic: "35202-1234567-1",
   active: true,
   storeReviewAccount: false,
   otpCount: 5,
@@ -42,7 +46,7 @@ const frequent = {
 const reviewer = {
   id: "cand-2",
   fullName: "Store Reviewer",
-  maskedCnic: "12345-*******-1",
+  cnic: "12345-1234567-1",
   active: true,
   storeReviewAccount: true,
   otpCount: 1,
@@ -116,7 +120,9 @@ describe("AdminAuthenticationPage", () => {
     expect(await screen.findByRole("heading", { name: "Authentication" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Candidates" })).toHaveAttribute("aria-selected", "true");
     const row = (await screen.findByText("Ali Raza")).closest("tr");
-    expect(within(row).getByText("900002 · 35202-*******-1")).toBeInTheDocument();
+    expect(within(row).getByText("900002 · 35202-1234567-1")).toBeInTheDocument();
+    // 06:40 UTC is 11:40 in Pakistan, whatever time zone the browser is in.
+    expect(within(row).getByText(/28.*11:40/)).toBeInTheDocument();
     expect(within(row).getByText("5")).toBeInTheDocument();
     expect(within(row).getByText("3")).toBeInTheDocument();
     const reviewerRow = screen.getByText("Store Reviewer").closest("tr");
@@ -129,13 +135,37 @@ describe("AdminAuthenticationPage", () => {
     adminAuthenticationLogsClient.listCandidates.mockResolvedValue(result([frequent]));
     renderAt("/admin/authentication", await signInAs(DEVELOPER));
 
-    fireEvent.change(await screen.findByLabelText("Signed in"), { target: { value: "never_signed_in" } });
+    fireEvent.change(await screen.findByLabelText("Sign-in status"), { target: { value: "never_signed_in" } });
     fireEvent.change(screen.getByLabelText("Sort by"), { target: { value: "-otp_count" } });
 
     await waitFor(() =>
       expect(adminAuthenticationLogsClient.listCandidates).toHaveBeenLastCalledWith({ activity: "never_signed_in", sort: "-otp_count" })
     );
     expect(screen.getByTestId("location")).toHaveTextContent("?activity=never_signed_in&sort=-otp_count");
+  });
+
+  it("filters signed-out candidates by the days they last used the app, and exports what is filtered", async () => {
+    adminAuthenticationLogsClient.listCandidates.mockResolvedValue(result([frequent]));
+    const file = { blob: new Blob(["csv"]), filename: "candidate-sign-ins.csv" };
+    adminAuthenticationLogsClient.exportCandidates.mockResolvedValue(file);
+    renderAt("/admin/authentication", await signInAs(DEVELOPER));
+
+    fireEvent.change(await screen.findByLabelText("Sign-in status"), { target: { value: "signed_out" } });
+    expect(screen.getByRole("option", { name: "Signed in currently" })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Last used app from"), { target: { value: "2026-11-27" } });
+    fireEvent.change(screen.getByLabelText("Last used app to"), { target: { value: "2026-11-28" } });
+
+    const filters = { activity: "signed_out", lastSeenFrom: "2026-11-27", lastSeenTo: "2026-11-28" };
+    await waitFor(() => expect(adminAuthenticationLogsClient.listCandidates).toHaveBeenLastCalledWith(filters));
+    expect(screen.getByTestId("location")).toHaveTextContent("?activity=signed_out&used_from=2026-11-27&used_to=2026-11-28");
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Export CSV" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+    await waitFor(() => expect(triggerBlobDownload).toHaveBeenCalledWith(file.blob, file.filename));
+    expect(adminAuthenticationLogsClient.exportCandidates).toHaveBeenCalledWith(filters);
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    await waitFor(() => expect(screen.getByTestId("location")).toBeEmptyDOMElement());
   });
 
   it("opens a candidate's sign-ins and OTPs", async () => {

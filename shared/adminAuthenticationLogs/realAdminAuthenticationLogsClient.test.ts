@@ -34,7 +34,7 @@ const candidateRow = {
   id: 'cand-1',
   full_name: 'Ali Raza',
   registration_number: 900002,
-  masked_cnic: '35202-*******-1',
+  cnic: '35202-1234567-1',
   active: true,
   store_review_account: false,
   otp_count: 4,
@@ -61,6 +61,12 @@ describe('buildSignInListQuery', () => {
     expect(buildSignInListQuery({ search: '  ', page: 1 })).toBe('');
   });
 
+  it('encodes the last-used day range', () => {
+    expect(buildSignInListQuery({ activity: 'signed_out', lastSeenFrom: '2026-12-01', lastSeenTo: '2026-12-04' })).toBe(
+      '?filter%5Bactivity%5D=signed_out&filter%5Blast_seen_from%5D=2026-12-01&filter%5Blast_seen_to%5D=2026-12-04'
+    );
+  });
+
   it('encodes search, activity, sort and page', () => {
     expect(buildSignInListQuery({ search: 'ali', activity: 'never_signed_in', sort: '-otp_count', page: 3 })).toBe(
       '?search=ali&filter%5Bactivity%5D=never_signed_in&sort=-otp_count&page%5Bnumber%5D=3'
@@ -85,7 +91,7 @@ describe('createAdminAuthenticationLogsClient (real)', () => {
       id: 'cand-1',
       fullName: 'Ali Raza',
       registrationNumber: 900002,
-      maskedCnic: '35202-*******-1',
+      cnic: '35202-1234567-1',
       active: true,
       storeReviewAccount: false,
       otpCount: 4,

@@ -14,8 +14,8 @@ export const PUSH_EXPLAINED_KEY = 'descon.pushPermissionExplained';
 const CHANNEL_ID = 'default';
 
 /**
- * Gives the server this phone's push address while staff have notifications
- * switched on. Android's permission question is only asked after our own
+ * Gives the server this phone's push address and the app's language while staff
+ * have notifications switched on, again if the language changes. Android's permission question is only asked after our own
  * explanation, and only once; a candidate who later allows notifications in
  * the phone's settings is picked up on their next return to the app.
  *
@@ -24,18 +24,18 @@ const CHANNEL_ID = 'default';
  */
 export function usePushRegistration(push: PushModule) {
   const { getAccessToken } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const switchedOn = useCandidateNotifications().data?.enabled === true;
   const [isExplaining, setExplaining] = useState(false);
-  const registered = useRef(false);
+  const registeredLanguage = useRef<string | null>(null);
   const channelName = t('notificationsTitle');
 
   const send = useCallback(
     async (token: string) => {
-      await candidateNotificationsClient.registerPushDevice(await getAccessToken(), token);
-      registered.current = true;
+      await candidateNotificationsClient.registerPushDevice(await getAccessToken(), token, language === 'ur' ? 'ur' : 'en');
+      registeredLanguage.current = language;
     },
-    [getAccessToken]
+    [getAccessToken, language]
   );
 
   const sendDeviceToken = useCallback(async () => {
@@ -44,7 +44,7 @@ export function usePushRegistration(push: PushModule) {
   }, [push, send]);
 
   const register = useCallback(async () => {
-    if (registered.current) return;
+    if (registeredLanguage.current === language) return;
     try {
       // Android shows its permission question only once a channel exists.
       await push.setNotificationChannelAsync(CHANNEL_ID, {
@@ -57,7 +57,7 @@ export function usePushRegistration(push: PushModule) {
     } catch {
       // Tried again on the next return to the app.
     }
-  }, [push, channelName, sendDeviceToken]);
+  }, [push, language, channelName, sendDeviceToken]);
 
   useEffect(() => {
     if (!switchedOn) return undefined;
@@ -69,7 +69,7 @@ export function usePushRegistration(push: PushModule) {
     // Google can replace a phone's push address while the app is running.
     const tokenChange = push.addPushTokenListener(({ data }) => {
       send(String(data)).catch(() => {
-        registered.current = false;
+        registeredLanguage.current = null;
       });
     });
     return () => {

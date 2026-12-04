@@ -34,7 +34,7 @@ async function signedInClient(account: typeof FINANCE) {
 function paymentDetail(overrides: Record<string, unknown> = {}) {
   return {
     id: 'payment-1',
-    candidate: { id: 'candidate-1', fullName: 'Ahmed Ali', maskedCnic: '42101-*******-1', registrationNumber: 'DES-001001' },
+    candidate: { id: 'candidate-1', fullName: 'Ahmed Ali', cnic: '42101-1234567-1', registrationNumber: 'DES-001001' },
     paymentTypeCode: 'onboarding_fee',
     status: 'paid' as const,
     amount: '1500.00',
@@ -84,7 +84,7 @@ describe('PaymentDetail', () => {
       expect(await screen.findByText('Payment details')).toBeInTheDocument();
       expect(screen.getByText('Ahmed Ali')).toBeInTheDocument();
       expect(screen.getByText('DES-001001')).toBeInTheDocument();
-      expect(screen.getByText('42101-*******-1')).toBeInTheDocument();
+      expect(screen.getByText('42101-1234567-1')).toBeInTheDocument();
       expect(screen.getByText(/^Rs\s*1,500$/)).toBeInTheDocument();
       expect(screen.getByText('onboarding_fee')).toBeInTheDocument();
       expect(screen.getByText('kuickpay')).toBeInTheDocument();
@@ -163,14 +163,6 @@ describe('PaymentDetail', () => {
   });
 
   describe('safe event/finding rendering', () => {
-    it('never renders a raw CNIC anywhere on the page', async () => {
-      adminPaymentsClient.getPayment.mockResolvedValue(paymentDetail());
-      await renderDetail();
-
-      await screen.findByText('Ahmed Ali');
-      expect(document.body.textContent).not.toMatch(/\d{5}-\d{7}-\d(?!.*\*)/);
-    });
-
     it('renders payment events with type, source and actor, never a raw payload', async () => {
       adminPaymentsClient.getPayment.mockResolvedValue(
         paymentDetail({

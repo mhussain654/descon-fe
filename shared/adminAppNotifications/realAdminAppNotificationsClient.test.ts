@@ -81,6 +81,15 @@ describe('admin app notifications client', () => {
     });
   });
 
+  it('sends and reads a message written only in Urdu', async () => {
+    const { client, calls } = setup({ ...RAW, title_en: null, body_en: null, body_ur: 'دفتر بند ہے' });
+
+    const sent = await client.send({ bodyUr: 'دفتر بند ہے', idempotencyKey: 'key-2' });
+
+    expect(calls[0].body).toEqual({ app_announcement: { body_ur: 'دفتر بند ہے' } });
+    expect([sent.bodyEn, sent.bodyUr]).toEqual([undefined, 'دفتر بند ہے']);
+  });
+
   it('lists one candidate’s notifications, telling staff messages from automatic ones', async () => {
     const entry = { id: 'n-1', title: { en: null, ur: null }, body: { en: 'Hi', ur: 'سلام' }, read: true, created_at: RAW.created_at };
     const { client, calls } = setup(

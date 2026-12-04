@@ -35,8 +35,9 @@ jest.mock('expo-router', () => {
   return { useRouter: () => router, usePathname: jest.fn() };
 });
 jest.mock('../../../../contexts/AuthContext', () => ({ useAuth: jest.fn() }));
+let mockLanguage = 'en';
 jest.mock('../../../../contexts/LanguageContext', () => ({
-  useLanguage: () => ({ t: (key: string) => key, language: 'en' }),
+  useLanguage: () => ({ t: (key: string) => key, language: mockLanguage }),
 }));
 jest.mock('../../../../lib/candidate-notifications-client', () => ({
   candidateNotificationsClient: { registerPushDevice: jest.fn() },
@@ -81,6 +82,7 @@ beforeEach(async () => {
   jest.clearAllMocks();
   await AsyncStorage.clear();
   Platform.OS = 'android';
+  mockLanguage = 'en';
   queryClient = new QueryClient();
   jest.spyOn(queryClient, 'invalidateQueries');
   jest.mocked(useAuth).mockReturnValue(SIGNED_IN as never);
@@ -115,12 +117,24 @@ describe('push registration', () => {
   it('sends the phone to the server when notifications are already allowed', async () => {
     render(ui());
 
-    await waitFor(() => expect(registerPushDevice).toHaveBeenCalledWith('access-token', 'device-token'));
+    await waitFor(() => expect(registerPushDevice).toHaveBeenCalledWith('access-token', 'device-token', 'en'));
     expect(push.setNotificationChannelAsync).toHaveBeenCalledWith('default', {
       name: 'notificationsTitle',
       importance: 4,
     });
     expect(screen.queryByText('pushPermissionTitle')).toBeNull();
+  });
+
+  it('tells the server again when the app’s language changes', async () => {
+    const view = render(ui());
+    await settle();
+
+    mockLanguage = 'ur';
+    view.rerender(ui());
+    await settle();
+
+    expect(registerPushDevice).toHaveBeenCalledTimes(2);
+    expect(registerPushDevice).toHaveBeenLastCalledWith('access-token', 'device-token', 'ur');
   });
 
   it('explains first, and only then asks Android for permission', async () => {
@@ -132,7 +146,7 @@ describe('push registration', () => {
 
     fireEvent.press(screen.getByText('pushPermissionAllow'));
 
-    await waitFor(() => expect(registerPushDevice).toHaveBeenCalledWith('access-token', 'device-token'));
+    await waitFor(() => expect(registerPushDevice).toHaveBeenCalledWith('access-token', 'device-token', 'en'));
     expect(screen.queryByText('pushPermissionBody')).toBeNull();
   });
 
@@ -199,7 +213,7 @@ describe('push registration', () => {
 
     await act(async () => replaced({ type: 'android', data: 'new-token' }));
 
-    expect(registerPushDevice).toHaveBeenLastCalledWith('access-token', 'new-token');
+    expect(registerPushDevice).toHaveBeenLastCalledWith('access-token', 'new-token', 'en');
   });
 
   it.each([

@@ -4,11 +4,13 @@
 //   PATCH/DELETE      /api/v1/admin/sms_contact_groups/{id}
 //   DELETE            /api/v1/admin/sms_contact_groups/{group_id}/members/{contact_id}
 //   GET/POST          /api/v1/admin/sms_contact_imports, GET .../{id}/rows
-//   GET               /api/v1/admin/sms_contacts, GET /api/v1/admin/sms_contacts/templates
+//   GET/POST          /api/v1/admin/sms_contacts, GET /api/v1/admin/sms_contacts/templates
+//   PATCH/DELETE      /api/v1/admin/sms_contacts/{id}
 //   GET/POST          /api/v1/admin/sms_contact_batches
 //
 // A contact book of people who are not candidates -- one contact per mobile
-// number -- grouped like WhatsApp groups. A developer uploads an Excel or CSV
+// number -- grouped like WhatsApp groups. A developer adds, edits and deletes
+// contacts like on a phone, or uploads an Excel or CSV
 // file into a group, then texts one or several groups, anyone matching a
 // filter, or only the contacts they tick -- sent one by one, a few seconds
 // apart, in the same queue as candidate Bulk SMS. Web-only.
@@ -62,14 +64,22 @@ export interface Contact {
   id: string;
   mobileNumber: string;
   fullName?: string;
-  /** Masked by the backend. */
   cnic?: string;
-  /** Masked by the backend. */
   passportNumber?: string;
   campaignName?: string;
   groups: { id: string; name: string }[];
   /** Only with a chosen message. */
   smsState?: ContactSmsState;
+}
+
+/** One contact as typed in the add or edit pop-up. A blank value is not saved. */
+export interface ContactInput {
+  mobileNumber: string;
+  fullName: string;
+  cnic: string;
+  passportNumber: string;
+  campaignName: string;
+  groupIds: string[];
 }
 
 export interface ContactsQuery {
@@ -147,6 +157,9 @@ export interface AdminContactSmsClient {
   uploadImport(file: File, group: ContactImportGroup): Promise<ContactImport>;
   listImportRows(id: string, query: { status?: ImportRowStatus; page: number; pageSize: number }): Promise<{ rows: ContactImportRow[]; pagination: BulkSmsPagination }>;
   listContacts(query: ContactsQuery): Promise<ContactsResult>;
+  createContact(input: ContactInput): Promise<Contact>;
+  updateContact(id: string, input: ContactInput): Promise<Contact>;
+  deleteContact(id: string): Promise<void>;
   listTemplates(): Promise<ContactSmsTemplate[]>;
   listBatches(): Promise<ContactSmsBatch[]>;
   startBatch(input: StartContactSmsInput): Promise<ContactSmsBatch>;

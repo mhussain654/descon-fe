@@ -29,7 +29,7 @@ function errorEnvelope(errors: Array<{ code: string; message: string; field?: st
 function paymentPayload(overrides: Record<string, unknown> = {}) {
   return {
     id: 'payment-1',
-    candidate: { id: 'candidate-1', full_name: 'Ahmed Ali', masked_cnic: '42101-*******-1', registration_number: 'DES-001001' },
+    candidate: { id: 'candidate-1', full_name: 'Ahmed Ali', cnic: '42101-1234567-1', registration_number: 'DES-001001' },
     payment_type_code: 'onboarding_fee',
     status: 'paid',
     amount: '1500.00',
@@ -123,7 +123,7 @@ describe('createAdminPaymentsClient (real)', () => {
       expect(result.items).toHaveLength(1);
       expect(result.items[0]).toEqual({
         id: 'payment-1',
-        candidate: { id: 'candidate-1', fullName: 'Ahmed Ali', maskedCnic: '42101-*******-1', registrationNumber: 'DES-001001' },
+        candidate: { id: 'candidate-1', fullName: 'Ahmed Ali', cnic: '42101-1234567-1', registrationNumber: 'DES-001001' },
         paymentTypeCode: 'onboarding_fee',
         status: 'paid',
         amount: '1500.00',
@@ -156,14 +156,13 @@ describe('createAdminPaymentsClient (real)', () => {
       expect((await client.listPayments({}, undefined, {})).paidTotal).toBeNull();
     });
 
-    it('never exposes a raw CNIC, only the masked one', async () => {
+    it('passes on the full CNIC staff are shown', async () => {
       stubFetch(async () => jsonResponse(successEnvelope([paymentPayload()])));
       const { client } = buildClient();
 
       const result = await client.listPayments({}, undefined, {});
 
-      expect(JSON.stringify(result)).not.toMatch(/\d{5}-\d{7}-\d/);
-      expect(result.items[0].candidate.maskedCnic).toBe('42101-*******-1');
+      expect(result.items[0].candidate.cnic).toBe('42101-1234567-1');
     });
 
     it('maps a 403 with inactive_account to INACTIVE_ACCOUNT, distinct from a generic FORBIDDEN', async () => {

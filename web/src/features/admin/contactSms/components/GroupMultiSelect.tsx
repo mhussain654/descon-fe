@@ -12,13 +12,17 @@ interface GroupMultiSelectProps {
   value: string[];
   onChange: (groupIds: string[]) => void;
   disabled?: boolean;
+  /** What the closed field says with none chosen; "All contacts" when filtering. */
+  emptyLabel?: string;
+  /** Under the field; `null` for none. */
+  hint?: string | null;
 }
 
 /**
  * Pick any number of groups from a dropdown with a search box, so the field
- * stays one line however many groups there are. None chosen = all contacts.
+ * stays one line however many groups there are. As a filter, none chosen = all contacts.
  */
-export function GroupMultiSelect({ groups, value, onChange, disabled }: GroupMultiSelectProps) {
+export function GroupMultiSelect({ groups, value, onChange, disabled, emptyLabel, hint }: GroupMultiSelectProps) {
   const { t, language } = useLanguage();
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState('');
@@ -52,7 +56,7 @@ export function GroupMultiSelect({ groups, value, onChange, disabled }: GroupMul
   const chosen = groups.filter((group) => value.includes(group.id));
   const summary =
     chosen.length === 0
-      ? t('adminContactSmsAllContacts')
+      ? emptyLabel ?? t('adminContactSmsAllContacts')
       : chosen.length <= 2
         ? chosen.map((group) => group.name).join(', ')
         : interpolate(t('adminContactSmsGroupsSelected'), { count: formatNumber(chosen.length, language) });
@@ -122,7 +126,7 @@ export function GroupMultiSelect({ groups, value, onChange, disabled }: GroupMul
         </div>
       ) : null}
       </div>
-      <HelperText size="xs">{t('adminContactSmsGroupsHint')}</HelperText>
+      {hint === null ? null : <HelperText size="xs">{hint ?? t('adminContactSmsGroupsHint')}</HelperText>}
     </div>
   );
 }

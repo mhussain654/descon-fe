@@ -37,8 +37,8 @@ export type PaymentActorRef = StaffActorRef;
 export interface PaymentCandidateRef {
   id: string;
   fullName: string;
-  /** Already masked server-side (Candidates::CnicMasker) -- never a full CNIC. */
-  maskedCnic: string;
+  /** The full CNIC: nothing is masked in the admin dashboard. */
+  cnic: string;
   /** The registration (file) number as text; empty until staff add it. */
   registrationNumber: string;
 }
