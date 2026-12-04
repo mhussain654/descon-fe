@@ -643,3 +643,38 @@ describe('createAdminCandidateClient (real)', () => {
     });
   });
 });
+
+describe('exportCandidates', () => {
+  it('downloads every match: the list filters and sort, without a page', async () => {
+    let requested = '';
+    stubFetch((async (url: string) => {
+      requested = url;
+      return new Response('Name\r\n', {
+        status: 200,
+        headers: { 'Content-Type': 'text/csv', 'Content-Disposition': 'attachment; filename="candidates-2026-12-03.csv"' },
+      });
+    }) as unknown as typeof fetch);
+
+    const result = await buildClient().exportCandidates({ search: 'Khan', status: 'medical_fit' }, 'full_name');
+
+    expect(requested).toBe(
+      'http://example.test/api/v1/admin/candidates/export?search=Khan&filter%5Bstatus%5D=medical_fit&sort=full_name'
+    );
+    expect(result.filename).toBe('candidates-2026-12-03.csv');
+  });
+
+  it('names the file itself when the response does not expose a name', async () => {
+    stubFetch((async () => new Response('Name\r\n', { status: 200 })) as unknown as typeof fetch);
+
+    const result = await buildClient().exportCandidates({}, undefined);
+
+    expect(result.filename).toMatch(/^candidates-\d{4}-\d{2}-\d{2}\.csv$/);
+  });
+
+  it('reports a refused download as forbidden', async () => {
+    stubFetch((async () =>
+      jsonResponse(errorEnvelope([{ code: 'forbidden', message: 'Not allowed' }]), { status: 403 })) as unknown as typeof fetch);
+
+    await expect(buildClient().exportCandidates({}, undefined)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  });
+});

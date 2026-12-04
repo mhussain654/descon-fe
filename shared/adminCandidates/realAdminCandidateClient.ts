@@ -85,6 +85,9 @@ export interface RealAdminCandidateClientOptions {
   getLocale: () => 'en' | 'ur';
 }
 
+/** A whole filtered list takes longer to build than one page of it. */
+const EXPORT_TIMEOUT_MS = 120_000;
+
 const KNOWN_LOCALES = new Set<string>(['en', 'ur']);
 
 function toLocale(raw: unknown): 'en' | 'ur' {
@@ -339,6 +342,23 @@ export function createAdminCandidateClient(options: RealAdminCandidateClientOpti
           summary: toSummary(meta?.summary),
           boardingPassSummary: toBoardingPassSummary(meta?.boarding_pass_summary),
         };
+      } catch (error) {
+        throw toCandidateError(error);
+      }
+    },
+
+    async exportCandidates(filters, sort) {
+      const query = buildCandidateListQuery(filters, sort, {});
+      try {
+        const result = await staffAuthClient.authenticatedDataRequest((token) =>
+          apiClient.getBinaryFile(`/admin/candidates/export${query}`, {
+            headers: { Authorization: `Bearer ${token}`, 'X-Locale': getLocale() },
+            timeoutMs: EXPORT_TIMEOUT_MS,
+          })
+        );
+        if (!result) throw { code: 'UNKNOWN' } satisfies AdminCandidateError;
+        // The API's file name is only readable same-origin (Content-Disposition is not CORS-exposed).
+        return { blob: result.blob, filename: result.filename ?? `candidates-${new Date().toISOString().slice(0, 10)}.csv` };
       } catch (error) {
         throw toCandidateError(error);
       }

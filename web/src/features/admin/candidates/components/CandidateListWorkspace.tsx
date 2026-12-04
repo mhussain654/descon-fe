@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { Users } from 'lucide-react';
+import { Download, Users } from 'lucide-react';
 import { useLanguage } from '../../../../contexts/LanguageContext';
 import { useStaffAuth } from '../../../../contexts/StaffAuthContext';
 import {
   Badge,
+  Button,
   Card,
   DataTable,
   EmptyState,
@@ -32,6 +33,7 @@ import { interpolate } from '../../../../../../shared/i18n/interpolate';
 import { CategoryBarChart } from '../../reports/components/ReportCharts';
 import { CANDIDATE_LIST_STAGE_LABEL_KEYS, SELECTABLE_STAGE_CODES } from '../../../../../../shared/adminCandidates/workflowStageLabels';
 import { useDebouncedUrlFilter } from '../../documentReviews/hooks/useDebouncedUrlFilter';
+import { useCandidateExport } from '../hooks/useCandidateExport';
 import { useCandidateList } from '../hooks/useCandidateList';
 import { CountryFilterSelect } from '../../shared/CountryFilterSelect';
 import type { SmsSender } from '../../../../../../shared/adminCandidateSms/types';
@@ -91,6 +93,8 @@ export function CandidateListWorkspace() {
   const { filters, sort, page } = readCandidateListStateFromSearchParams(searchParams);
 
   const query = useCandidateList(filters, sort, page);
+  const csvExport = useCandidateExport();
+  const downloadCsv = () => csvExport.mutate({ filters, sort });
   // Opens by itself when the URL already carries an advanced filter, so a shared link never hides one.
   const [advancedOpen, setAdvancedOpen] = useState(Boolean(filters.boardingPass || filters.registrationNumber || filters.smsSender));
 
@@ -329,6 +333,12 @@ export function CandidateListWorkspace() {
             </span>
           </div>
         ) : <span />}
+      <div className="ms-auto flex flex-wrap items-center gap-3">
+      {/* Every candidate the filters match, not just this page. */}
+      <Button variant="outline" size="sm" leadingIcon={<Download className="h-4 w-4" aria-hidden="true" />}
+        loading={csvExport.isPending} disabled={!query.data?.pagination?.totalCount} onClick={downloadCsv}>
+        {t('adminCandidateListExport')}
+      </Button>
       <div role="tablist" aria-label={t('adminCandidateListViewTabs')} className="inline-flex gap-1 rounded-xl border border-border bg-surface p-1">
         {(['list', 'graph'] as const).map((id, index) => (
           <button key={id} ref={(element) => { viewTabs.current[index] = element; }} type="button" role="tab"
@@ -345,6 +355,12 @@ export function CandidateListWorkspace() {
         ))}
       </div>
       </div>
+      </div>
+      {csvExport.isError ? (
+        <div className="mb-3">
+          <RetryBanner message={t('adminCandidateListExportError')} retryLabel={t('retry')} onRetry={downloadCsv} />
+        </div>
+      ) : null}
       <section role="tabpanel" id={`candidate-list-panel-${view}`} aria-labelledby={`candidate-list-tab-${view}`} tabIndex={0} dir={language === 'ur' ? 'rtl' : 'ltr'}>
       <ListContent
         graphical={view === "graph"}

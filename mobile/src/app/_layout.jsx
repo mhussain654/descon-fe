@@ -1,4 +1,5 @@
 import { Stack } from "expo-router";
+import { usePreventScreenCapture } from "expo-screen-capture";
 import * as SplashScreen from "expo-splash-screen";
 import { useCallback, useEffect, useState } from "react";
 import { AppState } from "react-native";
@@ -10,6 +11,7 @@ import { LanguageProvider } from "../contexts/LanguageContext";
 import { ThemeProvider } from "../contexts/ThemeContext";
 import { Toaster } from "../design-system/toast";
 import { useAppFonts } from "../design-system/fonts";
+import { useAppUpdatePrompt } from "../features/appUpdate/useAppUpdatePrompt";
 SplashScreen.preventAutoHideAsync();
 
 // The standard TanStack Query React Native recipe: without this, the
@@ -46,6 +48,11 @@ const queryClient = new QueryClient({
 });
 
 export default function RootLayout() {
+  // No screenshots or screen recordings anywhere in the app: its screens show
+  // CNIC, passport, bank and medical details. Set here, so it covers every
+  // screen (and pop-ups, which inherit it).
+  usePreventScreenCapture();
+  useAppUpdatePrompt();
   const fontsLoaded = useAppFonts();
   // The light/dark theme is loaded before any screen draws (ThemeProvider).
   const [themeReady, setThemeReady] = useState(false);

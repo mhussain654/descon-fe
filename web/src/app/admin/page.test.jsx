@@ -8,11 +8,15 @@ import { StaffAuthProvider } from "../../contexts/StaffAuthContext";
 import { StaffShell } from "../components/staff-shell";
 import AdminCandidateListPage from "./page";
 import { adminCandidateClient } from "../../lib/admin-candidates-client";
+import { triggerBlobDownload } from "../../features/admin/reports/triggerBlobDownload";
+
+vi.mock("../../features/admin/reports/triggerBlobDownload", () => ({ triggerBlobDownload: vi.fn() }));
 
 vi.mock("../../lib/admin-candidates-client", () => ({
   adminCandidateClient: {
     getCandidate: vi.fn(),
     listCandidates: vi.fn(),
+    exportCandidates: vi.fn(),
     createCandidate: vi.fn(),
     updateCandidate: vi.fn(),
     getCountries: vi.fn(() => Promise.resolve([])),
@@ -99,6 +103,8 @@ function renderAt(path, client) {
 describe("AdminCandidateListPage", () => {
   afterEach(() => {
     vi.mocked(adminCandidateClient.listCandidates).mockReset();
+    vi.mocked(adminCandidateClient.exportCandidates).mockReset();
+    vi.mocked(triggerBlobDownload).mockReset();
     vi.mocked(adminCandidateClient.getCountries).mockReset().mockResolvedValue([]);
     vi.mocked(adminCandidateClient.getProjects).mockReset().mockResolvedValue([]);
     vi.mocked(adminCandidateClient.getCrafts).mockReset().mockResolvedValue([]);
@@ -507,6 +513,47 @@ describe("AdminCandidateListPage", () => {
 
       await waitFor(() => expect(adminCandidateClient.listCandidates).toHaveBeenCalled());
       expect(screen.queryByText("Clear filters")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("CSV export", () => {
+    const file = { blob: new Blob(["Name"]), filename: "candidates-2026-12-03.csv" };
+
+    it("downloads with the search, filters and sort on screen", async () => {
+      adminCandidateClient.listCandidates.mockResolvedValue(listResult([candidate()]));
+      adminCandidateClient.exportCandidates.mockResolvedValue(file);
+      renderAt("/admin?search=Ahmed&status=verified&sort=full_name&page=2", await signInAs(HR));
+      await screen.findByText("Ahmed Ali");
+
+      fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+
+      await waitFor(() => expect(triggerBlobDownload).toHaveBeenCalledWith(file.blob, file.filename));
+      expect(adminCandidateClient.exportCandidates).toHaveBeenCalledWith(
+        expect.objectContaining({ search: "Ahmed", status: "verified" }),
+        "full_name",
+      );
+    });
+
+    it("is disabled when nothing matches", async () => {
+      adminCandidateClient.listCandidates.mockResolvedValue(listResult([]));
+      renderAt("/admin?search=nobody", await signInAs(HR));
+      await screen.findByText("No candidates match these filters");
+
+      expect(screen.getByRole("button", { name: "Export CSV" })).toBeDisabled();
+    });
+
+    it("says when the download failed and retries it", async () => {
+      adminCandidateClient.listCandidates.mockResolvedValue(listResult([candidate()]));
+      adminCandidateClient.exportCandidates.mockRejectedValueOnce({ code: "SERVER_ERROR" }).mockResolvedValue(file);
+      renderAt("/admin", await signInAs(HR));
+      await screen.findByText("Ahmed Ali");
+
+      fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+      expect(await screen.findByText("The CSV file could not be downloaded.")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+      await waitFor(() => expect(triggerBlobDownload).toHaveBeenCalledTimes(1));
+      expect(screen.queryByText("The CSV file could not be downloaded.")).not.toBeInTheDocument();
     });
   });
 
