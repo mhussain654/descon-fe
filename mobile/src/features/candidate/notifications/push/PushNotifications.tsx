@@ -1,0 +1,51 @@
+import { useEffect, useMemo } from 'react';
+import { useAuth } from '../../../../contexts/AuthContext';
+import { useLanguage } from '../../../../contexts/LanguageContext';
+import { ConfirmDialog } from '../../../../design-system/Dialog';
+import { loadPushModule, type PushModule } from './loadPushModule';
+import { useNotificationTaps } from './useNotificationTaps';
+import { usePushRegistration } from './usePushRegistration';
+
+/**
+ * Push notifications on the candidate's phone, mounted once for the whole app.
+ * Nothing runs until a candidate has signed in and accepted the policy. After
+ * sign-out the server stops sending to this phone, so only the notifications
+ * still on the phone are cleared here.
+ */
+export function PushNotifications() {
+  const { status, session } = useAuth();
+  const push = useMemo(loadPushModule, []);
+
+  useEffect(() => {
+    if (!push || status !== 'unauthenticated') return;
+    push.clearLastNotificationResponse();
+    push.dismissAllNotificationsAsync().catch(() => {
+      // Nothing to clear them with; they hold no more than the lock screen showed.
+    });
+  }, [push, status]);
+
+  if (!push || status !== 'authenticated' || !session?.consent?.accepted) return null;
+
+  return <SignedInPushNotifications key={session.candidateId} push={push} />;
+}
+
+function SignedInPushNotifications({ push }: { push: PushModule }) {
+  const { t, language } = useLanguage();
+  useNotificationTaps(push);
+  const { isExplaining, allow, decline } = usePushRegistration(push);
+
+  return (
+    <ConfirmDialog
+      open={isExplaining}
+      onOpenChange={(open) => {
+        if (!open) decline();
+      }}
+      title={t('pushPermissionTitle')}
+      description={t('pushPermissionBody')}
+      confirmLabel={t('pushPermissionAllow')}
+      cancelLabel={t('pushPermissionNotNow')}
+      onConfirm={allow}
+      language={language}
+    />
+  );
+}

@@ -145,6 +145,8 @@ export interface AdminBulkSmsError {
 
 export interface AdminBulkSmsClient {
   listTemplates(): Promise<BulkSmsTemplate[]>;
+  /** GET /api/v1/admin/bulk_sms/export -- every candidate the filters list, as a CSV file. */
+  exportCandidates(query: Omit<BulkSmsCandidatesQuery, 'page' | 'pageSize'>): Promise<{ blob: Blob; filename: string }>;
   listCandidates(query: BulkSmsCandidatesQuery): Promise<BulkSmsCandidatesResult>;
   startBatch(input: StartBulkSmsInput): Promise<BulkSmsBatch>;
   listBatches(): Promise<BulkSmsBatch[]>;

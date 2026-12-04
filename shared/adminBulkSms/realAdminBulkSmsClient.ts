@@ -23,6 +23,7 @@ import type {
   StartBulkSmsInput,
 } from './types';
 import { displayRegistrationNumber } from '../registrationNumber';
+import { downloadStaffCsv } from '../staffExports/downloadStaffCsv';
 import { staffActorName } from '../staffActors/staffActor';
 
 export interface TemplateResponse {
@@ -140,7 +141,8 @@ function toSummary(raw: unknown): BulkSmsSummary {
   return { matching: numberField(value, 'matching'), sent: numberField(value, 'sent'), remaining: numberField(value, 'remaining') };
 }
 
-function buildCandidatesQuery(query: BulkSmsCandidatesQuery): string {
+/** Without a page (the export) the whole filtered list is asked for. */
+function buildCandidatesQuery(query: Omit<BulkSmsCandidatesQuery, 'page' | 'pageSize'> & { page?: number; pageSize?: number }): string {
   const params = new URLSearchParams();
   params.set('message_code', query.messageCode);
   if (query.stageCode) params.set('filter[status]', query.stageCode);
@@ -150,8 +152,8 @@ function buildCandidatesQuery(query: BulkSmsCandidatesQuery): string {
   if (query.search) params.set('search', query.search);
   params.set('sent', query.sent);
   if (query.sent !== 'not_sent' && query.sentBefore) params.set('sent_before', query.sentBefore);
-  params.set('page[number]', String(query.page));
-  params.set('page[size]', String(query.pageSize));
+  if (query.page) params.set('page[number]', String(query.page));
+  if (query.pageSize) params.set('page[size]', String(query.pageSize));
   return `?${params.toString()}`;
 }
 
@@ -245,6 +247,15 @@ export function createAdminBulkSmsClient(options: RealAdminBulkSmsClientOptions)
           apiClient.get<TemplateResponse[]>('/admin/bulk_sms/templates', { headers: headers(token) })
         );
         return Array.isArray(data) ? data.map(toTemplate) : [];
+      }),
+
+    exportCandidates: (query: Omit<BulkSmsCandidatesQuery, 'page' | 'pageSize'>) =>
+      guarded(async () => {
+        const file = await downloadStaffCsv({
+          apiClient, staffAuthClient, getLocale, path: `/admin/bulk_sms/export${buildCandidatesQuery(query)}`, name: 'bulk-sms',
+        });
+        if (!file) throw { code: 'UNKNOWN' } satisfies AdminBulkSmsError;
+        return file;
       }),
 
     listCandidates: (query: BulkSmsCandidatesQuery) =>

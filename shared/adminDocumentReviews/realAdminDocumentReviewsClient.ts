@@ -42,6 +42,7 @@ import type {
   VerifyDocumentDates,
 } from './types';
 import { displayRegistrationNumber } from '../registrationNumber';
+import { downloadStaffCsv } from '../staffExports/downloadStaffCsv';
 import { staffActorName } from '../staffActors/staffActor';
 
 interface ReferenceCodeResponse {
@@ -447,6 +448,16 @@ export function createAdminDocumentReviewsClient(
         const pagination = toPagination(meta?.pagination);
         const summary = toQueueSummary(meta?.summary);
         return { items, pagination, summary };
+      } catch (error) {
+        throw toReviewError(error);
+      }
+    },
+
+    async exportQueue(filters: DocumentReviewQueueFilters) {
+      try {
+        const file = await downloadStaffCsv({ apiClient, staffAuthClient, getLocale, path: `/admin/document_submissions/export${buildDocumentReviewQueueQuery(filters, {})}`, name: 'document-reviews' });
+        if (!file) throw { code: 'UNKNOWN' } satisfies AdminDocumentReviewError;
+        return file;
       } catch (error) {
         throw toReviewError(error);
       }

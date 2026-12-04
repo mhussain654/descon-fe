@@ -16,6 +16,7 @@ import type { ApiClient, ApiError } from '../api-client';
 import type { StaffAuthClient, StaffAuthError } from '../auth/staffTypes';
 import { buildCandidateListQuery } from './candidateListQueryParams';
 import { buildMobilizationListQuery, toMobilizationRow, toMobilizationSummary, type MobilizationRowResponse } from './mobilizations';
+import { downloadStaffCsv } from '../staffExports/downloadStaffCsv';
 import type {
   AdminCandidateAssignmentSummary,
   AdminCandidateClient,
@@ -86,7 +87,6 @@ export interface RealAdminCandidateClientOptions {
 }
 
 /** A whole filtered list takes longer to build than one page of it. */
-const EXPORT_TIMEOUT_MS = 120_000;
 
 const KNOWN_LOCALES = new Set<string>(['en', 'ur']);
 
@@ -348,17 +348,20 @@ export function createAdminCandidateClient(options: RealAdminCandidateClientOpti
     },
 
     async exportCandidates(filters, sort) {
-      const query = buildCandidateListQuery(filters, sort, {});
       try {
-        const result = await staffAuthClient.authenticatedDataRequest((token) =>
-          apiClient.getBinaryFile(`/admin/candidates/export${query}`, {
-            headers: { Authorization: `Bearer ${token}`, 'X-Locale': getLocale() },
-            timeoutMs: EXPORT_TIMEOUT_MS,
-          })
-        );
-        if (!result) throw { code: 'UNKNOWN' } satisfies AdminCandidateError;
-        // The API's file name is only readable same-origin (Content-Disposition is not CORS-exposed).
-        return { blob: result.blob, filename: result.filename ?? `candidates-${new Date().toISOString().slice(0, 10)}.csv` };
+        const file = await downloadStaffCsv({ apiClient, staffAuthClient, getLocale, path: `/admin/candidates/export${buildCandidateListQuery(filters, sort, {})}`, name: 'candidates' });
+        if (!file) throw { code: 'UNKNOWN' } satisfies AdminCandidateError;
+        return file;
+      } catch (error) {
+        throw toCandidateError(error);
+      }
+    },
+
+    async exportMobilizations(filters, sort) {
+      try {
+        const file = await downloadStaffCsv({ apiClient, staffAuthClient, getLocale, path: `/admin/mobilizations/export${buildMobilizationListQuery(filters, sort, {})}`, name: 'mobilizations' });
+        if (!file) throw { code: 'UNKNOWN' } satisfies AdminCandidateError;
+        return file;
       } catch (error) {
         throw toCandidateError(error);
       }

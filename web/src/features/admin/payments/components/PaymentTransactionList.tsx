@@ -41,6 +41,8 @@ import type {
 } from '../../../../lib/admin-payments-client';
 import type { TranslationKey } from '../../../../../../shared/i18n/translations';
 import { CategoryDonutChart, PAYMENT_STATUS_ICON } from '../../reports/components/ReportCharts';
+import { ExportCsvButton } from '../../exports/ExportCsvButton';
+import { adminPaymentsClient } from '../../../../lib/admin-payments-client';
 import { useDebouncedUrlFilter } from '../../documentReviews/hooks/useDebouncedUrlFilter';
 import { usePaymentList } from '../hooks/usePaymentList';
 import { DEFAULT_PAGE_SIZE, readPaymentListStateFromSearchParams, writePaymentListStateToSearchParams } from '../paymentListUrlState';
@@ -296,6 +298,10 @@ export function PaymentTransactionList() {
           </div>
         ) : null}
       </Card>
+
+      <div className="mb-3 flex justify-end">
+        <ExportCsvButton download={() => adminPaymentsClient.exportPayments(filters, sort)} disabled={!query.data?.pagination?.totalCount} />
+      </div>
 
       <ListContent
         query={query}

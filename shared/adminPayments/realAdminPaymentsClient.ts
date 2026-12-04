@@ -35,6 +35,7 @@ import type {
   ReconciliationFinding,
 } from './types';
 import { displayRegistrationNumber } from '../registrationNumber';
+import { downloadStaffCsv } from '../staffExports/downloadStaffCsv';
 import { toStaffActorRef } from '../staffActors/staffActor';
 
 interface AdminPaymentCandidateResponse {
@@ -288,6 +289,16 @@ export function createAdminPaymentsClient(options: RealAdminPaymentsClientOption
           summary: toStatusSummary(meta?.summary),
           paidTotal: toPaidTotal(meta?.paid_total),
         };
+      } catch (error) {
+        throw toAdminPaymentError(error);
+      }
+    },
+
+    async exportPayments(filters: PaymentListFilters, sort: PaymentListSort | undefined) {
+      try {
+        const file = await downloadStaffCsv({ apiClient, staffAuthClient, getLocale, path: `/admin/payments/export${buildPaymentListQuery(filters, sort, {})}`, name: 'payments' });
+        if (!file) throw { code: 'UNKNOWN' } satisfies AdminPaymentError;
+        return file;
       } catch (error) {
         throw toAdminPaymentError(error);
       }

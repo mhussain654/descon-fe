@@ -54,6 +54,8 @@ const SUMMARY_CARD_STYLE = {
 } as const;
 import type { TranslationKey } from '../../../../../../shared/i18n/translations';
 import { datetimeLocalValueToIso, isoToDatetimeLocalValue } from '../dateTimeLocalInput';
+import { ExportCsvButton } from '../../exports/ExportCsvButton';
+import { adminDocumentReviewsClient } from '../../../../lib/admin-document-reviews-client';
 import { useDebouncedUrlFilter } from '../hooks/useDebouncedUrlFilter';
 import { useDocumentReviewQueue } from '../hooks/useDocumentReviewQueue';
 import { DEFAULT_PAGE_SIZE, readQueueStateFromSearchParams, writeQueueStateToSearchParams } from '../queueUrlState';
@@ -308,6 +310,10 @@ export function DocumentReviewQueue() {
           </div>
         ) : null}
       </Card>
+
+      <div className="mb-3 flex justify-end">
+        <ExportCsvButton download={() => adminDocumentReviewsClient.exportQueue(filters)} disabled={!query.data?.pagination?.totalCount} />
+      </div>
 
       <QueueContent
         query={query}

@@ -16,14 +16,9 @@ import {
   useCandidateNotifications,
   useMarkNotificationsRead,
 } from '../features/candidate/notifications/hooks/useCandidateNotifications';
+import { TARGET_ROUTES } from '../features/candidate/notifications/targetRoutes';
 import { formatShortDate } from '../../../shared/i18n/locale';
-import type { CandidateNotification, NotificationTarget } from '../../../shared/candidateNotifications/types';
-
-const TARGET_ROUTES: Record<Exclude<NotificationTarget, 'none'>, '/(tabs)/documents' | '/payment' | '/(tabs)/status'> = {
-  documents: '/(tabs)/documents',
-  payment: '/payment',
-  status: '/(tabs)/status',
-};
+import type { CandidateNotification } from '../../../shared/candidateNotifications/types';
 
 export default function NotificationsRoute() {
   return <RequireAuth><NotificationsScreen /></RequireAuth>;

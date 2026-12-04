@@ -166,6 +166,8 @@ export interface AdminBulkCallsClient {
   listVoices(): Promise<RobocallVoice[]>;
   createVoice(input: RobocallVoiceInput): Promise<RobocallVoice>;
   updateVoice(id: string, input: Partial<RobocallVoiceInput>): Promise<RobocallVoice>;
+  /** GET /api/v1/admin/bulk_calls/export -- every candidate the filters list, as a CSV file. */
+  exportCandidates(query: Omit<BulkCallCandidatesQuery, 'page' | 'pageSize'>): Promise<{ blob: Blob; filename: string }>;
   listCandidates(query: BulkCallCandidatesQuery): Promise<BulkCallCandidatesResult>;
   startBatch(input: StartBulkCallInput): Promise<BulkCallBatch>;
   listBatches(): Promise<BulkCallBatch[]>;
