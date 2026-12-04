@@ -217,6 +217,9 @@ export interface AdminPaymentsClient {
   /** The finance workspace's transaction list -- searchable, filterable, sortable, paginated. */
   listPayments(filters: PaymentListFilters, sort: PaymentListSort | undefined, page: PaymentListPage): Promise<PaymentListResult>;
 
+  /** GET /api/v1/admin/payments/export -- every payment matching the filters, as a CSV file. */
+  exportPayments(filters: PaymentListFilters, sort: PaymentListSort | undefined): Promise<{ blob: Blob; filename: string }>;
+
   /** The sole source of truth for one payment's current state, event history and reconciliation findings. */
   getPayment(paymentId: string): Promise<PaymentDetail>;
 

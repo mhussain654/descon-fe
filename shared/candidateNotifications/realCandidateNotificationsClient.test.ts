@@ -23,6 +23,9 @@ function setup(data: unknown, meta: Record<string, unknown> | undefined) {
     post: async (...args: unknown[]) => {
       calls.push(args);
     },
+    put: async (...args: unknown[]) => {
+      calls.push(args);
+    },
   } as unknown as ApiClient;
   return { client: createCandidateNotificationsClient({ apiClient }), calls };
 }
@@ -76,5 +79,13 @@ describe('candidate notifications client', () => {
       ['/candidate/notifications/n%2F1/read', undefined, AUTH],
       ['/candidate/notification_reads', undefined, AUTH],
     ]);
+  });
+
+  it('registers this phone for push notifications', async () => {
+    const { client, calls } = setup([], {});
+
+    await client.registerPushDevice('token', 'device-token');
+
+    expect(calls).toEqual([['/candidate/push_device', { push_device: { token: 'device-token', platform: 'android' } }, AUTH]]);
   });
 });

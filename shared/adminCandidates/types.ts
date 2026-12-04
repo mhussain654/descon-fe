@@ -250,6 +250,8 @@ export interface AdminCandidateClient {
   ): Promise<AdminCandidateListResult>;
   /** GET /api/v1/admin/candidates/export -- every candidate matching the filters, as a CSV file. */
   exportCandidates(filters: AdminCandidateListFilters, sort: AdminCandidateListSort | undefined): Promise<{ blob: Blob; filename: string }>;
+  /** GET /api/v1/admin/mobilizations/export -- every departure matching the filters, as a CSV file. */
+  exportMobilizations(filters: MobilizationFilters, sort: MobilizationSort | undefined): Promise<{ blob: Blob; filename: string }>;
   createCandidate(input: CreateCandidateInput): Promise<AdminCandidateDetail>;
   updateCandidate(input: UpdateCandidateInput): Promise<AdminCandidateDetail>;
   /** Approve or reject the candidate's profile photo (a rejected photo is removed). */

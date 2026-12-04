@@ -32,6 +32,8 @@ import {
 } from '../../../../../../shared/adminCandidates/mobilizations';
 import { interpolate } from '../../../../../../shared/i18n/interpolate';
 import type { Language, TranslationKey } from '../../../../../../shared/i18n/translations';
+import { ExportCsvButton } from '../../exports/ExportCsvButton';
+import { adminCandidateClient } from '../../../../lib/admin-candidates-client';
 import { useDebouncedUrlFilter } from '../../documentReviews/hooks/useDebouncedUrlFilter';
 import { useMobilizationList } from '../hooks/useMobilizationList';
 import { CountryFilterSelect } from '../../shared/CountryFilterSelect';
@@ -343,6 +345,10 @@ export function MobilizationWorkspace() {
           ) : null}
         </div>
       </Card>
+
+      <div className="mb-3 flex justify-end">
+        <ExportCsvButton download={() => adminCandidateClient.exportMobilizations(filters, sort)} disabled={!query.data?.pagination?.totalCount} />
+      </div>
 
       <ListContent
         query={query}

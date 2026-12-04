@@ -17,6 +17,7 @@ vi.mock('../../../../lib/admin-payments-client', () => ({
     listPayments: vi.fn(),
     getPayment: vi.fn(),
     correctPayment: vi.fn(),
+    exportPayments: vi.fn(),
   },
 }));
 
@@ -77,6 +78,18 @@ async function renderAt(path: string, account: typeof FINANCE) {
 }
 
 describe('PaymentTransactionList', () => {
+  it('offers a CSV export of the payments the filters on screen match', async () => {
+    vi.mocked(adminPaymentsClient.listPayments).mockResolvedValue(listResult([paymentSummary()]) as never);
+    vi.mocked(adminPaymentsClient.exportPayments).mockReturnValue(new Promise(() => {}));
+    await renderAt('/admin/finance/payments?status=paid', FINANCE);
+    await screen.findAllByText('Ahmed Ali');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
+
+    await waitFor(() =>
+      expect(adminPaymentsClient.exportPayments).toHaveBeenCalledWith(expect.objectContaining({ status: 'paid' }), undefined));
+  });
+
   afterEach(() => {
     vi.mocked(adminPaymentsClient.listPayments).mockReset();
     sessionStorage.clear();

@@ -3,6 +3,7 @@
 //   GET  /api/v1/candidate/notifications
 //   POST /api/v1/candidate/notifications/{notification_id}/read
 //   POST /api/v1/candidate/notification_reads
+//   PUT  /api/v1/candidate/push_device
 import type { ApiClient } from '../api-client';
 import type { CandidateNotification, CandidateNotificationsClient, NotificationTarget } from './types';
 
@@ -55,6 +56,9 @@ export function createCandidateNotificationsClient({ apiClient }: { apiClient: A
     },
     async markAllRead(accessToken) {
       await apiClient.post('/candidate/notification_reads', undefined, authorized(accessToken));
+    },
+    async registerPushDevice(accessToken, token) {
+      await apiClient.put('/candidate/push_device', { push_device: { token, platform: 'android' } }, authorized(accessToken));
     },
   };
 }

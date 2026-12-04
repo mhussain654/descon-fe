@@ -12,6 +12,7 @@ import { ThemeProvider } from "../contexts/ThemeContext";
 import { Toaster } from "../design-system/toast";
 import { useAppFonts } from "../design-system/fonts";
 import { useAppUpdatePrompt } from "../features/appUpdate/useAppUpdatePrompt";
+import { PushNotifications } from "../features/candidate/notifications/push/PushNotifications";
 SplashScreen.preventAutoHideAsync();
 
 // The standard TanStack Query React Native recipe: without this, the
@@ -87,6 +88,7 @@ export default function RootLayout() {
                     exclusion in web/src/app/routes.ts. */}
                 <Stack.Screen name="design-system" redirect={!__DEV__} />
               </Stack>
+              <PushNotifications />
               <Toaster />
             </GestureHandlerRootView>
           </AuthProvider>

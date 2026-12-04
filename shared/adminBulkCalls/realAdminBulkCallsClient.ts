@@ -26,6 +26,7 @@ import type {
   StartBulkCallInput,
 } from './types';
 import { displayRegistrationNumber } from '../registrationNumber';
+import { downloadStaffCsv } from '../staffExports/downloadStaffCsv';
 import { staffActorName } from '../staffActors/staffActor';
 
 interface VoiceResponse {
@@ -169,7 +170,8 @@ function toSummary(raw: unknown): BulkCallSummary {
   return { matching: count('matching'), called: count('called'), remaining: count('remaining') };
 }
 
-function buildCandidatesQuery(query: BulkCallCandidatesQuery): string {
+/** Without a page (the export) the whole filtered list is asked for. */
+function buildCandidatesQuery(query: Omit<BulkCallCandidatesQuery, 'page' | 'pageSize'> & { page?: number; pageSize?: number }): string {
   const params = new URLSearchParams();
   params.set('robocall_voice_id', query.voiceId);
   if (query.stageCode) params.set('filter[status]', query.stageCode);
@@ -181,8 +183,8 @@ function buildCandidatesQuery(query: BulkCallCandidatesQuery): string {
   if (query.search) params.set('search', query.search);
   params.set('called', query.called);
   if (query.called !== 'not_called' && query.calledBefore) params.set('called_before', query.calledBefore);
-  params.set('page[number]', String(query.page));
-  params.set('page[size]', String(query.pageSize));
+  if (query.page) params.set('page[number]', String(query.page));
+  if (query.pageSize) params.set('page[size]', String(query.pageSize));
   return `?${params.toString()}`;
 }
 
@@ -292,6 +294,15 @@ export function createAdminBulkCallsClient(options: RealAdminBulkCallsClientOpti
           apiClient.patch<VoiceResponse>(`/admin/robocall_voices/${encodeURIComponent(id)}`, { robocall_voice: body }, { headers: headers(token) })
         );
         return toVoice(required(data));
+      }),
+
+    exportCandidates: (query: Omit<BulkCallCandidatesQuery, 'page' | 'pageSize'>) =>
+      guarded(async () => {
+        const file = await downloadStaffCsv({
+          apiClient, staffAuthClient, getLocale, path: `/admin/bulk_calls/export${buildCandidatesQuery(query)}`, name: 'bulk-calls',
+        });
+        if (!file) throw { code: 'UNKNOWN' } satisfies AdminBulkCallError;
+        return file;
       }),
 
     listCandidates: (query: BulkCallCandidatesQuery) =>

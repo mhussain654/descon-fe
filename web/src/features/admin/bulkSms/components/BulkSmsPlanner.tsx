@@ -13,6 +13,8 @@ import { ORDERED_WORKFLOW_STAGE_CODES, workflowStageLabelKey } from '../../../..
 import { formatDate, formatNumber } from '../../../../../../shared/i18n/locale';
 import { interpolate } from '../../../../../../shared/i18n/interpolate';
 import type { TranslationKey } from '../../../../../../shared/i18n/translations';
+import { ExportCsvButton } from '../../exports/ExportCsvButton';
+import { adminBulkSmsClient } from '../../../../lib/admin-bulk-sms-client';
 import { useDebouncedValue } from '../../documentReviews/hooks/useDebouncedValue';
 import { QueryStateView } from '../../bulkCalls/components/QueryStateView';
 import { useBulkSmsCandidates } from '../hooks/useBulkSmsCandidates';
@@ -266,9 +268,12 @@ export function BulkSmsPlanner() {
             <EmptyState title={t('adminBulkCallEmptyTitle')} description={t(sent === 'not_sent' ? 'adminBulkSmsEmptyNotSent' : 'adminBulkCallEmptyOther')} />
           ) : (
             <>
-              <div className="mb-3 flex items-center gap-2 px-1 text-sm text-text-secondary">
-                <Users className="h-4 w-4 text-brand" aria-hidden="true" />
-                <strong className="font-semibold text-text-primary">{number(candidates.data?.pagination.totalCount ?? 0)}</strong>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-3 px-1">
+                <div className="flex items-center gap-2 text-sm text-text-secondary">
+                  <Users className="h-4 w-4 text-brand" aria-hidden="true" />
+                  <strong className="font-semibold text-text-primary">{number(candidates.data?.pagination.totalCount ?? 0)}</strong>
+                </div>
+                <ExportCsvButton download={() => adminBulkSmsClient.exportCandidates({ messageCode, ...filters })} />
               </div>
               <Card noPadding className="min-w-0 overflow-hidden">
                 <DataTable columns={columns} rows={candidates.data?.candidates ?? []} getRowId={(row) => row.id} />

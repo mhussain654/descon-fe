@@ -223,6 +223,8 @@ export interface AdminDocumentReviewError {
 
 export interface AdminDocumentReviewsClient {
   getQueue(filters: DocumentReviewQueueFilters, page: DocumentReviewQueuePage): Promise<DocumentReviewQueueResult>;
+  /** GET /api/v1/admin/document_submissions/export -- every submission matching the filters, as a CSV file. */
+  exportQueue(filters: DocumentReviewQueueFilters): Promise<{ blob: Blob; filename: string }>;
   getSubmission(submissionId: string): Promise<DocumentSubmissionDetail>;
   /** `fileId` picks one file of a multi-file document; without it the backend serves the representative file. */
   requestDocumentAccess(documentId: string, fileId?: string): Promise<DocumentAccess>;
