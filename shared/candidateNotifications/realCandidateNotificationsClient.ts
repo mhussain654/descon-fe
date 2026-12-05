@@ -5,7 +5,7 @@
 //   POST /api/v1/candidate/notification_reads
 //   PUT  /api/v1/candidate/push_device
 import type { ApiClient } from '../api-client';
-import type { CandidateNotification, CandidateNotificationsClient, NotificationTarget } from './types';
+import type { CandidateNotification, CandidateNotificationsClient, LocalizedText, NotificationTarget, PushPrompt } from './types';
 
 interface NotificationResponse {
   id: string;
@@ -35,6 +35,18 @@ function toNotification(raw: NotificationResponse): CandidateNotification {
   };
 }
 
+function toLocalizedText(raw: unknown): LocalizedText {
+  const text = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const read = (value: unknown) => (typeof value === 'string' ? value : '');
+  return { en: read(text.en), ur: read(text.ur) };
+}
+
+function toPushPrompt(raw: unknown): PushPrompt | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const prompt = raw as Record<string, unknown>;
+  return { show: prompt.show !== false, title: toLocalizedText(prompt.title), body: toLocalizedText(prompt.body) };
+}
+
 export function createCandidateNotificationsClient({ apiClient }: { apiClient: ApiClient }): CandidateNotificationsClient {
   const authorized = (accessToken: string) => ({ headers: { Authorization: `Bearer ${accessToken}` } });
 
@@ -45,7 +57,9 @@ export function createCandidateNotificationsClient({ apiClient }: { apiClient: A
         authorized(accessToken)
       );
       const unread = meta?.unread_count;
+      const pushPrompt = toPushPrompt(meta?.push_prompt);
       return {
+        ...(pushPrompt && { pushPrompt }),
         enabled: meta?.enabled === true,
         items: (data ?? []).map(toNotification),
         unreadCount: typeof unread === 'number' ? unread : 0,

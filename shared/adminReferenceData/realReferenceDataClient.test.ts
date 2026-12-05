@@ -207,3 +207,31 @@ describe('reference data client', () => {
     ]);
   });
 });
+
+describe('the app’s notification pop-up', () => {
+  const payload = { show: false, title: { en: 'Updates', ur: 'اطلاع' }, body: { en: 'Hear from us.', ur: 'خبر پائیں۔' } };
+  const settings = { show: false, titleEn: 'Updates', titleUr: 'اطلاع', bodyEn: 'Hear from us.', bodyUr: 'خبر پائیں۔' };
+
+  it('reads it', async () => {
+    const seen = respondWith(200, envelope(payload));
+
+    await expect(buildClient().getPushPrompt()).resolves.toEqual(settings);
+    expect(seen[0]?.url).toBe('http://example.test/api/v1/admin/push_permission_prompt');
+  });
+
+  it('saves the switch and trimmed wording', async () => {
+    const seen = respondWith(200, envelope(payload));
+
+    await expect(buildClient().updatePushPrompt({ ...settings, titleEn: '  Updates  ' })).resolves.toEqual(settings);
+    expect(seen[0]?.method).toBe('PATCH');
+    expect(seen[0]?.body).toEqual({
+      push_permission_prompt: { show: false, title_en: 'Updates', title_ur: 'اطلاع', body_en: 'Hear from us.', body_ur: 'خبر پائیں۔' },
+    });
+  });
+
+  it('refuses an empty answer', async () => {
+    respondWith(200, envelope(null));
+
+    await expect(buildClient().getPushPrompt()).rejects.toEqual({ code: 'UNKNOWN' });
+  });
+});

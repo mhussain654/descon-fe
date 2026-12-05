@@ -11,6 +11,7 @@ import type {
   LookupKind,
   LookupRecord,
   MobilizationProcessRecord,
+  PushPromptSettings,
   ReferenceDataClient,
   ReferenceDataError,
   ReferenceDataErrorCode,
@@ -78,6 +79,12 @@ interface ProcessResponse {
   country: ScopeRef | null;
   published_at: string | null;
   stages: Array<{ position: number; code: string; name: string; required: boolean }>;
+}
+
+interface PushPromptResponse {
+  show: boolean;
+  title: { en: string; ur: string };
+  body: { en: string; ur: string };
 }
 
 export interface RealReferenceDataClientOptions {
@@ -150,6 +157,10 @@ function toProcess(data: ProcessResponse): MobilizationProcessRecord {
     publishedAt: data.published_at,
     stages: data.stages,
   };
+}
+
+function toPushPrompt(data: PushPromptResponse): PushPromptSettings {
+  return { show: data.show === true, titleEn: data.title.en, titleUr: data.title.ur, bodyEn: data.body.en, bodyUr: data.body.ur };
 }
 
 function requirementBody(input: ChecklistRequirementInput) {
@@ -355,6 +366,30 @@ export function createReferenceDataClient(options: RealReferenceDataClientOption
         apiClient.get<ProcessResponse[]>('/admin/mobilization_processes', { headers: headers(token) })
       );
       return (data ?? []).map(toProcess);
+    },
+
+    async getPushPrompt() {
+      const data = await run((token) => apiClient.get<PushPromptResponse>('/admin/push_permission_prompt', { headers: headers(token) }));
+      return toPushPrompt(required(data));
+    },
+
+    async updatePushPrompt(input) {
+      const data = await run((token) =>
+        apiClient.patch<PushPromptResponse>(
+          '/admin/push_permission_prompt',
+          {
+            push_permission_prompt: {
+              show: input.show,
+              title_en: input.titleEn.trim(),
+              title_ur: input.titleUr.trim(),
+              body_en: input.bodyEn.trim(),
+              body_ur: input.bodyUr.trim(),
+            },
+          },
+          { headers: headers(token) }
+        )
+      );
+      return toPushPrompt(required(data));
     },
   };
 }

@@ -137,6 +137,36 @@ describe('push registration', () => {
     expect(registerPushDevice).toHaveBeenLastCalledWith('access-token', 'device-token', 'ur');
   });
 
+  it('words the pop-up as the server says, in the app’s language', async () => {
+    mockLanguage = 'ur';
+    push.getPermissionsAsync.mockResolvedValue(permission(false));
+    const pushPrompt = { show: true, title: { en: 'Server title', ur: 'سرور کا عنوان' }, body: { en: 'Server body', ur: '' } };
+    jest.mocked(useCandidateNotifications).mockReturnValue({ data: { enabled: true, pushPrompt } } as never);
+    render(ui());
+
+    expect(await screen.findByText('سرور کا عنوان')).toBeOnTheScreen();
+    // Nothing from the server for the body in Urdu: the built-in wording.
+    expect(screen.getByText('pushPermissionBody')).toBeOnTheScreen();
+  });
+
+  it('asks Android straight away, once, when the server hides the pop-up', async () => {
+    push.getPermissionsAsync.mockResolvedValue(permission(false));
+    const pushPrompt = { show: false, title: { en: 'T', ur: 'T' }, body: { en: 'B', ur: 'B' } };
+    jest.mocked(useCandidateNotifications).mockReturnValue({ data: { enabled: true, pushPrompt } } as never);
+    push.requestPermissionsAsync.mockResolvedValue(permission(false));
+    render(ui());
+
+    await waitFor(() => expect(push.requestPermissionsAsync).toHaveBeenCalledTimes(1));
+    await settle();
+    act(() => changeAppState('active'));
+    await settle();
+
+    expect(push.requestPermissionsAsync).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('T')).toBeNull();
+    expect(registerPushDevice).not.toHaveBeenCalled();
+    expect(await AsyncStorage.getItem(PUSH_EXPLAINED_KEY)).toBe('true');
+  });
+
   it('explains first, and only then asks Android for permission', async () => {
     push.getPermissionsAsync.mockResolvedValue(permission(false));
     render(ui());

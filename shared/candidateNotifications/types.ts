@@ -17,7 +17,18 @@ export interface CandidateNotification {
   createdAt: string;
 }
 
+/** The pop-up shown before Android's notification question, as the server words it. */
+export interface PushPrompt {
+  /** False: no pop-up, ask Android straight away. */
+  show: boolean;
+  /** An empty string means the server gave none: the app uses its built-in wording. */
+  title: LocalizedText;
+  body: LocalizedText;
+}
+
 export interface CandidateNotificationList {
+  /** Missing from a server that does not send it: the app shows its built-in pop-up. */
+  pushPrompt?: PushPrompt;
   /** False while staff have notifications switched off: the app shows no bell. */
   enabled: boolean;
   items: CandidateNotification[];

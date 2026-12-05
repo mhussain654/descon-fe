@@ -125,6 +125,15 @@ export interface MobilizationProcessRecord {
   stages: Array<{ position: number; code: string; name: string; required: boolean }>;
 }
 
+/** The app's "allow notifications" pop-up. */
+export interface PushPromptSettings {
+  show: boolean;
+  titleEn: string;
+  titleUr: string;
+  bodyEn: string;
+  bodyUr: string;
+}
+
 export interface ReferenceDataClient {
   listLookups(kind: LookupKind): Promise<LookupRecord[]>;
   createLookup(kind: LookupKind, input: LookupInput): Promise<LookupRecord>;
@@ -140,4 +149,6 @@ export interface ReferenceDataClient {
   listWorkflowStages(): Promise<WorkflowStageRecord[]>;
   updateWorkflowStage(code: string, names: { nameEn: string; nameUr: string }): Promise<WorkflowStageRecord>;
   listMobilizationProcesses(): Promise<MobilizationProcessRecord[]>;
+  getPushPrompt(): Promise<PushPromptSettings>;
+  updatePushPrompt(input: PushPromptSettings): Promise<PushPromptSettings>;
 }
