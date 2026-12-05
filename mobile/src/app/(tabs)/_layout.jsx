@@ -1,10 +1,12 @@
 import { Tabs } from "expo-router";
+import { StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { House, Files, ClipboardList, Bell, UserRound } from "lucide-react-native";
 import { RequireAuth } from "../../features/auth/RequireAuth";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useCandidateNotifications } from "../../features/candidate/notifications/hooks/useCandidateNotifications";
 import { getFontFamily } from "../../design-system";
+import { Text } from "../../design-system/Text";
 import { isDarkTheme, themed } from '../../design-system/theme';
 
 // Every candidate tab renders through this layout, so guarding here protects
@@ -30,7 +32,7 @@ function TabNavigator() {
   const barContentHeight = isUrdu ? 70 : 60;
   // Developers choose in the admin whether the notifications tab is there.
   const notifications = useCandidateNotifications().data;
-  const showAlerts = notifications?.showTab === true;
+  const showNotifications = notifications?.showTab === true;
   const unread = notifications?.unreadCount ?? 0;
 
   return (
@@ -86,11 +88,27 @@ function TabNavigator() {
         }}
       />
       <Tabs.Screen
-        name="alerts"
+        name="inbox"
         options={{
-          title: t("tabAlerts"),
+          title: t("notificationsTitle"),
+          // "Notifications" is too long for a fifth of a narrow phone, so it
+          // shrinks to fit instead of being cut off. The Urdu word is short.
+          ...(isUrdu
+            ? null
+            : {
+                tabBarLabel: ({ color }) => (
+                  <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.75}
+                    style={[styles.fittedLabel, { color, fontFamily: getFontFamily(language, "semibold") }]}
+                  >
+                    {t("notificationsTitle")}
+                  </Text>
+                ),
+              }),
           // null takes the tab out of the bar.
-          href: showAlerts ? undefined : null,
+          href: showNotifications ? undefined : null,
           tabBarIcon: ({ color }) => <Bell color={color} size={22} />,
           tabBarBadge: unread > 0 ? (unread > 9 ? "9+" : unread) : undefined,
         }}
@@ -105,3 +123,8 @@ function TabNavigator() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  // Matches tabBarLabelStyle, across the whole tab so there is a width to fit.
+  fittedLabel: { alignSelf: "stretch", textAlign: "center", fontSize: 11, lineHeight: 14, fontWeight: "600" },
+});
