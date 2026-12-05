@@ -10,4 +10,5 @@ export const adminReferenceDataQueries = {
   workflowStages: (locale: Language) => ['adminReferenceData', 'workflowStages', locale] as const,
   mobilizationProcesses: (locale: Language) => ['adminReferenceData', 'mobilizationProcesses', locale] as const,
   pushPrompt: (locale: Language) => ['adminReferenceData', 'pushPrompt', locale] as const,
+  notificationSettings: (locale: Language) => ['adminReferenceData', 'notificationSettings', locale] as const,
 };

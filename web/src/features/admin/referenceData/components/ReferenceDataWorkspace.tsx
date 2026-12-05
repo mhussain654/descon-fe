@@ -5,11 +5,12 @@ import { FilterChip } from '../../../../design-system';
 import type { TranslationKey } from '../../../../../../shared/i18n/translations';
 import { ChecklistSection } from './ChecklistSection';
 import { LookupSection } from './LookupSection';
+import { NotificationSettingsSection } from './NotificationSettingsSection';
 import { PushPromptSection } from './PushPromptSection';
 import { RolePermissionsSection } from './RolePermissionsSection';
 import { WorkflowStagesSection } from './WorkflowStagesSection';
 
-export const REFERENCE_DATA_TABS = ['countries', 'projects', 'crafts', 'roles', 'checklists', 'stages', 'popup'] as const;
+export const REFERENCE_DATA_TABS = ['countries', 'projects', 'crafts', 'roles', 'checklists', 'stages', 'popup', 'notifications'] as const;
 export type ReferenceDataTab = (typeof REFERENCE_DATA_TABS)[number];
 
 const TAB_LABEL_KEYS: Record<ReferenceDataTab, TranslationKey> = {
@@ -20,12 +21,14 @@ const TAB_LABEL_KEYS: Record<ReferenceDataTab, TranslationKey> = {
   checklists: 'adminRefDataTabChecklists',
   stages: 'adminRefDataTabStages',
   popup: 'adminRefDataTabPopup',
+  notifications: 'adminRefDataTabNotifications',
 };
 
 /**
  * Advanced settings (route /admin/reference-data): countries, projects, crafts, role
- * permissions, document checklists, workflow stage names and the app's
- * notification permission pop-up. The tab is kept in the URL (?tab=). The backend (manage_reference_data) is the real
+ * permissions, document checklists, workflow stage names, the app's
+ * notification permission pop-up and its automatic notifications. The tab is
+ * kept in the URL (?tab=). The backend (manage_reference_data) is the real
  * boundary; the route and nav link are hidden from everyone else.
  */
 export function ReferenceDataWorkspace() {
@@ -63,6 +66,7 @@ export function ReferenceDataWorkspace() {
       {tab === 'checklists' ? <ChecklistSection /> : null}
       {tab === 'stages' ? <WorkflowStagesSection /> : null}
       {tab === 'popup' ? <PushPromptSection /> : null}
+      {tab === 'notifications' ? <NotificationSettingsSection /> : null}
     </div>
   );
 }

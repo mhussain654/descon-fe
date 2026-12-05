@@ -10,6 +10,8 @@ import type {
   LookupKind,
   LookupRecord,
   MobilizationProcessRecord,
+  NotificationSettingInput,
+  NotificationSettingRecord,
   PushPromptSettings,
   ReferenceDataError,
   RolePermissionsMatrix,
@@ -136,5 +138,22 @@ export function useUpdatePushPrompt() {
   return useMutation<PushPromptSettings, ReferenceDataError, PushPromptSettings>({
     mutationFn: (input) => adminReferenceDataClient.updatePushPrompt(input),
     onSuccess: invalidate,
+  });
+}
+
+export function useNotificationSettings() {
+  const { language } = useLanguage();
+  return useQuery<NotificationSettingRecord[], ReferenceDataError>({
+    queryKey: adminReferenceDataQueries.notificationSettings(language),
+    queryFn: () => adminReferenceDataClient.listNotificationSettings(),
+  });
+}
+
+export function useUpdateNotificationSetting() {
+  const invalidate = useInvalidateAll();
+  return useMutation<NotificationSettingRecord, ReferenceDataError, { code: string; input: NotificationSettingInput }>({
+    mutationFn: ({ code, input }) => adminReferenceDataClient.updateNotificationSetting(code, input),
+    // Returned so a switch keeps showing the new value until the list has it.
+    onSuccess: () => invalidate(),
   });
 }

@@ -36,7 +36,8 @@ on iOS and Android only).
 - **States**: `LoadingState`, `EmptyState`, `ErrorState`, `RetryBanner`
   (non-blocking, for a failed background refresh with cached data still
   visible), `OfflineState`, `ForbiddenState`, `SessionExpiredState`.
-- **Overlays**: `ConfirmDialog` (built on RN's `Modal`), `toast`
+- **Overlays**: `ConfirmDialog` (built on RN's `Modal`; each text takes
+  the font of its own script), `toast`
   (success/error/warning/info, via `sonner-native`; mount `<Toaster />` once
   near the app root -- see `src/app/_layout.jsx`).
 - **Lists**: `List` -- a `FlatList` wrapper with built-in loading/empty/

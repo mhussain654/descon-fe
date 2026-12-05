@@ -45,6 +45,17 @@ export function getFontFamily(language: string, weight: FontWeightToken = 'regul
   return FONT_FAMILIES[language === 'ur' ? 'ur' : 'en'][weight];
 }
 
+/** Arabic-script ranges, which Urdu is written in. */
+const URDU_SCRIPT = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFC]/;
+
+/**
+ * The font language a piece of text needs, whatever the app's language is. For
+ * wording typed by staff, which may be Urdu in an English field or the reverse.
+ */
+export function scriptLanguage(text: string): 'en' | 'ur' {
+  return URDU_SCRIPT.test(text) ? 'ur' : 'en';
+}
+
 /**
  * Loads every font family this app renders text in, for both supported
  * languages. Call once, at the app root (`_layout.jsx`) -- gate splash-hide

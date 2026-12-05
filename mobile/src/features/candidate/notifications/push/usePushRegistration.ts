@@ -1,25 +1,50 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { useAuth } from '../../../../contexts/AuthContext';
 import { useLanguage } from '../../../../contexts/LanguageContext';
 import { candidateNotificationsClient } from '../../../../lib/candidate-notifications-client';
 import { useCandidateNotifications } from '../hooks/useCandidateNotifications';
 import type { PushModule } from './loadPushModule';
 
-/** Set once the candidate has answered our explanation, so it is not shown again. */
-export const PUSH_EXPLAINED_KEY = 'descon.pushPermissionExplained';
+/** Set once the app has asked Android without our pop-up, so that happens only once. */
+export const PUSH_ASKED_DIRECTLY_KEY = 'descon.pushPermissionAskedDirectly';
+
+/** Set once the candidate has answered Android's question: allowed, or tapped "Don't allow". */
+export const PUSH_ANSWERED_KEY = 'descon.pushPermissionAnswered';
+
+/** Android 13 is the first with a notification question of its own. */
+const FIRST_ASKING_ANDROID = 33;
 
 /** Matches the channel the server sends to (and app.json's default channel). */
 const CHANNEL_ID = 'default';
 
+const rememberAnswer = () =>
+  AsyncStorage.setItem(PUSH_ANSWERED_KEY, 'true').catch(() => {
+    // Worst case the pop-up is shown once more.
+  });
+
+/**
+ * Whether asking can still bring up Android's question. The library also says
+ * "cannot ask again" for a question the candidate closed without answering,
+ * which Android will show again.
+ */
+async function canStillAsk({ canAskAgain }: { canAskAgain: boolean }) {
+  if (canAskAgain) return true;
+  if (Number(Platform.Version) < FIRST_ASKING_ANDROID) return false;
+  return !(await AsyncStorage.getItem(PUSH_ANSWERED_KEY));
+}
+
 /**
  * Gives the server this phone's push address and the app's language while staff
- * have notifications switched on, again if the language changes. Android's
- * permission question is asked only once: after our own explanation, or
- * straight away when the server has switched that pop-up off. A candidate who
- * later allows notifications in the phone's settings is picked up on their next
- * return to the app.
+ * have notifications switched on, again if the language changes.
+ *
+ * Until notifications are allowed, our explanation is shown each time the app is
+ * opened: Allow goes on to Android's own question, Not now waits for the next
+ * opening. After two refusals of its question Android stops asking, and then
+ * neither is shown; closing the question unanswered is not a refusal. When the server has switched the explanation off, Android
+ * is asked straight away, once. A candidate who later allows notifications in
+ * the phone's settings is picked up on their next return to the app.
  *
  * A failure (offline, no Google Play services) is silent and tried again on
  * the next return to the app: the same news is in the app's notification list.
@@ -33,6 +58,9 @@ export function usePushRegistration(push: PushModule) {
   const explains = prompt?.show !== false;
   const [isExplaining, setExplaining] = useState(false);
   const registeredLanguage = useRef<string | null>(null);
+  // Once per opening of the app: coming back from the camera, another app or
+  // Android's own question is not opening it again.
+  const asked = useRef(false);
   const channelName = t('notificationsTitle');
 
   const send = useCallback(
@@ -48,21 +76,31 @@ export function usePushRegistration(push: PushModule) {
     await send(String(data));
   }, [push, send]);
 
-  const answer = useCallback(() => {
+  const dismiss = useCallback(() => {
+    asked.current = true;
     setExplaining(false);
-    AsyncStorage.setItem(PUSH_EXPLAINED_KEY, 'true').catch(() => {
-      // Worst case the explanation is shown once more.
-    });
   }, []);
 
   const allow = useCallback(async () => {
-    answer();
+    dismiss();
     try {
-      if ((await push.requestPermissionsAsync()).granted) await sendDeviceToken();
+      const answer = await push.requestPermissionsAsync();
+      // Not granted yet still able to ask means a real "Don't allow".
+      if (answer.granted || answer.canAskAgain) await rememberAnswer();
+      if (answer.granted) await sendDeviceToken();
     } catch {
       // Tried again on the next return to the app.
     }
-  }, [answer, push, sendDeviceToken]);
+  }, [dismiss, push, sendDeviceToken]);
+
+  /** The pop-up is switched off: Android's question alone, and only once ever. */
+  const askDirectly = useCallback(async () => {
+    if (await AsyncStorage.getItem(PUSH_ASKED_DIRECTLY_KEY)) return;
+    AsyncStorage.setItem(PUSH_ASKED_DIRECTLY_KEY, 'true').catch(() => {
+      // Worst case Android is asked once more.
+    });
+    await allow();
+  }, [allow]);
 
   const register = useCallback(async () => {
     if (registeredLanguage.current === language) return;
@@ -73,15 +111,18 @@ export function usePushRegistration(push: PushModule) {
         importance: push.AndroidImportance.HIGH,
       });
       const permission = await push.getPermissionsAsync();
-      if (permission.granted) await sendDeviceToken();
-      else if (permission.canAskAgain && !(await AsyncStorage.getItem(PUSH_EXPLAINED_KEY))) {
+      if (permission.granted) {
+        // Turning them off later in the phone's settings is then the candidate's choice.
+        await rememberAnswer();
+        await sendDeviceToken();
+      } else if (!asked.current && (await canStillAsk(permission))) {
         if (explains) setExplaining(true);
-        else await allow();
+        else await askDirectly();
       }
     } catch {
       // Tried again on the next return to the app.
     }
-  }, [push, language, channelName, sendDeviceToken, explains, allow]);
+  }, [push, language, channelName, sendDeviceToken, explains, askDirectly]);
 
   useEffect(() => {
     if (!switchedOn) return undefined;
@@ -103,5 +144,5 @@ export function usePushRegistration(push: PushModule) {
   }, [switchedOn, push, register, send]);
 
   // A pop-up already on screen closes if the server switches it off meanwhile.
-  return { isExplaining: isExplaining && explains, prompt, allow, decline: answer };
+  return { isExplaining: isExplaining && explains, prompt, allow, notNow: dismiss };
 }

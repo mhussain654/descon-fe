@@ -11,6 +11,8 @@ import type {
   LookupKind,
   LookupRecord,
   MobilizationProcessRecord,
+  NotificationSettingInput,
+  NotificationSettingRecord,
   PushPromptSettings,
   ReferenceDataClient,
   ReferenceDataError,
@@ -87,6 +89,20 @@ interface PushPromptResponse {
   body: { en: string; ur: string };
 }
 
+interface NotificationSettingResponse {
+  message_code: string;
+  label: string;
+  group: string;
+  group_label: string;
+  in_app_enabled: boolean;
+  push_enabled: boolean;
+  placeholders: string[];
+  reworded: boolean;
+  title: { en: string; ur: string };
+  body: { en: string; ur: string };
+  plain_body: { en: string; ur: string } | null;
+}
+
 export interface RealReferenceDataClientOptions {
   apiClient: ApiClient;
   staffAuthClient: StaffAuthClient;
@@ -161,6 +177,42 @@ function toProcess(data: ProcessResponse): MobilizationProcessRecord {
 
 function toPushPrompt(data: PushPromptResponse): PushPromptSettings {
   return { show: data.show === true, titleEn: data.title.en, titleUr: data.title.ur, bodyEn: data.body.en, bodyUr: data.body.ur };
+}
+
+function toNotificationSetting(data: NotificationSettingResponse): NotificationSettingRecord {
+  return {
+    code: data.message_code,
+    label: data.label,
+    group: data.group,
+    groupLabel: data.group_label,
+    inApp: data.in_app_enabled === true,
+    push: data.push_enabled === true,
+    placeholders: data.placeholders,
+    reworded: data.reworded,
+    title: data.title,
+    body: data.body,
+    plainBody: data.plain_body,
+  };
+}
+
+const NOTIFICATION_FIELDS: Array<[keyof NotificationSettingInput, string]> = [
+  ['inApp', 'in_app_enabled'],
+  ['push', 'push_enabled'],
+  ['titleEn', 'title_en'],
+  ['titleUr', 'title_ur'],
+  ['bodyEn', 'body_en'],
+  ['bodyUr', 'body_ur'],
+  ['plainBodyEn', 'plain_body_en'],
+  ['plainBodyUr', 'plain_body_ur'],
+];
+
+function notificationSettingBody(input: NotificationSettingInput) {
+  return Object.fromEntries(
+    NOTIFICATION_FIELDS.filter(([key]) => input[key] !== undefined).map(([key, field]) => {
+      const value = input[key];
+      return [field, typeof value === 'string' ? value.trim() : value];
+    })
+  );
 }
 
 function requirementBody(input: ChecklistRequirementInput) {
@@ -390,6 +442,24 @@ export function createReferenceDataClient(options: RealReferenceDataClientOption
         )
       );
       return toPushPrompt(required(data));
+    },
+
+    async listNotificationSettings() {
+      const data = await run((token) =>
+        apiClient.get<NotificationSettingResponse[]>('/admin/candidate_notification_settings', { headers: headers(token) })
+      );
+      return (data ?? []).map(toNotificationSetting);
+    },
+
+    async updateNotificationSetting(code, input) {
+      const data = await run((token) =>
+        apiClient.patch<NotificationSettingResponse>(
+          `/admin/candidate_notification_settings/${encodeURIComponent(code)}`,
+          { candidate_notification_setting: notificationSettingBody(input) },
+          { headers: headers(token) }
+        )
+      );
+      return toNotificationSetting(required(data));
     },
   };
 }

@@ -30,6 +30,8 @@ vi.mock("../../../lib/admin-reference-data-client", () => ({
     listMobilizationProcesses: vi.fn(),
     getPushPrompt: vi.fn(),
     updatePushPrompt: vi.fn(),
+    listNotificationSettings: vi.fn(),
+    updateNotificationSetting: vi.fn(),
   },
 }));
 
@@ -333,5 +335,94 @@ describe("AdminReferenceDataPage", () => {
 
     expect(await screen.findByText("Title is too long")).toBeInTheDocument();
     expect(screen.getByLabelText("Title (English)")).toHaveValue("A new title");
+  });
+
+  const fee = {
+    code: "fee_pending", label: "Fee becomes due", group: "fee", groupLabel: "Fee", inApp: true, push: true, placeholders: [], reworded: false,
+    title: { en: "Fee payment due", ur: "فیس باقی ہے" }, body: { en: "Please pay your fee.", ur: "فیس ادا کریں۔" }, plainBody: null,
+  };
+  const qvc = {
+    code: "qvc_appointment", label: "QVC appointment booked", group: "qvc", groupLabel: "Qatar Visa Center", inApp: false, push: false,
+    placeholders: ["date"], reworded: true, title: { en: "QVC appointment", ur: "کیو وی سی" }, body: { en: "On %{date}.", ur: "%{date} کو۔" },
+    plainBody: { en: "Booked.", ur: "بک ہو گئی۔" },
+  };
+
+  it("lists the automatic notifications by group and saves a switch on its own", async () => {
+    client.listNotificationSettings.mockResolvedValueOnce([fee, qvc]).mockResolvedValue([fee, { ...qvc, push: true }]);
+    client.updateNotificationSetting.mockResolvedValue({ ...qvc, push: true });
+    renderAt("/admin/reference-data?tab=notifications", await signInAs(DEVELOPER));
+
+    expect(await screen.findByRole("region", { name: "Fee" })).toHaveTextContent("Fee becomes due");
+    expect(screen.getByRole("region", { name: "Qatar Visa Center" })).toHaveTextContent("QVC appointment booked");
+    expect(screen.getByRole("checkbox", { name: "In app: Fee becomes due" })).toBeChecked();
+    const push = screen.getByRole("checkbox", { name: "Phone push: QVC appointment booked" });
+    expect(push).not.toBeChecked();
+
+    fireEvent.click(push);
+
+    await waitFor(() => expect(client.updateNotificationSetting).toHaveBeenCalledWith("qvc_appointment", { push: true }));
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: "Phone push: QVC appointment booked" })).toBeEnabled());
+    expect(screen.getByRole("checkbox", { name: "Phone push: QVC appointment booked" })).toBeChecked();
+  });
+
+  it("shows why a switch could not be saved, leaving it as it was", async () => {
+    client.listNotificationSettings.mockResolvedValue([fee]);
+    client.updateNotificationSetting.mockRejectedValue({ code: "SERVER_ERROR" });
+    renderAt("/admin/reference-data?tab=notifications", await signInAs(DEVELOPER));
+
+    fireEvent.click(await screen.findByRole("checkbox", { name: "In app: Fee becomes due" }));
+
+    expect(await screen.findByText("Could not save the change. Try again.")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "In app: Fee becomes due" })).toBeChecked();
+  });
+
+  it("rewords a notification, naming the values its message may include", async () => {
+    client.listNotificationSettings.mockResolvedValue([qvc]);
+    client.updateNotificationSetting.mockResolvedValue(qvc);
+    renderAt("/admin/reference-data?tab=notifications", await signInAs(DEVELOPER));
+
+    fireEvent.click(await screen.findByRole("button", { name: "Edit wording: QVC appointment booked" }));
+    expect(screen.getByText("%{date}")).toBeInTheDocument();
+    expect(screen.getByLabelText("Message (Urdu)")).toHaveAttribute("dir", "rtl");
+    expect(screen.getByLabelText("Message when the details are not known (English)")).toHaveValue("Booked.");
+    fireEvent.change(screen.getByLabelText("Message (English)"), { target: { value: "Come on %{date}." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(client.updateNotificationSetting).toHaveBeenCalledWith("qvc_appointment", {
+        titleEn: "QVC appointment", titleUr: "کیو وی سی", bodyEn: "Come on %{date}.", bodyUr: "%{date} کو۔",
+        plainBodyEn: "Booked.", plainBodyUr: "بک ہو گئی۔",
+      })
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("goes back to the built-in wording by sending every text blank", async () => {
+    client.listNotificationSettings.mockResolvedValue([qvc]);
+    client.updateNotificationSetting.mockResolvedValue({ ...qvc, reworded: false });
+    renderAt("/admin/reference-data?tab=notifications", await signInAs(DEVELOPER));
+
+    fireEvent.click(await screen.findByRole("button", { name: "Edit wording: QVC appointment booked" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use built-in wording" }));
+
+    await waitFor(() =>
+      expect(client.updateNotificationSetting).toHaveBeenCalledWith("qvc_appointment", {
+        titleEn: "", titleUr: "", bodyEn: "", bodyUr: "", plainBodyEn: "", plainBodyUr: "",
+      })
+    );
+  });
+
+  it("keeps the dialog open with the server's message when new wording is refused", async () => {
+    client.listNotificationSettings.mockResolvedValue([fee]);
+    client.updateNotificationSetting.mockRejectedValue({ code: "VALIDATION_FAILED", message: "Title is too long" });
+    renderAt("/admin/reference-data?tab=notifications", await signInAs(DEVELOPER));
+
+    fireEvent.click(await screen.findByRole("button", { name: "Edit wording: Fee becomes due" }));
+    expect(screen.queryByRole("button", { name: "Use built-in wording" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Message when the details are not known (English)")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText("Title is too long")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 });

@@ -32,14 +32,15 @@ export function PushNotifications() {
 function SignedInPushNotifications({ push }: { push: PushModule }) {
   const { t, language } = useLanguage();
   useNotificationTaps(push);
-  const { isExplaining, prompt, allow, decline } = usePushRegistration(push);
+  const { isExplaining, prompt, allow, notNow } = usePushRegistration(push);
   const locale = language === 'ur' ? 'ur' : 'en';
 
   return (
     <ConfirmDialog
       open={isExplaining}
+      // The Not now button, Android's back button and a tap outside.
       onOpenChange={(open) => {
-        if (!open) decline();
+        if (!open) notNow();
       }}
       // The server's wording; the built-in one covers a server that sends none.
       title={prompt?.title[locale] || t('pushPermissionTitle')}
@@ -47,7 +48,6 @@ function SignedInPushNotifications({ push }: { push: PushModule }) {
       confirmLabel={t('pushPermissionAllow')}
       cancelLabel={t('pushPermissionNotNow')}
       onConfirm={allow}
-      language={language}
     />
   );
 }
