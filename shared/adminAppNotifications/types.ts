@@ -9,7 +9,12 @@ import type { StaffActorRef } from '../staffActors/staffActor';
 export const APP_ANNOUNCEMENT_LIMITS = { title: 80, body: 500, chosenCandidates: 100 } as const;
 
 export interface AppNotificationSetting {
+  /** Notifications are on at all. */
   inAppEnabled: boolean;
+  /** While on: the app shows the bell on its Home screen. */
+  bellEnabled: boolean;
+  /** While on: the app shows a notifications tab in its bottom bar. */
+  tabEnabled: boolean;
 }
 
 /** Who a message is for: everyone (optionally narrowed), or candidates picked by hand. */
@@ -90,7 +95,8 @@ export interface AdminAppNotificationsError {
 
 export interface AdminAppNotificationsClient {
   getSetting(): Promise<AppNotificationSetting>;
-  setInAppEnabled(inAppEnabled: boolean): Promise<AppNotificationSetting>;
+  /** Changes only the switches given. */
+  updateSetting(changes: Partial<AppNotificationSetting>): Promise<AppNotificationSetting>;
   countRecipients(audience: AppAnnouncementAudience): Promise<number>;
   send(input: SendAppAnnouncementInput): Promise<AppAnnouncement>;
   list(page: number): Promise<AppAnnouncementPage>;

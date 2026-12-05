@@ -36,6 +36,8 @@ describe('candidate notifications client', () => {
 
     expect(await client.list('token')).toEqual({
       enabled: true,
+      showBell: true,
+      showTab: false,
       items: [
         {
           id: 'n-1', messageCode: 'fee_pending', target: 'payment', title: RAW.title, body: RAW.body,
@@ -45,6 +47,14 @@ describe('candidate notifications client', () => {
       unreadCount: 3,
     });
     expect(calls).toEqual([['/candidate/notifications?page[size]=50', AUTH]]);
+  });
+
+  it('reads where to show them: the bell, the tab, both or neither', async () => {
+    for (const [bell, tab] of [[true, false], [false, true], [true, true], [false, false]]) {
+      const { client } = setup([], { enabled: true, show_bell: bell, show_tab: tab });
+
+      expect(await client.list('token')).toMatchObject({ showBell: bell, showTab: tab });
+    }
   });
 
   it('reads the server’s “allow notifications” pop-up, keeping blanks where it gave nothing', async () => {
@@ -64,7 +74,7 @@ describe('candidate notifications client', () => {
     const list = await unknown.client.list('token');
     expect(list.items[0].target).toBe('status');
     expect(list.unreadCount).toBe(0);
-    expect(await empty.client.list('token')).toEqual({ enabled: false, items: [], unreadCount: 0 });
+    expect(await empty.client.list('token')).toEqual({ enabled: false, showBell: false, showTab: false, items: [], unreadCount: 0 });
   });
 
   it('keeps a message with no screen to open', async () => {

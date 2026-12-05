@@ -10,7 +10,7 @@ import { CandidateNotificationsCard } from "./CandidateNotificationsCard";
 vi.mock("../../../../lib/admin-app-notifications-client", () => ({
   adminAppNotificationsClient: {
     getSetting: vi.fn(),
-    setInAppEnabled: vi.fn(),
+    updateSetting: vi.fn(),
     countRecipients: vi.fn(),
     send: vi.fn(),
     list: vi.fn(),
@@ -53,7 +53,7 @@ function announcement(overrides: Partial<AppAnnouncement> = {}): AppAnnouncement
 }
 
 async function renderPage({ enabled = true, sent = [] as AppAnnouncement[] } = {}) {
-  client.getSetting.mockResolvedValue({ inAppEnabled: enabled });
+  client.getSetting.mockResolvedValue({ inAppEnabled: enabled, bellEnabled: true, tabEnabled: false });
   client.list.mockResolvedValue({ announcements: sent, page: 1, totalPages: 1 });
   renderWithStaff(await signInAs(ADMIN), <AppNotificationsPage />);
   await screen.findByRole("switch", { name: "Notifications in the app" });
@@ -70,7 +70,7 @@ const candidateBox = () => screen.getByRole("combobox", { name: "Candidates" });
 
 describe("AppNotificationsPage", () => {
   it("turns notifications on, which allows sending", async () => {
-    client.setInAppEnabled.mockResolvedValue({ inAppEnabled: true });
+    client.updateSetting.mockResolvedValue({ inAppEnabled: true, bellEnabled: true, tabEnabled: false });
     await renderPage({ enabled: false });
     write();
     expect(screen.getByText("Turn notifications on to send a message.")).toBeInTheDocument();
@@ -79,8 +79,28 @@ describe("AppNotificationsPage", () => {
     fireEvent.click(screen.getByRole("switch"));
 
     await waitFor(() => expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true"));
-    expect(client.setInAppEnabled).toHaveBeenCalledWith(true);
+    expect(client.updateSetting).toHaveBeenCalledWith({ inAppEnabled: true });
     expect(reviewButton()).toBeEnabled();
+  });
+
+  it("sets the bell and the tab each on its own", async () => {
+    client.updateSetting.mockResolvedValue({ inAppEnabled: true, bellEnabled: true, tabEnabled: true });
+    await renderPage();
+    const bell = screen.getByRole("checkbox", { name: "Bell on the Home screen" });
+    const tab = screen.getByRole("checkbox", { name: "Alerts tab in the bottom bar" });
+    expect(bell).toBeChecked();
+    expect(tab).not.toBeChecked();
+
+    fireEvent.click(tab);
+
+    await waitFor(() => expect(client.updateSetting).toHaveBeenCalledWith({ tabEnabled: true }));
+    await waitFor(() => expect(tab).toBeChecked());
+    expect(bell).toBeChecked();
+    await waitFor(() => expect(bell).toBeEnabled());
+
+    fireEvent.click(bell);
+
+    await waitFor(() => expect(client.updateSetting).toHaveBeenLastCalledWith({ bellEnabled: false }));
   });
 
   it("shows how many it will reach, then sends once confirmed", async () => {

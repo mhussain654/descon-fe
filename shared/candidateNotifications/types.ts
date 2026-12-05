@@ -29,8 +29,12 @@ export interface PushPrompt {
 export interface CandidateNotificationList {
   /** Missing from a server that does not send it: the app shows its built-in pop-up. */
   pushPrompt?: PushPrompt;
-  /** False while staff have notifications switched off: the app shows no bell. */
+  /** False while staff have notifications switched off. */
   enabled: boolean;
+  /** Whether the app shows the bell on its Home screen. Developers set it in the admin. */
+  showBell: boolean;
+  /** Whether the app shows the notifications tab in its bottom bar. Developers set it in the admin. */
+  showTab: boolean;
   items: CandidateNotification[];
   /** All unread notifications, not only the ones in `items`. */
   unreadCount: number;

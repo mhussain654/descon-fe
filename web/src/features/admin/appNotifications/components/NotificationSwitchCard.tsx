@@ -1,12 +1,17 @@
 import { useLanguage } from '../../../../contexts/LanguageContext';
 import { Card, ValidationMessage } from '../../../../design-system';
 import type { AppNotificationSetting } from '../../../../lib/admin-app-notifications-client';
-import { useSetInAppNotifications } from '../hooks/useAppNotifications';
+import { useUpdateAppNotificationSetting } from '../hooks/useAppNotifications';
 
-/** The one switch for the app's notification bell; saved as soon as it is clicked. */
+const PLACES = [
+  ['bellEnabled', 'adminAppNotificationsBellLabel'],
+  ['tabEnabled', 'adminAppNotificationsTabLabel'],
+] as const;
+
+/** Notifications on or off, and where the app shows them; each is saved as soon as it is clicked. */
 export function NotificationSwitchCard({ setting }: { setting: AppNotificationSetting }) {
   const { t } = useLanguage();
-  const update = useSetInAppNotifications();
+  const update = useUpdateAppNotificationSetting();
   const on = setting.inAppEnabled;
 
   return (
@@ -27,7 +32,7 @@ export function NotificationSwitchCard({ setting }: { setting: AppNotificationSe
             aria-labelledby="app-notifications-switch"
             aria-describedby="app-notifications-switch-state"
             disabled={update.isPending}
-            onClick={() => update.mutate(!on)}
+            onClick={() => update.mutate({ inAppEnabled: !on })}
             className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 ${on ? 'bg-brand' : 'bg-border'}`}
           >
             <span
@@ -36,6 +41,26 @@ export function NotificationSwitchCard({ setting }: { setting: AppNotificationSe
             />
           </button>
         </div>
+      </div>
+      <div className="mt-4 border-t border-border pt-4">
+        <fieldset aria-describedby="app-notifications-places-help">
+          <legend className="text-sm font-medium text-text-primary">{t('adminAppNotificationsPlacesTitle')}</legend>
+          <p id="app-notifications-places-help" className="mt-1 text-xs text-text-secondary">{t('adminAppNotificationsPlacesHelp')}</p>
+          <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-6">
+            {PLACES.map(([key, label]) => (
+              <label key={key} className="flex items-center gap-2 text-sm text-text-primary">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4"
+                  checked={(update.isPending ? update.variables[key] : undefined) ?? setting[key]}
+                  disabled={update.isPending}
+                  onChange={(event) => update.mutate({ [key]: event.target.checked })}
+                />
+                {t(label)}
+              </label>
+            ))}
+          </div>
+        </fieldset>
       </div>
       {update.isError ? <ValidationMessage>{update.error.message || t('somethingWentWrong')}</ValidationMessage> : null}
     </Card>

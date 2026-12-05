@@ -6,6 +6,7 @@ import { AuthProvider } from "../contexts/AuthContext";
 import { LanguageProvider } from "../contexts/LanguageContext";
 import { candidateNotificationsClient } from "../lib/candidate-notifications-client";
 import { createQueryClientTestLifecycle } from "../testSupport/queryClientTestLifecycle";
+import { NotificationsScreen } from "../features/candidate/notifications/NotificationsScreen";
 import NotificationsRoute from "./notifications";
 
 const TEST_SAFE_AREA_METRICS = {
@@ -62,13 +63,13 @@ const OLD = {
   read: true,
 };
 
-function renderScreen() {
+function renderScreen(screenElement = <NotificationsRoute />) {
   return lifecycle.trackRender(render(
     <SafeAreaProvider initialMetrics={TEST_SAFE_AREA_METRICS}>
       <QueryClientProvider client={lifecycle.createTestQueryClient()}>
         <LanguageProvider>
           <AuthProvider>
-            <NotificationsRoute />
+            {screenElement}
           </AuthProvider>
         </LanguageProvider>
       </QueryClientProvider>
@@ -140,6 +141,17 @@ describe("Notifications screen", () => {
     const text = await screen.findByText(/پاسپورٹ لائیں۔/);
 
     expect(StyleSheet.flatten(text.props.style)).toMatchObject({ fontFamily: "NotoNastaliqUrdu_400Regular", textAlign: "right" });
+  });
+
+  it("has a way back when opened from the bell, and none as a tab", async () => {
+    renderScreen();
+    expect(await screen.findByLabelText("Go back")).toBeTruthy();
+    screen.unmount();
+
+    renderScreen(<NotificationsScreen />);
+
+    expect(await screen.findByText("Fee payment due")).toBeTruthy();
+    expect(screen.queryByLabelText("Go back")).toBeNull();
   });
 
   it("marks all as read", async () => {

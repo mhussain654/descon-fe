@@ -816,7 +816,7 @@ describe("DashboardScreen", () => {
     candidateProfileClient.getProfile.mockResolvedValue(profilePayload());
     candidateDocumentsClient.getChecklist.mockResolvedValue([]);
     applicationProgressClient.getProgress.mockResolvedValue(progress());
-    candidateNotificationsClient.list.mockResolvedValue({ enabled: true, items: [], unreadCount: 12 });
+    candidateNotificationsClient.list.mockResolvedValue({ enabled: true, showBell: true, showTab: false, items: [], unreadCount: 12 });
     renderDashboardScreen();
 
     fireEvent.press(await screen.findByLabelText("Notifications, 12 unread"));
@@ -829,13 +829,26 @@ describe("DashboardScreen", () => {
     candidateProfileClient.getProfile.mockResolvedValue(profilePayload());
     candidateDocumentsClient.getChecklist.mockResolvedValue([]);
     applicationProgressClient.getProgress.mockResolvedValue(progress());
-    candidateNotificationsClient.list.mockResolvedValue({ enabled: false, items: [], unreadCount: 0 });
+    candidateNotificationsClient.list.mockResolvedValue({ enabled: false, showBell: false, showTab: false, items: [], unreadCount: 0 });
     renderDashboardScreen();
 
     expect((await screen.findAllByText("My Journey")).length).toBeGreaterThan(0);
     await waitFor(() => expect(candidateNotificationsClient.list).toHaveBeenCalled());
 
     expect(screen.queryByLabelText("Notifications")).toBeNull();
+  });
+
+  it("shows no bell when developers have taken it off the Home screen", async () => {
+    candidateProfileClient.getProfile.mockResolvedValue(profilePayload());
+    candidateDocumentsClient.getChecklist.mockResolvedValue([]);
+    applicationProgressClient.getProgress.mockResolvedValue(progress());
+    candidateNotificationsClient.list.mockResolvedValue({ enabled: true, showBell: false, showTab: true, items: [], unreadCount: 2 });
+    renderDashboardScreen();
+
+    expect((await screen.findAllByText("My Journey")).length).toBeGreaterThan(0);
+    await waitFor(() => expect(candidateNotificationsClient.list).toHaveBeenCalled());
+
+    expect(screen.queryByLabelText("Notifications, 2 unread")).toBeNull();
   });
 
   it("shows no bell when it cannot tell whether notifications are on", async () => {

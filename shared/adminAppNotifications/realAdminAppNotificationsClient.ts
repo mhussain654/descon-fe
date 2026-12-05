@@ -147,7 +147,19 @@ export function createAdminAppNotificationsClient(options: RealAdminAppNotificat
     }
   }
 
-  const toSetting = (data: { in_app_enabled: boolean }): AppNotificationSetting => ({ inAppEnabled: data.in_app_enabled === true });
+  type SettingResponse = { in_app_enabled: boolean; bell_enabled?: boolean; tab_enabled?: boolean };
+
+  const toSetting = (data: SettingResponse): AppNotificationSetting => ({
+    inAppEnabled: data.in_app_enabled === true,
+    bellEnabled: data.bell_enabled !== false,
+    tabEnabled: data.tab_enabled === true,
+  });
+
+  const settingBody = ({ inAppEnabled, bellEnabled, tabEnabled }: Partial<AppNotificationSetting>) => ({
+    ...(inAppEnabled === undefined ? {} : { in_app_enabled: inAppEnabled }),
+    ...(bellEnabled === undefined ? {} : { bell_enabled: bellEnabled }),
+    ...(tabEnabled === undefined ? {} : { tab_enabled: tabEnabled }),
+  });
 
   type Pagination = { page?: number; total_pages?: number };
 
@@ -170,16 +182,16 @@ export function createAdminAppNotificationsClient(options: RealAdminAppNotificat
 
     async getSetting() {
       return toSetting(
-        await guarded((token) => apiClient.get<{ in_app_enabled: boolean }>('/admin/app_notification_setting', { headers: headers(token) }))
+        await guarded((token) => apiClient.get<SettingResponse>('/admin/app_notification_setting', { headers: headers(token) }))
       );
     },
 
-    async setInAppEnabled(inAppEnabled: boolean) {
+    async updateSetting(changes: Partial<AppNotificationSetting>) {
       return toSetting(
         await guarded((token) =>
-          apiClient.patch<{ in_app_enabled: boolean }>(
+          apiClient.patch<SettingResponse>(
             '/admin/app_notification_setting',
-            { app_notification_setting: { in_app_enabled: inAppEnabled } },
+            { app_notification_setting: settingBody(changes) },
             { headers: headers(token) }
           )
         )

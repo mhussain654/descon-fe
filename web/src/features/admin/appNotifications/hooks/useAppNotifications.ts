@@ -20,11 +20,11 @@ export function useAppNotificationSetting() {
   });
 }
 
-export function useSetInAppNotifications() {
+export function useUpdateAppNotificationSetting() {
   const { language } = useLanguage();
   const queryClient = useQueryClient();
-  return useMutation<AppNotificationSetting, AdminAppNotificationsError, boolean>({
-    mutationFn: (enabled) => adminAppNotificationsClient.setInAppEnabled(enabled),
+  return useMutation<AppNotificationSetting, AdminAppNotificationsError, Partial<AppNotificationSetting>>({
+    mutationFn: (changes) => adminAppNotificationsClient.updateSetting(changes),
     onSuccess: (setting) => queryClient.setQueryData(adminAppNotificationsQueries.setting(language), setting),
   });
 }

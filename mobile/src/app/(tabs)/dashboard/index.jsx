@@ -354,7 +354,7 @@ export default function DashboardScreen() {
           country={profile.country}
           countryLineTemplate={t("homeApplicationInProcessFor")}
           notifications={
-            notificationsQuery.data?.enabled
+            notificationsQuery.data?.showBell
               ? {
                   unreadCount,
                   label: unreadCount > 0 ? interpolate(t("notificationsBellUnread"), { count: unreadCount }) : t("notificationsBell"),

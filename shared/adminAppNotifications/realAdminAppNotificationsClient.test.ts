@@ -36,17 +36,31 @@ function setup(answer: unknown, meta?: Record<string, unknown>) {
 }
 
 describe('admin app notifications client', () => {
-  it('reads and saves the switch', async () => {
-    const { client, calls } = setup({ in_app_enabled: true });
+  it('reads and saves the switches', async () => {
+    const { client, calls } = setup({ in_app_enabled: true, bell_enabled: false, tab_enabled: true });
+    const setting = { inAppEnabled: true, bellEnabled: false, tabEnabled: true };
 
-    expect(await client.getSetting()).toEqual({ inAppEnabled: true });
-    expect(await client.setInAppEnabled(true)).toEqual({ inAppEnabled: true });
+    expect(await client.getSetting()).toEqual(setting);
+    expect(await client.updateSetting({ inAppEnabled: true })).toEqual(setting);
     expect(calls[1]).toEqual({
       method: 'patch',
       path: '/admin/app_notification_setting',
       body: { app_notification_setting: { in_app_enabled: true } },
       headers: { Authorization: 'Bearer token', 'X-Locale': 'ur' },
     });
+  });
+
+  it('sends only the switches given', async () => {
+    const { client, calls } = setup({ in_app_enabled: true });
+
+    // A server without the two places keeps showing the bell and no tab.
+    expect(await client.updateSetting({ tabEnabled: false })).toEqual({ inAppEnabled: true, bellEnabled: true, tabEnabled: false });
+    await client.updateSetting({ bellEnabled: false });
+
+    expect(calls.map((call) => call.body)).toEqual([
+      { app_notification_setting: { tab_enabled: false } },
+      { app_notification_setting: { bell_enabled: false } },
+    ]);
   });
 
   it('counts an audience, chosen candidates overriding country and stage', async () => {

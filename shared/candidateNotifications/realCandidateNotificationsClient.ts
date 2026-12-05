@@ -58,9 +58,13 @@ export function createCandidateNotificationsClient({ apiClient }: { apiClient: A
       );
       const unread = meta?.unread_count;
       const pushPrompt = toPushPrompt(meta?.push_prompt);
+      const enabled = meta?.enabled === true;
       return {
         ...(pushPrompt && { pushPrompt }),
-        enabled: meta?.enabled === true,
+        enabled,
+        // A server that does not say shows the bell and no tab, as before.
+        showBell: meta?.show_bell === undefined ? enabled : meta.show_bell === true,
+        showTab: meta?.show_tab === true,
         items: (data ?? []).map(toNotification),
         unreadCount: typeof unread === 'number' ? unread : 0,
       };

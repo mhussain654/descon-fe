@@ -1,8 +1,9 @@
 import { Tabs } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { House, Files, ClipboardList, UserRound } from "lucide-react-native";
+import { House, Files, ClipboardList, Bell, UserRound } from "lucide-react-native";
 import { RequireAuth } from "../../features/auth/RequireAuth";
 import { useLanguage } from "../../contexts/LanguageContext";
+import { useCandidateNotifications } from "../../features/candidate/notifications/hooks/useCandidateNotifications";
 import { getFontFamily } from "../../design-system";
 import { isDarkTheme, themed } from '../../design-system/theme';
 
@@ -27,6 +28,10 @@ function TabNavigator() {
   // height grows with them (plus the home-indicator inset) rather than
   // clipping the label.
   const barContentHeight = isUrdu ? 70 : 60;
+  // Developers choose in the admin whether the notifications tab is there.
+  const notifications = useCandidateNotifications().data;
+  const showAlerts = notifications?.showTab === true;
+  const unread = notifications?.unreadCount ?? 0;
 
   return (
     <Tabs
@@ -78,6 +83,16 @@ function TabNavigator() {
         options={{
           title: t("tabMyJourney"),
           tabBarIcon: ({ color }) => <ClipboardList color={color} size={22} />,
+        }}
+      />
+      <Tabs.Screen
+        name="alerts"
+        options={{
+          title: t("tabAlerts"),
+          // null takes the tab out of the bar.
+          href: showAlerts ? undefined : null,
+          tabBarIcon: ({ color }) => <Bell color={color} size={22} />,
+          tabBarBadge: unread > 0 ? (unread > 9 ? "9+" : unread) : undefined,
         }}
       />
       <Tabs.Screen
