@@ -11,6 +11,7 @@ import { applicationProgressClient } from "../../../lib/application-progress-cli
 import { candidateBankDetailsClient } from "../../../lib/candidate-bank-details-client";
 import { createQueryClientTestLifecycle } from "../../../testSupport/queryClientTestLifecycle";
 import DocumentsScreen from "./index";
+import { candidateNotificationsClient } from "../../../lib/candidate-notifications-client";
 
 // Matches design-system/toast.test.ts's own mock -- without it, toast.success()
 // throws "ToastContext is not initialized" (no <Toaster/> is mounted here),
@@ -27,8 +28,9 @@ const TEST_SAFE_AREA_METRICS = {
 };
 
 const mockReplace = jest.fn();
+const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ replace: (...args) => mockReplace(...args), push: jest.fn(), back: jest.fn() }),
+  useRouter: () => ({ replace: (...args) => mockReplace(...args), push: (...args) => mockPush(...args), back: jest.fn() }),
 }));
 
 jest.mock("expo-secure-store", () => ({
@@ -263,6 +265,10 @@ function LogoutTrigger() {
   const { logout } = useAuth();
   return <Text onPress={() => logout()}>test-logout-trigger</Text>;
 }
+
+jest.mock("../../../lib/candidate-notifications-client", () => ({
+  candidateNotificationsClient: { list: jest.fn(() => Promise.resolve({ enabled: false, showBell: false, showTab: false, items: [], unreadCount: 0 })) },
+}));
 
 function renderDocumentsScreen() {
   const queryClient = createTestQueryClient();
@@ -1794,5 +1800,16 @@ describe("DocumentsScreen", () => {
       expect(screen.getAllByRole("button", { name: "Choose file" })).toHaveLength(1);
       expect(screen.queryByRole("button", { name: "Take photo" })).toBeNull();
     });
+  });
+});
+
+describe("header bell", () => {
+  it("shows the unread count and opens the notifications when developers show the bell", async () => {
+    candidateNotificationsClient.list.mockResolvedValueOnce({ enabled: true, showBell: true, showTab: false, items: [], unreadCount: 3 });
+    renderDocumentsScreen();
+
+    fireEvent.press(await screen.findByLabelText("Notifications, 3 unread"));
+
+    expect(mockPush).toHaveBeenCalledWith("/notifications");
   });
 });

@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { Image } from 'expo-image';
 import { Pressable, Switch, View } from 'react-native';
 import { Text } from '../../../../design-system/Text';
@@ -24,7 +24,7 @@ function copyStyle(language: Language) {
   return { fontFamily: getFontFamily(language), textAlign: physicalTextAlign(language === 'ur' ? 'right' : 'left'), writingDirection: language === 'ur' ? 'rtl' as const : 'ltr' as const, ...(language === 'ur' ? { lineHeight: 30 } : {}) };
 }
 
-export function ProfileHeader({ language, t, topInset, profile }: LocaleProps & { topInset: number; profile?: CandidateProfile }) {
+export function ProfileHeader({ language, t, topInset, profile, bell }: LocaleProps & { topInset: number; profile?: CandidateProfile; bell?: ReactNode }) {
   const rtl = language === 'ur';
   const photoUri = profile?.photoUrl ? resolveDocumentAccessUrl(profile.photoUrl, process.env.EXPO_PUBLIC_API_BASE_URL ?? '') : null;
   return (
@@ -39,6 +39,7 @@ export function ProfileHeader({ language, t, topInset, profile }: LocaleProps & 
           <Text accessibilityRole="header" style={[profileStyles.title, copyStyle(language), { fontFamily: getFontFamily(language, 'bold') }]}>{t('profile')}</Text>
           <Text style={[profileStyles.subtitle, copyStyle(language)]}>{t('candidateProfileSubtitle')}</Text>
         </View>
+        {bell}
         <View style={profileStyles.heroAvatar} accessible={false}>
           {photoUri ? <Image testID="profile-header-photo" source={{ uri: photoUri }} style={profileStyles.heroPhoto} contentFit="cover" /> : <Text style={[profileStyles.heroInitial, { fontFamily: getFontFamily(language, 'bold') }]}>{profile?.fullName?.trim().charAt(0).toUpperCase() || ''}</Text>}
         </View>

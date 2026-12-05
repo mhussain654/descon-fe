@@ -11,7 +11,7 @@ export const APP_ANNOUNCEMENT_LIMITS = { title: 80, body: 500, chosenCandidates:
 export interface AppNotificationSetting {
   /** Notifications are on at all. */
   inAppEnabled: boolean;
-  /** While on: the app shows the bell on its Home screen. */
+  /** While on: the app shows the bell at the top of its tab pages. */
   bellEnabled: boolean;
   /** While on: the app shows a notifications tab in its bottom bar. */
   tabEnabled: boolean;

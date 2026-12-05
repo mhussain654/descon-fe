@@ -1,7 +1,8 @@
+import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from '../../../design-system/Text';
 import { Image } from 'expo-image';
-import { Bell, CloudSun, Moon, Sun } from 'lucide-react-native';
+import { CloudSun, Moon, Sun } from 'lucide-react-native';
 import { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { MeasuredSvg } from '../../../design-system/MeasuredSvg';
 import { getFontFamily } from '../../../design-system';
@@ -45,8 +46,8 @@ interface HomeHeaderProps {
   country: { code: string; name: string } | null;
   /** Translated "Application in Process for %{country}" sentence; the country name is filled in, in bold. */
   countryLineTemplate: string;
-  /** The bell beside the photo, or null while notifications are off; `label` is read out, with the unread count. */
-  notifications: { unreadCount: number; label: string; onPress: () => void } | null;
+  /** The notification bell, shown beside the photo. */
+  bell?: ReactNode;
 }
 
 function initialsOf(fullName: string): string {
@@ -68,7 +69,7 @@ export function HomeHeader({
   photoLabel,
   country,
   countryLineTemplate,
-  notifications,
+  bell,
 }: HomeHeaderProps) {
   const isUrdu = language === 'ur';
   const GreetingIcon = GREETING_ICONS[timeOfDay];
@@ -111,16 +112,7 @@ export function HomeHeader({
           {craftLine ? <LabeledValueLine segments={craftLine} language={language} isUrdu={isUrdu} alignment={textAlignment} /> : null}
         </View>
 
-        {notifications ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={notifications.label} onPress={notifications.onPress} hitSlop={6} style={styles.bell}>
-            <Bell size={21} color={colors.text.inverse} />
-            {notifications.unreadCount > 0 ? (
-              <View style={styles.bellBadge}>
-                <Text style={styles.bellBadgeText}>{notifications.unreadCount > 9 ? '9+' : notifications.unreadCount}</Text>
-              </View>
-            ) : null}
-          </Pressable>
-        ) : null}
+        {bell}
 
         <View style={styles.avatarColumn}>
           <View style={styles.avatarRing} accessible accessibilityRole="image" accessibilityLabel={photoLabel}>
@@ -204,9 +196,6 @@ const styles = themedStyles(() => ({
   referenceValue: { color: colors.text.inverse },
   referenceUrdu: { lineHeight: 26 },
   avatarColumn: { alignItems: 'center', gap: spacing[1] },
-  bell: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255, 255, 255, 0.18)' },
-  bellBadge: { position: 'absolute', top: 2, right: 0, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E5484D' },
-  bellBadgeText: { fontSize: 10, lineHeight: 14, color: '#FFFFFF', fontFamily: getFontFamily('en', 'bold') },
   avatarRing: {
     width: AVATAR_SIZE,
     height: AVATAR_SIZE,

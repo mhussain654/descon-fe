@@ -31,7 +31,7 @@ export interface CandidateNotificationList {
   pushPrompt?: PushPrompt;
   /** False while staff have notifications switched off. */
   enabled: boolean;
-  /** Whether the app shows the bell on its Home screen. Developers set it in the admin. */
+  /** Whether the app shows the bell at the top of its tab pages. Developers set it in the admin. */
   showBell: boolean;
   /** Whether the app shows the notifications tab in its bottom bar. Developers set it in the admin. */
   showTab: boolean;

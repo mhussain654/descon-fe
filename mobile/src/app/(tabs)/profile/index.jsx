@@ -6,6 +6,7 @@ import { useAuth } from "../../../contexts/AuthContext";
 import { useLanguage } from "../../../contexts/LanguageContext";
 import { useTheme } from "../../../contexts/ThemeContext";
 import { useRefetchOnFocus } from "../../../hooks/useRefetchOnFocus";
+import { HeaderBell } from "../../../features/candidate/notifications/HeaderBell";
 import { useCandidateProfile } from "../../../features/candidate/profile/hooks/useCandidateProfile";
 import { usePhotoRejectedNotice } from "../../../features/candidate/profile/hooks/usePhotoRejectedNotice";
 import { useApplicationProgress } from "../../../features/candidate/progress/hooks/useApplicationProgress";
@@ -116,7 +117,7 @@ export default function ProfileScreen() {
     <ButtonHeightContext.Provider value={34}>
       <View style={profileStyles.screen}>
         <StatusBar style="light" />
-        <ProfileHeader profile={profile} topInset={insets.top} language={language} t={t} />
+        <ProfileHeader profile={profile} topInset={insets.top} language={language} t={t} bell={<HeaderBell />} />
         <ScrollView
           style={profileStyles.scroll}
           contentContainerStyle={[profileStyles.content, { paddingBottom: insets.bottom + 80 }]}

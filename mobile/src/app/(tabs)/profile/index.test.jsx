@@ -9,6 +9,7 @@ import { candidateProfileClient } from "../../../lib/candidate-profile-client";
 import { applicationProgressClient } from "../../../lib/application-progress-client";
 import { createQueryClientTestLifecycle } from "../../../testSupport/queryClientTestLifecycle";
 import ProfileScreen from "./index";
+import { candidateNotificationsClient } from "../../../lib/candidate-notifications-client";
 
 const TEST_SAFE_AREA_METRICS = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -16,12 +17,13 @@ const TEST_SAFE_AREA_METRICS = {
 };
 
 const mockReplace = jest.fn();
+const mockPush = jest.fn();
 const mockSetScheme = jest.fn(() => Promise.resolve());
 jest.mock("../../../contexts/ThemeContext", () => ({
   useTheme: () => ({ scheme: "light", setScheme: mockSetScheme }),
 }));
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ replace: (...args) => mockReplace(...args), push: jest.fn(), back: jest.fn() }),
+  useRouter: () => ({ replace: (...args) => mockReplace(...args), push: (...args) => mockPush(...args), back: jest.fn() }),
 }));
 
 jest.mock("expo-secure-store", () => ({
@@ -104,6 +106,10 @@ afterEach(async () => {
   // whichever test runs next, since LanguageProvider reads it back on mount.
   await AsyncStorage.clear();
 });
+
+jest.mock("../../../lib/candidate-notifications-client", () => ({
+  candidateNotificationsClient: { list: jest.fn(() => Promise.resolve({ enabled: false, showBell: false, showTab: false, items: [], unreadCount: 0 })) },
+}));
 
 function renderProfileScreen() {
   const queryClient = createTestQueryClient();
@@ -481,5 +487,16 @@ describe("ProfileScreen", () => {
       expect(StyleSheet.flatten(screen.getByText("candidate@example.com").props.style).writingDirection).toBe("ltr");
       expect(screen.getByRole("button", { name: "ای میل ایڈریس تبدیل کریں" })).toBeOnTheScreen();
     });
+  });
+});
+
+describe("header bell", () => {
+  it("shows the unread count and opens the notifications when developers show the bell", async () => {
+    candidateNotificationsClient.list.mockResolvedValueOnce({ enabled: true, showBell: true, showTab: false, items: [], unreadCount: 3 });
+    renderProfileScreen();
+
+    fireEvent.press(await screen.findByLabelText("Notifications, 3 unread"));
+
+    expect(mockPush).toHaveBeenCalledWith("/notifications");
   });
 });

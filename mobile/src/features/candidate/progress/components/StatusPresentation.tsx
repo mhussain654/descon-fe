@@ -31,7 +31,7 @@ export function statusCopyStyle(language: Language, fontSize = 15) {
 
 export const BUSINESS_UNIT_KEYS: Record<string, TranslationKey> = { qatar: 'buQatar', saudi_arabia: 'buSaudiArabia', uae: 'buUae', oman: 'buOman', kuwait: 'buKuwait', azerbaijan: 'buAzerbaijan', south_africa: 'buSouthAfrica' };
 
-export function StatusHeader({ language, t, topInset }: LocaleProps & { topInset: number }) {
+export function StatusHeader({ language, t, topInset, bell }: LocaleProps & { topInset: number; bell?: ReactNode }) {
   const rtl = language === 'ur';
   return (
     <View style={[statusStyles.hero, { paddingTop: topInset + spacing[3] }]}>
@@ -45,6 +45,7 @@ export function StatusHeader({ language, t, topInset }: LocaleProps & { topInset
           <Text accessibilityRole="header" style={[statusStyles.title, statusCopyStyle(language, 25), { fontFamily: getFontFamily(language, 'bold') }]}>{t('homeMyJourney')}</Text>
           <Text style={[statusStyles.subtitle, statusCopyStyle(language)]}>{t('mobilizationProgress')}</Text>
         </View>
+        {bell}
         <View style={statusStyles.heroIcon} accessible={false}><Plane size={29} color={themed("#0065B3", "#8FCEFF")} /></View>
       </View>
     </View>

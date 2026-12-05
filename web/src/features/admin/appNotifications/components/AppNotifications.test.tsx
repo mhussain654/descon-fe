@@ -86,7 +86,7 @@ describe("AppNotificationsPage", () => {
   it("sets the bell and the tab each on its own", async () => {
     client.updateSetting.mockResolvedValue({ inAppEnabled: true, bellEnabled: true, tabEnabled: true });
     await renderPage();
-    const bell = screen.getByRole("checkbox", { name: "Bell on the Home screen" });
+    const bell = screen.getByRole("checkbox", { name: "Bell at the top of each tab page" });
     const tab = screen.getByRole("checkbox", { name: "Alerts tab in the bottom bar" });
     expect(bell).toBeChecked();
     expect(tab).not.toBeChecked();

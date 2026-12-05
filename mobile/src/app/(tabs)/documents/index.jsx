@@ -8,6 +8,7 @@ import { ChevronRight, ChevronLeft, ChevronDown } from "lucide-react-native";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useLanguage } from "../../../contexts/LanguageContext";
 import { useRefetchOnFocus } from "../../../hooks/useRefetchOnFocus";
+import { HeaderBell } from "../../../features/candidate/notifications/HeaderBell";
 import { useCandidateDocuments } from "../../../features/candidate/documents/hooks/useCandidateDocuments";
 import { useDocumentUpload } from "../../../features/candidate/documents/hooks/useDocumentUpload";
 import { useDocumentAccess } from "../../../features/candidate/documents/hooks/useDocumentAccess";
@@ -240,7 +241,7 @@ export default function DocumentsScreen() {
     <ButtonHeightContext.Provider value={34}>
     <View style={documentsStyles.screen}>
       <StatusBar style="light" />
-      <DocumentsHeader topInset={insets.top} language={language} t={t} />
+      <DocumentsHeader topInset={insets.top} language={language} t={t} bell={<HeaderBell />} />
 
       <ScrollView
         style={documentsStyles.scroll}

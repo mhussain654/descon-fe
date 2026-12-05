@@ -10,6 +10,7 @@ import { useRouter } from "expo-router";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useLanguage } from "../../../contexts/LanguageContext";
 import { useRefetchOnFocus } from "../../../hooks/useRefetchOnFocus";
+import { HeaderBell } from "../../../features/candidate/notifications/HeaderBell";
 import { useApplicationProgress } from "../../../features/candidate/progress/hooks/useApplicationProgress";
 import { useCandidateProfile } from "../../../features/candidate/profile/hooks/useCandidateProfile";
 import { useCandidateWorkflowHistory } from "../../../features/candidate/workflow/hooks/useCandidateWorkflowHistory";
@@ -109,7 +110,7 @@ export default function StatusScreen() {
     <ButtonHeightContext.Provider value={34}>
     <View style={statusStyles.screen}>
       <StatusBar style="light" />
-      <StatusHeader topInset={insets.top} language={language} t={t} />
+      <StatusHeader topInset={insets.top} language={language} t={t} bell={<HeaderBell />} />
       <ScrollView
         style={statusStyles.scroll}
         contentContainerStyle={[statusStyles.content, { paddingBottom: insets.bottom + 80 }]}

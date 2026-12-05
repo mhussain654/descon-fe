@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { Text } from '../../../../design-system/Text';
 import { BadgeCheck, BriefcaseBusiness, Camera, CheckCircle, Clock, FileCheck, FileText, IdCard, Upload, XCircle } from 'lucide-react-native';
@@ -18,7 +19,7 @@ function copyStyle(language: Language) {
   return { fontFamily: getFontFamily(language), textAlign: physicalTextAlign(language === 'ur' ? 'right' : 'left'), writingDirection: language === 'ur' ? 'rtl' as const : 'ltr' as const };
 }
 
-export function DocumentsHeader({ language, t, topInset }: LocaleProps & { topInset: number }) {
+export function DocumentsHeader({ language, t, topInset, bell }: LocaleProps & { topInset: number; bell?: ReactNode }) {
   const rtl = language === 'ur';
   return (
     <View style={[documentsStyles.hero, { paddingTop: topInset + spacing[3] }]}>
@@ -32,6 +33,7 @@ export function DocumentsHeader({ language, t, topInset }: LocaleProps & { topIn
           <Text accessibilityRole="header" style={[documentsStyles.heroTitle, copyStyle(language), { fontFamily: getFontFamily(language, 'bold') }, rtl && documentsStyles.heroTitleUrdu]}>{t('documents')}</Text>
           <Text style={[documentsStyles.heroSubtitle, copyStyle(language), rtl && documentsStyles.urduBody]}>{t('candidateDocumentsSubtitle')}</Text>
         </View>
+        {bell}
         <View style={documentsStyles.heroIcon} accessible={false}><FileText size={30} color={themed("#0065B3", "#8FCEFF")} strokeWidth={2} /></View>
       </View>
     </View>

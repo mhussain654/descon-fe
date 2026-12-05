@@ -11,6 +11,7 @@ import { candidateFlightDetailClient } from "../../../lib/candidate-flight-detai
 import { candidateVisaDecisionsClient } from "../../../lib/candidate-visa-decisions-client";
 import { createQueryClientTestLifecycle } from "../../../testSupport/queryClientTestLifecycle";
 import StatusScreen from "./index";
+import { candidateNotificationsClient } from "../../../lib/candidate-notifications-client";
 
 const TEST_SAFE_AREA_METRICS = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -18,8 +19,9 @@ const TEST_SAFE_AREA_METRICS = {
 };
 
 const mockReplace = jest.fn();
+const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ replace: (...args) => mockReplace(...args), push: jest.fn(), back: jest.fn() }),
+  useRouter: () => ({ replace: (...args) => mockReplace(...args), push: (...args) => mockPush(...args), back: jest.fn() }),
 }));
 
 jest.mock("expo-secure-store", () => ({
@@ -186,6 +188,10 @@ afterEach(async () => {
   const AsyncStorage = require("@react-native-async-storage/async-storage");
   await AsyncStorage.removeItem("descon.language");
 });
+
+jest.mock("../../../lib/candidate-notifications-client", () => ({
+  candidateNotificationsClient: { list: jest.fn(() => Promise.resolve({ enabled: false, showBell: false, showTab: false, items: [], unreadCount: 0 })) },
+}));
 
 function renderStatusScreen() {
   const queryClient = createTestQueryClient();
@@ -810,5 +816,16 @@ describe("StatusScreen", () => {
 
       expect(await screen.findByText("Your visa copy has not been uploaded yet.")).toBeOnTheScreen();
     });
+  });
+});
+
+describe("header bell", () => {
+  it("shows the unread count and opens the notifications when developers show the bell", async () => {
+    candidateNotificationsClient.list.mockResolvedValueOnce({ enabled: true, showBell: true, showTab: false, items: [], unreadCount: 3 });
+    renderStatusScreen();
+
+    fireEvent.press(await screen.findByLabelText("Notifications, 3 unread"));
+
+    expect(mockPush).toHaveBeenCalledWith("/notifications");
   });
 });
