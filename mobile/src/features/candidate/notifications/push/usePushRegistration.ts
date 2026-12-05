@@ -15,9 +15,11 @@ const CHANNEL_ID = 'default';
 
 /**
  * Gives the server this phone's push address and the app's language while staff
- * have notifications switched on, again if the language changes. Android's permission question is only asked after our own
- * explanation, and only once; a candidate who later allows notifications in
- * the phone's settings is picked up on their next return to the app.
+ * have notifications switched on, again if the language changes. Android's
+ * permission question is asked only once: after our own explanation, or
+ * straight away when the server has switched that pop-up off. A candidate who
+ * later allows notifications in the phone's settings is picked up on their next
+ * return to the app.
  *
  * A failure (offline, no Google Play services) is silent and tried again on
  * the next return to the app: the same news is in the app's notification list.
@@ -25,7 +27,10 @@ const CHANNEL_ID = 'default';
 export function usePushRegistration(push: PushModule) {
   const { getAccessToken } = useAuth();
   const { t, language } = useLanguage();
-  const switchedOn = useCandidateNotifications().data?.enabled === true;
+  const list = useCandidateNotifications().data;
+  const switchedOn = list?.enabled === true;
+  const prompt = list?.pushPrompt;
+  const explains = prompt?.show !== false;
   const [isExplaining, setExplaining] = useState(false);
   const registeredLanguage = useRef<string | null>(null);
   const channelName = t('notificationsTitle');
@@ -43,6 +48,22 @@ export function usePushRegistration(push: PushModule) {
     await send(String(data));
   }, [push, send]);
 
+  const answer = useCallback(() => {
+    setExplaining(false);
+    AsyncStorage.setItem(PUSH_EXPLAINED_KEY, 'true').catch(() => {
+      // Worst case the explanation is shown once more.
+    });
+  }, []);
+
+  const allow = useCallback(async () => {
+    answer();
+    try {
+      if ((await push.requestPermissionsAsync()).granted) await sendDeviceToken();
+    } catch {
+      // Tried again on the next return to the app.
+    }
+  }, [answer, push, sendDeviceToken]);
+
   const register = useCallback(async () => {
     if (registeredLanguage.current === language) return;
     try {
@@ -53,11 +74,14 @@ export function usePushRegistration(push: PushModule) {
       });
       const permission = await push.getPermissionsAsync();
       if (permission.granted) await sendDeviceToken();
-      else if (permission.canAskAgain && !(await AsyncStorage.getItem(PUSH_EXPLAINED_KEY))) setExplaining(true);
+      else if (permission.canAskAgain && !(await AsyncStorage.getItem(PUSH_EXPLAINED_KEY))) {
+        if (explains) setExplaining(true);
+        else await allow();
+      }
     } catch {
       // Tried again on the next return to the app.
     }
-  }, [push, language, channelName, sendDeviceToken]);
+  }, [push, language, channelName, sendDeviceToken, explains, allow]);
 
   useEffect(() => {
     if (!switchedOn) return undefined;
@@ -78,21 +102,6 @@ export function usePushRegistration(push: PushModule) {
     };
   }, [switchedOn, push, register, send]);
 
-  const answer = useCallback(() => {
-    setExplaining(false);
-    AsyncStorage.setItem(PUSH_EXPLAINED_KEY, 'true').catch(() => {
-      // Worst case the explanation is shown once more.
-    });
-  }, []);
-
-  const allow = useCallback(async () => {
-    answer();
-    try {
-      if ((await push.requestPermissionsAsync()).granted) await sendDeviceToken();
-    } catch {
-      // As above.
-    }
-  }, [answer, push, sendDeviceToken]);
-
-  return { isExplaining, allow, decline: answer };
+  // A pop-up already on screen closes if the server switches it off meanwhile.
+  return { isExplaining: isExplaining && explains, prompt, allow, decline: answer };
 }

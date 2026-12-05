@@ -47,6 +47,16 @@ describe('candidate notifications client', () => {
     expect(calls).toEqual([['/candidate/notifications?page[size]=50', AUTH]]);
   });
 
+  it('reads the server’s “allow notifications” pop-up, keeping blanks where it gave nothing', async () => {
+    const { client } = setup([], { enabled: true, push_prompt: { show: false, title: { en: 'Updates', ur: 'خبر' }, body: { en: 'Allow them.' } } });
+
+    expect((await client.list('token')).pushPrompt).toEqual({
+      show: false,
+      title: { en: 'Updates', ur: 'خبر' },
+      body: { en: 'Allow them.', ur: '' },
+    });
+  });
+
   it('opens the journey for an unknown screen and copes with an empty answer', async () => {
     const unknown = setup([{ ...RAW, target: 'somewhere_new' }], undefined);
     const empty = setup(undefined, undefined);

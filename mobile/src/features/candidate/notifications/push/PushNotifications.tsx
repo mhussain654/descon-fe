@@ -32,7 +32,8 @@ export function PushNotifications() {
 function SignedInPushNotifications({ push }: { push: PushModule }) {
   const { t, language } = useLanguage();
   useNotificationTaps(push);
-  const { isExplaining, allow, decline } = usePushRegistration(push);
+  const { isExplaining, prompt, allow, decline } = usePushRegistration(push);
+  const locale = language === 'ur' ? 'ur' : 'en';
 
   return (
     <ConfirmDialog
@@ -40,8 +41,9 @@ function SignedInPushNotifications({ push }: { push: PushModule }) {
       onOpenChange={(open) => {
         if (!open) decline();
       }}
-      title={t('pushPermissionTitle')}
-      description={t('pushPermissionBody')}
+      // The server's wording; the built-in one covers a server that sends none.
+      title={prompt?.title[locale] || t('pushPermissionTitle')}
+      description={prompt?.body[locale] || t('pushPermissionBody')}
       confirmLabel={t('pushPermissionAllow')}
       cancelLabel={t('pushPermissionNotNow')}
       onConfirm={allow}

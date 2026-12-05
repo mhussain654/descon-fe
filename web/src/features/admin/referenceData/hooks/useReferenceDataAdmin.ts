@@ -10,6 +10,7 @@ import type {
   LookupKind,
   LookupRecord,
   MobilizationProcessRecord,
+  PushPromptSettings,
   ReferenceDataError,
   RolePermissionsMatrix,
   WorkflowStageRecord,
@@ -119,5 +120,21 @@ export function useMobilizationProcesses() {
   return useQuery<MobilizationProcessRecord[], ReferenceDataError>({
     queryKey: adminReferenceDataQueries.mobilizationProcesses(language),
     queryFn: () => adminReferenceDataClient.listMobilizationProcesses(),
+  });
+}
+
+export function usePushPromptSettings() {
+  const { language } = useLanguage();
+  return useQuery<PushPromptSettings, ReferenceDataError>({
+    queryKey: adminReferenceDataQueries.pushPrompt(language),
+    queryFn: () => adminReferenceDataClient.getPushPrompt(),
+  });
+}
+
+export function useUpdatePushPrompt() {
+  const invalidate = useInvalidateAll();
+  return useMutation<PushPromptSettings, ReferenceDataError, PushPromptSettings>({
+    mutationFn: (input) => adminReferenceDataClient.updatePushPrompt(input),
+    onSuccess: invalidate,
   });
 }

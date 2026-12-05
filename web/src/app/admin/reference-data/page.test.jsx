@@ -28,6 +28,8 @@ vi.mock("../../../lib/admin-reference-data-client", () => ({
     listWorkflowStages: vi.fn(),
     updateWorkflowStage: vi.fn(),
     listMobilizationProcesses: vi.fn(),
+    getPushPrompt: vi.fn(),
+    updatePushPrompt: vi.fn(),
   },
 }));
 
@@ -279,5 +281,57 @@ describe("AdminReferenceDataPage", () => {
     await waitFor(() =>
       expect(client.updateWorkflowStage).toHaveBeenCalledWith("medical_fit", { nameEn: "Medically fit", nameUr: "" })
     );
+  });
+
+  const popup = { show: true, titleEn: "Get updates", titleUr: "اطلاع پائیں", bodyEn: "Hear from us.", bodyUr: "خبر پائیں۔" };
+
+  it("lets a developer hide and reword the app's notification pop-up", async () => {
+    const saved = { ...popup, show: false, titleEn: "Stay informed" };
+    client.getPushPrompt.mockResolvedValueOnce(popup).mockResolvedValue(saved);
+    client.updatePushPrompt.mockResolvedValue(saved);
+    renderAt("/admin/reference-data?tab=popup", await signInAs(DEVELOPER));
+
+    const show = await screen.findByRole("checkbox", { name: "Show this pop-up" });
+    const save = screen.getByRole("button", { name: "Save" });
+    expect(show).toBeChecked();
+    expect(save).toBeDisabled();
+    expect(screen.getByLabelText("Title (Urdu)")).toHaveAttribute("dir", "rtl");
+    expect(screen.getByLabelText("Message (English)")).toHaveValue("Hear from us.");
+
+    fireEvent.click(show);
+    fireEvent.change(screen.getByLabelText("Title (English)"), { target: { value: "Stay informed" } });
+    fireEvent.click(save);
+
+    await waitFor(() => expect(client.updatePushPrompt).toHaveBeenCalledWith(saved));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeDisabled());
+    expect(screen.getByRole("checkbox", { name: "Show this pop-up" })).not.toBeChecked();
+    expect(screen.getByLabelText("Title (English)")).toHaveValue("Stay informed");
+  });
+
+  it("needs all four texts, and can undo the edits", async () => {
+    client.getPushPrompt.mockResolvedValue(popup);
+    renderAt("/admin/reference-data?tab=popup", await signInAs(DEVELOPER));
+
+    fireEvent.change(await screen.findByLabelText("Message (Urdu)"), { target: { value: "   " } });
+
+    expect(screen.getByText("The title and message are needed in both languages.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Undo changes" }));
+
+    expect(screen.getByLabelText("Message (Urdu)")).toHaveValue("خبر پائیں۔");
+    expect(client.updatePushPrompt).not.toHaveBeenCalled();
+  });
+
+  it("keeps the edits and shows the server's message when saving fails", async () => {
+    client.getPushPrompt.mockResolvedValue(popup);
+    client.updatePushPrompt.mockRejectedValue({ code: "VALIDATION_FAILED", message: "Title is too long" });
+    renderAt("/admin/reference-data?tab=popup", await signInAs(DEVELOPER));
+
+    fireEvent.change(await screen.findByLabelText("Title (English)"), { target: { value: "A new title" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText("Title is too long")).toBeInTheDocument();
+    expect(screen.getByLabelText("Title (English)")).toHaveValue("A new title");
   });
 });
