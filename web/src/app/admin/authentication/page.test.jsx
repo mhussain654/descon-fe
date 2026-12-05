@@ -252,4 +252,12 @@ describe("AdminAuthenticationPage", () => {
     expect(screen.getByRole("tab", { name: "عملہ" })).toBeInTheDocument();
     localStorage.removeItem("descon.language");
   });
+
+  it("links each candidate's name to their page", async () => {
+    vi.mocked(adminAuthenticationLogsClient.listCandidates).mockResolvedValue(result([frequent, reviewer]));
+    renderAt("/admin/authentication", await signInAs(DEVELOPER));
+
+    expect(await screen.findByRole("link", { name: "Ali Raza" })).toHaveAttribute("href", "/admin/candidates/cand-1");
+    expect(screen.getByRole("link", { name: "Store Reviewer" })).toHaveAttribute("href", "/admin/candidates/cand-2");
+  });
 });
