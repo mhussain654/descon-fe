@@ -34,7 +34,7 @@ import { resolveDocumentAccessUrl } from "../../../lib/resolveDocumentAccessUrl"
 import { rowDirectionTowards } from "../../../lib/layoutDirection";
 import { latestActionableUpdate, STAGE_UPDATE_DESCRIPTION_KEYS, STAGE_UPDATE_FALLBACK_KEY } from "../../../../../shared/candidateWorkflow/latestUpdate";
 import { interpolate, interpolateSegments } from "../../../../../shared/i18n/interpolate";
-import { formatCurrency, formatShortDate } from "../../../../../shared/i18n/locale";
+import { formatCurrency, formatRelativeDateTime } from "../../../../../shared/i18n/locale";
 import { resolveNextAction } from "../../../../../shared/applicationProgress/nextAction";
 import { JOURNEY_STEP_KEYS, journeyStepCodeForStage, mobilizationJourney } from "../../../../../shared/applicationProgress/mobilizationJourney";
 import { journeyStepLine } from "../../../features/candidate/progress/components/StatusPresentation";
@@ -303,7 +303,10 @@ export default function DashboardScreen() {
         // Named like the journey step it belongs to, so Home and My Journey use one name per step.
         title: latestStep ? t(JOURNEY_STEP_KEYS[latestStep]) : latest.toStage.name,
         description: t(STAGE_UPDATE_DESCRIPTION_KEYS[latest.toStage.code] ?? STAGE_UPDATE_FALLBACK_KEY),
-        dateLabel: formatShortDate(latest.occurredAt, language),
+        dateLabel: formatRelativeDateTime(latest.occurredAt, language, {
+          today: t("notificationsToday"),
+          yesterday: t("notificationsYesterday"),
+        }),
       }
     : null;
 
@@ -404,7 +407,6 @@ export default function DashboardScreen() {
             <NextStepCard
               language={language}
               variant="email"
-              label={t("candidateHomeEmailReminderLabel")}
               title={t("candidateHomeEmailReminderTitle")}
               description={interpolateSegments(t("candidateHomeEmailReminderBody"), { profile: t("candidateHomeEmailReminderProfileLink") }).map((segment, index) =>
                 segment.slot === "profile" ? (

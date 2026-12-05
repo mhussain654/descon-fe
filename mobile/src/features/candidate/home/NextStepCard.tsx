@@ -21,7 +21,7 @@ interface NextStepCardProps {
   language: string;
   variant: NextStepVariant;
   /** The small "Next step" label stacked above the title. */
-  label: string;
+  label?: string;
   title: string;
   /** Text, or text with nested links (e.g. the email reminder's Profile link). */
   description?: ReactNode;
@@ -58,9 +58,13 @@ export function NextStepCard({
       <View style={[styles.row, { flexDirection: rowDirection }]}>
         <GradientIconBox tone={config.tone} icon={config.icon} size={38} />
         <View style={styles.copy}>
-          <Text style={[styles.label, isUrdu && styles.labelUrdu, { fontFamily: getFontFamily(language, 'bold') }]}>
-            {isUrdu ? label : label.toUpperCase()}
-          </Text>
+          {label ? (
+            <Text
+              style={[styles.label, isUrdu && styles.labelUrdu, { fontFamily: getFontFamily(language, 'bold') }]}
+            >
+              {isUrdu ? label : label.toUpperCase()}
+            </Text>
+          ) : null}
           <Text style={[styles.title, isUrdu && styles.titleUrdu, { fontFamily: getFontFamily(language, 'bold') }]}>
             {title}
           </Text>

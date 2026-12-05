@@ -7,7 +7,7 @@ import { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Text } from '../../../design-system/Text';
 import { MeasuredSvg } from '../../../design-system/MeasuredSvg';
 import { getFontFamily, scriptLanguage } from '../../../design-system';
-import { spacing } from '../../../design-system/tokens';
+import { colors, spacing } from '../../../design-system/tokens';
 import { themed, themedStyles } from '../../../design-system/theme';
 import { isStartSide, physicalTextAlign, rowDirectionTowards } from '../../../lib/layoutDirection';
 import { useLanguage } from '../../../contexts/LanguageContext';
@@ -175,5 +175,5 @@ const styles = themedStyles(() => ({
   cardText: { flex: 1, minWidth: 0 },
   title: { fontSize: 16, color: themed('#1A3150', '#AAC3E3') },
   body: { fontSize: 13, color: themed('#435674', '#CBD5E1'), marginTop: 2 },
-  date: { fontSize: 11, color: themed('#69778C', '#94A3B8'), marginTop: 6 },
+  date: { fontSize: 11, color: colors.text.tertiary, marginTop: 6 },
 }));

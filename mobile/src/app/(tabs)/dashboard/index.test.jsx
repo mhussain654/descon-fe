@@ -446,7 +446,7 @@ describe("DashboardScreen", () => {
       renderDashboardScreen();
 
       expect(await screen.findByText("Add your email address")).toBeOnTheScreen();
-      expect(screen.getByText("INFO")).toBeOnTheScreen();
+      expect(screen.queryByText("INFO")).toBeNull();
       expect(screen.getByText("Add your email address in Profile so Descon can contact you by email.")).toBeOnTheScreen();
       expect(screen.queryByText("Upload Documents")).toBeNull();
       fireEvent.press(screen.getByRole("link", { name: "Profile" }));
@@ -686,7 +686,7 @@ describe("DashboardScreen", () => {
       expect(mockPush).toHaveBeenCalledWith("/(tabs)/status");
     });
 
-    it("names the update after its journey step, with the app's short date format", async () => {
+    it("names the update after its journey step, with its date and received time", async () => {
       candidateWorkflowClient.getWorkflowHistory.mockResolvedValue({
         items: [{ fromStage: null, toStage: { code: "mobilized", name: "Mobilized", position: 30 }, occurredAt: "2026-11-14T10:00:00Z", reasonCode: null, details: null }],
         updatedAt: "2026-11-14T10:00:00Z",
@@ -700,7 +700,7 @@ describe("DashboardScreen", () => {
       // "Mobilize Status", as on My Journey, not the stage's own name "Mobilized".
       expect(screen.getAllByText("Mobilize Status").length).toBeGreaterThan(0);
       expect(screen.queryByText("Mobilized")).toBeNull();
-      expect(screen.getByText("14/11/2026")).toBeOnTheScreen();
+      expect(screen.getByText("14 Nov 2026, 10:00 AM")).toBeOnTheScreen();
     });
 
     it("shows a friendly empty message before any step has completed", async () => {
