@@ -1,0 +1,18 @@
+diff --git a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/stack/anim/ScreensAnimation.kt b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/stack/anim/ScreensAnimation.kt
+index 7194ae8..6f6b6e7 100644
+--- a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/stack/anim/ScreensAnimation.kt
++++ b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/stack/anim/ScreensAnimation.kt
+@@ -12,7 +12,11 @@ internal class ScreensAnimation(
+         t: Transformation,
+     ) {
+         super.applyTransformation(interpolatedTime, t)
+-        // interpolated time should be the progress of the current transition
+-        mFragment.dispatchTransitionProgressEvent(interpolatedTime, !mFragment.isResumed)
++        // This is called while Android is drawing. Dispatching synchronously can be
++        // intercepted by Reanimated and mutate the native view hierarchy mid-draw.
++        mFragment.view?.post {
++            // Interpolated time should be the progress of the current transition.
++            mFragment.dispatchTransitionProgressEvent(interpolatedTime, !mFragment.isResumed)
++        }
+     }
+ }
