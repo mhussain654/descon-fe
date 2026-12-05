@@ -235,3 +235,51 @@ describe('the app’s notification pop-up', () => {
     await expect(buildClient().getPushPrompt()).rejects.toEqual({ code: 'UNKNOWN' });
   });
 });
+
+describe('automatic notification settings', () => {
+  const payload = {
+    message_code: 'qvc_appointment',
+    label: 'QVC appointment booked',
+    group: 'qvc',
+    group_label: 'Qatar Visa Center',
+    in_app_enabled: true,
+    push_enabled: false,
+    placeholders: ['date'],
+    reworded: false,
+    title: { en: 'QVC appointment', ur: 'کیو وی سی' },
+    body: { en: 'On %{date}.', ur: '%{date} کو۔' },
+    plain_body: { en: 'Booked.', ur: 'بک ہو گئی۔' },
+  };
+  const record = {
+    code: 'qvc_appointment',
+    label: 'QVC appointment booked',
+    group: 'qvc',
+    groupLabel: 'Qatar Visa Center',
+    inApp: true,
+    push: false,
+    placeholders: ['date'],
+    reworded: false,
+    title: payload.title,
+    body: payload.body,
+    plainBody: payload.plain_body,
+  };
+
+  it('lists them with their switches and wording', async () => {
+    const seen = respondWith(200, envelope([payload]));
+
+    await expect(buildClient().listNotificationSettings()).resolves.toEqual([record]);
+    expect(seen[0]?.url).toBe('http://example.test/api/v1/admin/candidate_notification_settings');
+  });
+
+  it('sends only what changes, trimmed, with a blank text kept to reset it', async () => {
+    const seen = respondWith(200, envelope(payload));
+
+    await buildClient().updateNotificationSetting('qvc_appointment', { push: false });
+    await buildClient().updateNotificationSetting('qvc_appointment', { titleEn: '  Your day  ', bodyUr: '' });
+
+    expect(seen[0]?.method).toBe('PATCH');
+    expect(seen[0]?.url).toBe('http://example.test/api/v1/admin/candidate_notification_settings/qvc_appointment');
+    expect(seen[0]?.body).toEqual({ candidate_notification_setting: { push_enabled: false } });
+    expect(seen[1]?.body).toEqual({ candidate_notification_setting: { title_en: 'Your day', body_ur: '' } });
+  });
+});

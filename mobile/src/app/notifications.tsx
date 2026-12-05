@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowRight, Bell } from 'lucide-react-native';
 import { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Text } from '../design-system/Text';
 import { MeasuredSvg } from '../design-system/MeasuredSvg';
-import { getFontFamily } from '../design-system';
+import { getFontFamily, scriptLanguage } from '../design-system';
 import { spacing } from '../design-system/tokens';
 import { themed, themedStyles } from '../design-system/theme';
 import { isStartSide, physicalTextAlign, rowDirectionTowards } from '../lib/layoutDirection';
@@ -25,7 +25,7 @@ import type { CandidateNotification } from '../../../shared/candidateNotificatio
  * set by its own script rather than by the app's language.
  */
 function wordingStyle(text: string, weight: 'regular' | 'semibold') {
-  const isUrdu = /[\u0600-\u06FF]/.test(text);
+  const isUrdu = scriptLanguage(text) === 'ur';
   return {
     isUrdu,
     style: { fontFamily: getFontFamily(isUrdu ? 'ur' : 'en', weight), textAlign: physicalTextAlign(isUrdu ? 'right' : 'left') },

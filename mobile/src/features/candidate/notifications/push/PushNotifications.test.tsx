@@ -3,12 +3,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as Notifications from 'expo-notifications';
 import { usePathname } from 'expo-router';
-import { AppState, Platform } from 'react-native';
+import { AppState, Modal, Platform, StyleSheet } from 'react-native';
 import { useAuth } from '../../../../contexts/AuthContext';
 import { candidateNotificationsClient } from '../../../../lib/candidate-notifications-client';
 import { useCandidateNotifications } from '../hooks/useCandidateNotifications';
 import { PushNotifications } from './PushNotifications';
-import { PUSH_EXPLAINED_KEY } from './usePushRegistration';
+import { PUSH_ANSWERED_KEY, PUSH_ASKED_DIRECTLY_KEY } from './usePushRegistration';
 
 const mockPush = jest.fn();
 const mockMarkRead = jest.fn();
@@ -51,6 +51,9 @@ const push = jest.mocked(Notifications);
 const registerPushDevice = jest.mocked(candidateNotificationsClient.registerPushDevice);
 const getAccessToken = jest.fn(async () => 'access-token');
 const originalOS = Platform.OS;
+const originalVersion = Object.getOwnPropertyDescriptor(Platform, 'Version')!;
+const androidVersion = (version: number) =>
+  Object.defineProperty(Platform, 'Version', { configurable: true, get: () => version });
 const remove = jest.fn();
 let changeAppState: (state: string) => void;
 let queryClient: QueryClient;
@@ -82,6 +85,7 @@ beforeEach(async () => {
   jest.clearAllMocks();
   await AsyncStorage.clear();
   Platform.OS = 'android';
+  androidVersion(33);
   mockLanguage = 'en';
   queryClient = new QueryClient();
   jest.spyOn(queryClient, 'invalidateQueries');
@@ -110,6 +114,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   Platform.OS = originalOS;
+  Object.defineProperty(Platform, 'Version', originalVersion);
   jest.restoreAllMocks();
 });
 
@@ -164,7 +169,18 @@ describe('push registration', () => {
     expect(push.requestPermissionsAsync).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('T')).toBeNull();
     expect(registerPushDevice).not.toHaveBeenCalled();
-    expect(await AsyncStorage.getItem(PUSH_EXPLAINED_KEY)).toBe('true');
+    expect(await AsyncStorage.getItem(PUSH_ASKED_DIRECTLY_KEY)).toBe('true');
+  });
+
+  it('does not repeat that direct question the next time the app is opened', async () => {
+    await AsyncStorage.setItem(PUSH_ASKED_DIRECTLY_KEY, 'true');
+    push.getPermissionsAsync.mockResolvedValue(permission(false));
+    const pushPrompt = { show: false, title: { en: 'T', ur: 'T' }, body: { en: 'B', ur: 'B' } };
+    jest.mocked(useCandidateNotifications).mockReturnValue({ data: { enabled: true, pushPrompt } } as never);
+    render(ui());
+    await settle();
+
+    expect(push.requestPermissionsAsync).not.toHaveBeenCalled();
   });
 
   it('explains first, and only then asks Android for permission', async () => {
@@ -187,32 +203,121 @@ describe('push registration', () => {
 
     fireEvent.press(await screen.findByText('pushPermissionAllow'));
     await settle();
+    // Android's question closing brings the app back to the front.
+    act(() => changeAppState('active'));
+    await settle();
 
     expect(registerPushDevice).not.toHaveBeenCalled();
+    expect(screen.queryByText('pushPermissionBody')).toBeNull();
   });
 
-  it('does not explain again after "Not now"', async () => {
+  it('asks again the next time the app is opened after "Not now", not on every return to it', async () => {
     push.getPermissionsAsync.mockResolvedValue(permission(false));
     const first = render(ui());
     fireEvent.press(await screen.findByText('pushPermissionNotNow'));
     await settle();
+    act(() => changeAppState('active'));
+    await settle();
+
+    expect(screen.queryByText('pushPermissionBody')).toBeNull();
     first.unmount();
 
     render(ui());
+
+    expect(await screen.findByText('pushPermissionBody')).toBeOnTheScreen();
+    expect(push.requestPermissionsAsync).not.toHaveBeenCalled();
+  });
+
+  it('asks again at the next opening when Android’s question was refused', async () => {
+    push.getPermissionsAsync.mockResolvedValue(permission(false));
+    push.requestPermissionsAsync.mockResolvedValue(permission(false));
+    const first = render(ui());
+    fireEvent.press(await screen.findByText('pushPermissionAllow'));
+    await settle();
+    first.unmount();
+
+    render(ui());
+
+    expect(await screen.findByText('pushPermissionBody')).toBeOnTheScreen();
+  });
+
+  it('treats Android’s back button as "Not now"', async () => {
+    push.getPermissionsAsync.mockResolvedValue(permission(false));
+    render(ui());
+    await screen.findByText('pushPermissionBody');
+
+    act(() => screen.UNSAFE_getByType(Modal).props.onRequestClose());
     await settle();
 
-    expect(await AsyncStorage.getItem(PUSH_EXPLAINED_KEY)).toBe('true');
     expect(screen.queryByText('pushPermissionBody')).toBeNull();
     expect(push.requestPermissionsAsync).not.toHaveBeenCalled();
   });
 
-  it('shows nothing when Android will not ask any more', async () => {
+  it('sets Urdu typed into the English wording in the Urdu font', async () => {
+    push.getPermissionsAsync.mockResolvedValue(permission(false));
+    const urdu = { en: 'سرور کا عنوان', ur: 'سرور کا عنوان' };
+    const pushPrompt = { show: true, title: urdu, body: { en: 'Server body', ur: 'Server body' } };
+    jest.mocked(useCandidateNotifications).mockReturnValue({ data: { enabled: true, pushPrompt } } as never);
+    render(ui());
+
+    const title = await screen.findByText(/سرور کا عنوان/);
+    expect(StyleSheet.flatten(title.props.style).fontFamily).toBe('NotoNastaliqUrdu_600SemiBold');
+    expect(StyleSheet.flatten(screen.getByText('Server body').props.style).fontFamily).toBe('Inter_400Regular');
+  });
+
+  it('stops once the candidate has refused Android’s question twice', async () => {
+    push.getPermissionsAsync.mockResolvedValue(permission(false));
+    push.requestPermissionsAsync.mockResolvedValue(permission(false, true));
+    const first = render(ui());
+    fireEvent.press(await screen.findByText('pushPermissionAllow'));
+    await settle();
+    first.unmount();
+
+    // After the second refusal Android reports that it will not ask again.
+    push.getPermissionsAsync.mockResolvedValue(permission(false, false));
+    render(ui());
+    await settle();
+
+    expect(await AsyncStorage.getItem(PUSH_ANSWERED_KEY)).toBe('true');
+    expect(screen.queryByText('pushPermissionBody')).toBeNull();
+    expect(registerPushDevice).not.toHaveBeenCalled();
+  });
+
+  it('keeps asking when Android’s question was closed without an answer', async () => {
+    push.getPermissionsAsync.mockResolvedValue(permission(false));
+    // The library reports a closed question as "cannot ask again".
+    push.requestPermissionsAsync.mockResolvedValue(permission(false, false));
+    const first = render(ui());
+    fireEvent.press(await screen.findByText('pushPermissionAllow'));
+    await settle();
+    first.unmount();
+
+    push.getPermissionsAsync.mockResolvedValue(permission(false, false));
+    render(ui());
+
+    expect(await screen.findByText('pushPermissionBody')).toBeOnTheScreen();
+    expect(await AsyncStorage.getItem(PUSH_ANSWERED_KEY)).toBeNull();
+  });
+
+  it('shows nothing when notifications allowed before were turned off in the phone’s settings', async () => {
+    const first = render(ui());
+    await settle();
+    first.unmount();
+
     push.getPermissionsAsync.mockResolvedValue(permission(false, false));
     render(ui());
     await settle();
 
     expect(screen.queryByText('pushPermissionBody')).toBeNull();
-    expect(registerPushDevice).not.toHaveBeenCalled();
+  });
+
+  it('shows nothing on an older Android with notifications turned off, as it has no question to ask', async () => {
+    androidVersion(31);
+    push.getPermissionsAsync.mockResolvedValue(permission(false, false));
+    render(ui());
+    await settle();
+
+    expect(screen.queryByText('pushPermissionBody')).toBeNull();
   });
 
   it('asks for nothing while staff have notifications switched off', async () => {

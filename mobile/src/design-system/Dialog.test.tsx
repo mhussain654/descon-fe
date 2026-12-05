@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { ConfirmDialog } from './Dialog';
 
 describe('ConfirmDialog', () => {
@@ -80,5 +81,17 @@ describe('ConfirmDialog', () => {
     );
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled();
+  });
+
+  it('sets each text in the font and side of its own script', () => {
+    render(
+      <ConfirmDialog open onOpenChange={() => {}} title="اطلاع پائیں" description="Hear from us." confirmLabel="اجازت دیں" cancelLabel="Not now" onConfirm={() => {}} />
+    );
+    const style = (text: RegExp | string) => StyleSheet.flatten(screen.getByText(text).props.style);
+
+    expect(style(/اطلاع پائیں/)).toMatchObject({ fontFamily: 'NotoNastaliqUrdu_600SemiBold', textAlign: 'right' });
+    expect(style('Hear from us.')).toMatchObject({ fontFamily: 'Inter_400Regular', textAlign: 'left' });
+    expect(style(/اجازت دیں/).fontFamily).toBe('NotoNastaliqUrdu_600SemiBold');
+    expect(style('Not now').fontFamily).toBe('Inter_600SemiBold');
   });
 });

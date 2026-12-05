@@ -134,6 +134,37 @@ export interface PushPromptSettings {
   bodyUr: string;
 }
 
+/** One automatic candidate notification: when it is sent, its two switches and its wording. */
+export interface NotificationSettingRecord {
+  code: string;
+  /** The event that sends it, in the staff member's language. */
+  label: string;
+  group: string;
+  groupLabel: string;
+  inApp: boolean;
+  push: boolean;
+  /** Values the message may name, e.g. `date`. */
+  placeholders: string[];
+  /** Whether any text differs from the built-in wording. */
+  reworded: boolean;
+  title: { en: string; ur: string };
+  body: { en: string; ur: string };
+  /** The message used when a value is not known; null when it names no value. */
+  plainBody: { en: string; ur: string } | null;
+}
+
+/** Only what is given is changed; an empty text goes back to the built-in wording. */
+export interface NotificationSettingInput {
+  inApp?: boolean;
+  push?: boolean;
+  titleEn?: string;
+  titleUr?: string;
+  bodyEn?: string;
+  bodyUr?: string;
+  plainBodyEn?: string;
+  plainBodyUr?: string;
+}
+
 export interface ReferenceDataClient {
   listLookups(kind: LookupKind): Promise<LookupRecord[]>;
   createLookup(kind: LookupKind, input: LookupInput): Promise<LookupRecord>;
@@ -151,4 +182,6 @@ export interface ReferenceDataClient {
   listMobilizationProcesses(): Promise<MobilizationProcessRecord[]>;
   getPushPrompt(): Promise<PushPromptSettings>;
   updatePushPrompt(input: PushPromptSettings): Promise<PushPromptSettings>;
+  listNotificationSettings(): Promise<NotificationSettingRecord[]>;
+  updateNotificationSetting(code: string, input: NotificationSettingInput): Promise<NotificationSettingRecord>;
 }
