@@ -50,7 +50,9 @@ interface SessionPayload {
 
 interface UserProfilePayload {
   id: string;
+  name?: string | null;
   email: string;
+  photo_url?: string | null;
   role: StaffRole;
   permissions: string[];
 }
@@ -69,7 +71,9 @@ function isValidUserProfile(value: unknown): value is UserProfilePayload {
   const v = value as Record<string, unknown>;
   return (
     typeof v.id === 'string' &&
+    (v.name === undefined || typeof v.name === 'string' || v.name === null) &&
     typeof v.email === 'string' &&
+    (v.photo_url === undefined || typeof v.photo_url === 'string' || v.photo_url === null) &&
     isStaffRole(v.role) &&
     Array.isArray(v.permissions) &&
     v.permissions.every((permission) => typeof permission === 'string')
@@ -184,7 +188,9 @@ export function createStaffAuthClient({ apiClient }: RealStaffAuthClientOptions)
     }
     return {
       staffId: data.id,
+      name: data.name ?? null,
       email: data.email,
+      photoUrl: data.photo_url ?? null,
       role: data.role,
       permissions: data.permissions,
       expiresAt,

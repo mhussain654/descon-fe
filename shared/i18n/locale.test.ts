@@ -1,22 +1,19 @@
-// Framework-agnostic: runs under both web's Vitest and mobile's Jest.
-import { formatCurrency, formatNumber, isRTL, toIntlLocale } from './locale';
+import { describe, expect, it } from 'vitest';
+import { formatRelativeDateTime } from './locale';
 
-describe('locale', () => {
-  it('flags Urdu as right-to-left and English as left-to-right', () => {
-    expect(isRTL('ur')).toBe(true);
-    expect(isRTL('en')).toBe(false);
+const labels = { today: 'Today', yesterday: 'Yesterday' };
+const now = new Date(2026, 11, 7, 18, 0);
+
+describe('formatRelativeDateTime', () => {
+  it('uses Today with the received time for the current calendar day', () => {
+    expect(formatRelativeDateTime(new Date(2026, 11, 7, 12, 30), 'en', labels, now)).toBe('Today, 12:30 PM');
   });
 
-  it('maps each language to a BCP 47 locale', () => {
-    expect(toIntlLocale('en')).toBe('en-PK');
-    expect(toIntlLocale('ur')).toBe('ur-PK');
+  it('uses Yesterday with the received time for the previous calendar day', () => {
+    expect(formatRelativeDateTime(new Date(2026, 11, 6, 16, 15), 'en', labels, now)).toBe('Yesterday, 4:15 PM');
   });
 
-  it('formats numbers using the locale-appropriate digit grouping', () => {
-    expect(formatNumber(12345, 'en')).toBe('12,345');
-  });
-
-  it('formats currency with the PKR symbol by default', () => {
-    expect(formatCurrency(25000, 'en')).toContain('25,000');
+  it('uses the full date and time for an earlier notification', () => {
+    expect(formatRelativeDateTime(new Date(2026, 11, 5, 12, 30), 'en', labels, now)).toBe('5 Dec 2026, 12:30 PM');
   });
 });

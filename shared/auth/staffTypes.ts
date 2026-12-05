@@ -52,7 +52,9 @@ export const STAFF_ROLE_RANK: Record<StaffRole, number> = {
  */
 export interface StaffSession {
   staffId: string;
+  name?: string | null;
   email: string;
+  photoUrl?: string | null;
   role: StaffRole;
   /** Effective permission codes for this session (see staffPermissions.ts for how these are currently derived, pending real backend support). */
   permissions: string[];

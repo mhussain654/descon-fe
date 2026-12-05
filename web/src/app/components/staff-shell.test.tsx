@@ -91,6 +91,30 @@ describe('StaffShell sidebar navigation', () => {
     expect(await screen.findByRole('link', { name: 'Training' })).toHaveAttribute('href', '/admin/training-settings');
   });
 
+  it('orders the sidebar into dashboard, workflow, communication, administration and system-history sections', async () => {
+    await renderShellAs(DEVELOPER);
+
+    await screen.findByRole('link', { name: 'Training' });
+    const labels = screen.getAllByRole('link').map((link) => link.textContent);
+    expect(labels.indexOf('Admin Dashboard')).toBeLessThan(labels.indexOf('Candidates'));
+    expect(labels.indexOf('Candidates')).toBeLessThan(labels.indexOf('Document Reviews'));
+    expect(labels.indexOf('Document Reviews')).toBeLessThan(labels.indexOf('Mobilization'));
+    expect(labels.indexOf('Reports')).toBeLessThan(labels.indexOf('Communications'));
+    expect(labels.indexOf('App notifications')).toBeLessThan(labels.indexOf('Users'));
+    expect(labels.indexOf('Users')).toBeLessThan(labels.indexOf('Training'));
+    expect(labels.indexOf('Settings')).toBeLessThan(labels.indexOf('Advanced settings'));
+    expect(labels.indexOf('Advanced settings')).toBeLessThan(labels.indexOf('Import candidates'));
+    expect(labels.indexOf('Advanced settings')).toBeLessThan(labels.indexOf('Audit log'));
+    expect(labels.indexOf('Audit log')).toBeLessThan(labels.indexOf('Job logs'));
+    expect(labels.indexOf('Job logs')).toBeLessThan(labels.indexOf('Authentication log'));
+  });
+
+  it('shows App notifications when either message or notification-settings permission is granted', async () => {
+    await renderShellAs(FINANCE, ['/'], ['manage_app_notification_settings']);
+
+    expect(await screen.findByRole('link', { name: 'App notifications' })).toHaveAttribute('href', '/admin/app-notifications');
+  });
+
   it('never renders the Training nav link for a staff member without manage_training_settings', async () => {
     await renderShellAs(MPS);
 
@@ -156,14 +180,14 @@ describe('StaffShell sidebar navigation', () => {
   it('shows the developer-only Authentication link only to staff with view_authentication_logs', async () => {
     await renderShellAs(FINANCE, ['/'], ['view_authentication_logs']);
 
-    expect(await screen.findByRole('link', { name: 'Authentication' })).toHaveAttribute('href', '/admin/authentication');
+    expect(await screen.findByRole('link', { name: 'Authentication log' })).toHaveAttribute('href', '/admin/authentication');
   });
 
   it('never shows the Authentication link to an admin without view_authentication_logs', async () => {
     await renderShellAs(ADMIN);
 
     expect(await screen.findByText('page content')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Authentication' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Authentication log' })).not.toBeInTheDocument();
   });
 
   it('shows no Communications-section link to a staff member without those permissions', async () => {

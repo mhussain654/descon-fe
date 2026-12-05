@@ -42,6 +42,9 @@ export interface DataTableProps<T> {
    * columns' `phone` roles, for long lists people scan for one entry.
    */
   phoneLayout?: 'cards' | 'list';
+  /** Makes the complete row an accessible keyboard/click target. */
+  onRowClick?: (row: T) => void;
+  rowLabel?: (row: T) => string;
 }
 
 // A tinted, small-caps header row -- the "modern SaaS table" treatment
@@ -59,7 +62,7 @@ const HEADER_CELL_CLASSNAME = 'text-xs font-semibold uppercase tracking-wide tex
  * "column: value" lines instead of a sideways-scrolling table, using each
  * cell's `data-label`; the first column is the card's title.
  */
-export function DataTable<T>({ columns, rows, getRowId, emptyState, phoneLayout = 'cards' }: DataTableProps<T>) {
+export function DataTable<T>({ columns, rows, getRowId, emptyState, phoneLayout = 'cards', onRowClick, rowLabel }: DataTableProps<T>) {
   if (rows.length === 0 && emptyState) {
     return <>{emptyState}</>;
   }
@@ -77,7 +80,19 @@ export function DataTable<T>({ columns, rows, getRowId, emptyState, phoneLayout 
       </TableHeader>
       <TableBody>
         {rows.map((row) => (
-          <TableRow key={getRowId(row)}>
+          <TableRow
+            key={getRowId(row)}
+            role={onRowClick ? 'link' : undefined}
+            tabIndex={onRowClick ? 0 : undefined}
+            aria-label={onRowClick ? rowLabel?.(row) : undefined}
+            className={onRowClick ? 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring' : undefined}
+            onClick={onRowClick ? () => onRowClick(row) : undefined}
+            onKeyDown={onRowClick ? (event) => {
+              if (event.key !== 'Enter' && event.key !== ' ') return;
+              event.preventDefault();
+              onRowClick(row);
+            } : undefined}
+          >
             {columns.map((column) => (
               <TableCell key={column.key} className={column.cellClassName} data-label={column.header} data-phone={column.phone}>
                 {column.render(row)}

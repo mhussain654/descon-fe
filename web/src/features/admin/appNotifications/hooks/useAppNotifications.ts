@@ -6,6 +6,7 @@ import type {
   AppAnnouncement,
   AppAnnouncementAudience,
   AppAnnouncementPage,
+  AppAnnouncementRecipientPage,
   AppNotificationSetting,
   CandidateAppNotificationPage,
   SendAppAnnouncementInput,
@@ -34,6 +35,23 @@ export function useSentAppAnnouncements(page: number) {
   return useQuery<AppAnnouncementPage, AdminAppNotificationsError>({
     queryKey: adminAppNotificationsQueries.list(language, page),
     queryFn: () => adminAppNotificationsClient.list(page),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useAppAnnouncement(announcementId: string) {
+  const { language } = useLanguage();
+  return useQuery<AppAnnouncement, AdminAppNotificationsError>({
+    queryKey: adminAppNotificationsQueries.detail(language, announcementId),
+    queryFn: () => adminAppNotificationsClient.get(announcementId),
+  });
+}
+
+export function useAppAnnouncementRecipients(announcementId: string, page: number) {
+  const { language } = useLanguage();
+  return useQuery<AppAnnouncementRecipientPage, AdminAppNotificationsError>({
+    queryKey: adminAppNotificationsQueries.recipients(language, announcementId, page),
+    queryFn: () => adminAppNotificationsClient.listRecipients(announcementId, page),
     placeholderData: keepPreviousData,
   });
 }

@@ -5,10 +5,7 @@ import { Badge, Card } from '../../design-system';
 import { STAFF_ROLE_LABEL_KEYS } from '../../../../shared/auth/staffTypes';
 import { RunningCampaignPicker } from '../admin/campaigns/components/RunningCampaign';
 import { StaffNameCard } from './StaffNameCard';
-
-function avatarInitial(email: string): string {
-  return email.trim().charAt(0).toUpperCase() || '?';
-}
+import { StaffProfilePhoto } from './StaffProfilePhoto';
 
 /**
  * Summary of the signed-in staff member's own account -- the "Profile"
@@ -32,12 +29,7 @@ export function StaffProfile() {
 
       <Card>
         <div className="mb-6 flex items-center gap-4">
-          <span
-            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand text-xl font-semibold text-brand-on"
-            aria-hidden="true"
-          >
-            {avatarInitial(session.email)}
-          </span>
+          <StaffProfilePhoto />
           <div className="min-w-0">
             <div className="truncate text-lg font-semibold text-text-primary">{session.email}</div>
             <Badge tone="neutral">{roleLabel}</Badge>

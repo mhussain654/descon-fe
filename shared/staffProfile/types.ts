@@ -20,4 +20,7 @@ export interface StaffProfileClient {
   /** Null until the staff member (or an admin) sets it. */
   getOwnName(): Promise<string | null>;
   setOwnName(name: string): Promise<string | null>;
+  getOwnPhotoUrl(): Promise<string | null>;
+  setOwnPhoto(file: File): Promise<string | null>;
+  removeOwnPhoto(): Promise<void>;
 }

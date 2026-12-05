@@ -16,7 +16,7 @@ import {
   useMarkNotificationsRead,
 } from './hooks/useCandidateNotifications';
 import { TARGET_ROUTES } from './targetRoutes';
-import { formatShortDate } from '../../../../../shared/i18n/locale';
+import { formatRelativeDateTime } from '../../../../../shared/i18n/locale';
 import type { CandidateNotification } from '../../../../../shared/candidateNotifications/types';
 
 /**
@@ -142,7 +142,12 @@ export function NotificationsScreen({ onBack }: { onBack?: () => void }) {
                 <Text style={[styles.body, body.style, { lineHeight: body.isUrdu ? 30 : 20 }]}>
                   {item.body[locale]}
                 </Text>
-                <Text style={[styles.date, { fontFamily: font, textAlign }]}>{formatShortDate(item.createdAt, locale)}</Text>
+                <Text style={[styles.date, { fontFamily: font, textAlign }]}>
+                  {formatRelativeDateTime(item.createdAt, locale, {
+                    today: t('notificationsToday'),
+                    yesterday: t('notificationsYesterday'),
+                  })}
+                </Text>
               </View>
             </Pressable>
           );

@@ -2,6 +2,8 @@
 // the candidate app's notification switch and messages staff send to the app.
 //   GET/PATCH /api/v1/admin/app_notification_setting
 //   GET/POST  /api/v1/admin/app_announcements
+//   GET       /api/v1/admin/app_announcements/{id}
+//   GET       /api/v1/admin/app_announcements/{id}/recipients
 //   GET       /api/v1/admin/candidates/{candidate_id}/notifications
 //   POST      /api/v1/admin/app_announcement_audiences
 import type { StaffActorRef } from '../staffActors/staffActor';
@@ -58,6 +60,21 @@ export interface AppAnnouncementPage {
   totalPages: number;
 }
 
+/** One candidate a sent message reached, with the wording saved for them. */
+export interface AppAnnouncementRecipient {
+  id: string;
+  candidate: { id: string; fullName: string; mobileNumber: string; cnic: string };
+  title: { en: string; ur: string };
+  body: { en: string; ur: string };
+  sentAt: string;
+}
+
+export interface AppAnnouncementRecipientPage {
+  recipients: AppAnnouncementRecipient[];
+  page: number;
+  totalPages: number;
+}
+
 /** One entry of a candidate's in-app list, as the candidate page shows it. A title may be empty. */
 export interface CandidateAppNotification {
   id: string;
@@ -99,6 +116,8 @@ export interface AdminAppNotificationsClient {
   updateSetting(changes: Partial<AppNotificationSetting>): Promise<AppNotificationSetting>;
   countRecipients(audience: AppAnnouncementAudience): Promise<number>;
   send(input: SendAppAnnouncementInput): Promise<AppAnnouncement>;
+  get(announcementId: string): Promise<AppAnnouncement>;
   list(page: number): Promise<AppAnnouncementPage>;
+  listRecipients(announcementId: string, page: number): Promise<AppAnnouncementRecipientPage>;
   listForCandidate(candidateId: string, page: number): Promise<CandidateAppNotificationPage>;
 }

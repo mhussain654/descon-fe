@@ -129,6 +129,30 @@ describe('admin app notifications client', () => {
     expect([list.page, list.totalPages]).toEqual([2, 3]);
   });
 
+  it('gets one sent message for its detail page', async () => {
+    const { client, calls } = setup(RAW);
+
+    const message = await client.get('a/1');
+
+    expect(calls[0].path).toBe('/admin/app_announcements/a%2F1');
+    expect(message).toMatchObject({ id: 'a-1', recipientCount: 4, bodyEn: 'Closed on Friday.' });
+  });
+
+  it('lists who one message reached', async () => {
+    const { client, calls } = setup(
+      [{ id: 'n-1', candidate: { id: 'c-1', full_name: 'Ahmed Khan', mobile_number: '+923001234567', cnic: '35202-1234567-1' }, title: { en: '', ur: '' }, body: { en: 'Hi', ur: 'سلام' }, sent_at: RAW.created_at }],
+      { pagination: { page: 2, total_pages: 3 } }
+    );
+
+    const list = await client.listRecipients('a/1', 2);
+
+    expect(calls[0].path).toBe('/admin/app_announcements/a%2F1/recipients?page[number]=2&page[size]=20');
+    expect(list.recipients).toEqual([
+      { id: 'n-1', candidate: { id: 'c-1', fullName: 'Ahmed Khan', mobileNumber: '+923001234567', cnic: '35202-1234567-1' }, title: { en: '', ur: '' }, body: { en: 'Hi', ur: 'سلام' }, sentAt: RAW.created_at },
+    ]);
+    expect([list.page, list.totalPages]).toEqual([2, 3]);
+  });
+
   it('turns API failures into the page’s error codes', () => {
     const codes = [
       { code: 'HTTP_4XX', status: 403 },

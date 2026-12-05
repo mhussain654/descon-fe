@@ -10,6 +10,8 @@ import type {
   AppAnnouncement,
   AppAnnouncementAudience,
   AppAnnouncementPage,
+  AppAnnouncementRecipient,
+  AppAnnouncementRecipientPage,
   AppNotificationSetting,
   CandidateAppNotification,
   CandidateAppNotificationPage,
@@ -50,6 +52,29 @@ function toCandidateNotification(data: CandidateNotificationResponse): Candidate
     body: data.body,
     read: data.read === true,
     createdAt: data.created_at,
+  };
+}
+
+export interface RecipientResponse {
+  id: string;
+  candidate: { id: string; full_name: string; mobile_number: string; cnic: string };
+  title: { en: string; ur: string };
+  body: { en: string; ur: string };
+  sent_at: string;
+}
+
+function toRecipient(data: RecipientResponse): AppAnnouncementRecipient {
+  return {
+    id: data.id,
+    candidate: {
+      id: data.candidate.id,
+      fullName: data.candidate.full_name,
+      mobileNumber: data.candidate.mobile_number,
+      cnic: data.candidate.cnic,
+    },
+    title: data.title,
+    body: data.body,
+    sentAt: data.sent_at,
   };
 }
 
@@ -213,6 +238,31 @@ export function createAdminAppNotificationsClient(options: RealAdminAppNotificat
           })
         )
       );
+    },
+
+    async get(announcementId: string) {
+      return toAnnouncement(
+        await guarded((token) =>
+          apiClient.get<AnnouncementResponse>(`/admin/app_announcements/${encodeURIComponent(announcementId)}`, {
+            headers: headers(token),
+          })
+        )
+      );
+    },
+
+    async listRecipients(announcementId: string, page: number): Promise<AppAnnouncementRecipientPage> {
+      const envelope = await guarded((token) =>
+        apiClient.getWithMeta<RecipientResponse[]>(
+          `/admin/app_announcements/${encodeURIComponent(announcementId)}/recipients?page[number]=${page}&page[size]=${PAGE_SIZE}`,
+          { headers: headers(token) }
+        )
+      );
+      const pagination = ((envelope.meta ?? {}) as { pagination?: Pagination }).pagination;
+      return {
+        recipients: Array.isArray(envelope.data) ? envelope.data.map(toRecipient) : [],
+        page: pagination?.page ?? page,
+        totalPages: pagination?.total_pages ?? 1,
+      };
     },
 
     async list(page: number): Promise<AppAnnouncementPage> {

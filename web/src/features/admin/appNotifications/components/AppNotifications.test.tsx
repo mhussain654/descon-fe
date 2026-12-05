@@ -13,7 +13,9 @@ vi.mock("../../../../lib/admin-app-notifications-client", () => ({
     updateSetting: vi.fn(),
     countRecipients: vi.fn(),
     send: vi.fn(),
+    get: vi.fn(),
     list: vi.fn(),
+    listRecipients: vi.fn(),
     listForCandidate: vi.fn(),
   },
 }));
@@ -52,23 +54,55 @@ function announcement(overrides: Partial<AppAnnouncement> = {}): AppAnnouncement
   };
 }
 
-async function renderPage({ enabled = true, sent = [] as AppAnnouncement[] } = {}) {
+async function renderPage({
+  enabled = true,
+  sent = [] as AppAnnouncement[],
+  permissions = ['manage_app_notifications', 'manage_app_notification_settings'],
+} = {}) {
   client.getSetting.mockResolvedValue({ inAppEnabled: enabled, bellEnabled: true, tabEnabled: false });
   client.list.mockResolvedValue({ announcements: sent, page: 1, totalPages: 1 });
-  renderWithStaff(await signInAs(ADMIN), <AppNotificationsPage />);
-  await screen.findByRole("switch", { name: "Notifications in the app" });
+  renderWithStaff(await signInAs(ADMIN, permissions), <AppNotificationsPage />);
+  await screen.findByRole("heading", { name: "Send a message" });
 }
 
 function write() {
+  openSendTab();
   fireEvent.change(screen.getByLabelText("Title (English)"), { target: { value: " Office closed " } });
   fireEvent.change(screen.getByLabelText("Message (English)"), { target: { value: "Closed on Friday." } });
 }
 
-const reviewButton = () => screen.getByRole("button", { name: "Review and send" });
-const chooseByHand = () => fireEvent.change(screen.getByLabelText("Send to"), { target: { value: "chosen" } });
+const openSendTab = () => fireEvent.click(screen.getAllByRole("tab")[0]);
+const openSentTab = () => fireEvent.click(screen.getAllByRole("tab")[1]);
+const openSettingsTab = () => fireEvent.click(screen.getAllByRole("tab")[2]);
+const reviewButton = () => {
+  if (!screen.queryByRole("button", { name: "Review and send" })) openSendTab();
+  return screen.getByRole("button", { name: "Review and send" });
+};
+const chooseByHand = () => {
+  openSendTab();
+  fireEvent.change(screen.getByLabelText("Send to"), { target: { value: "chosen" } });
+};
 const candidateBox = () => screen.getByRole("combobox", { name: "Candidates" });
 
 describe("AppNotificationsPage", () => {
+  it("puts sending first, history second and the occasional settings last", async () => {
+    await renderPage({ sent: [announcement()] });
+
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Send message", "Message history", "Settings"]);
+    expect(screen.getByRole("heading", { name: "Latest sent message" })).toBeInTheDocument();
+    expect(await screen.findByRole("columnheader", { name: "Message" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Candidates" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Sent at" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Details" })).toHaveAttribute("href", "/admin/app-notifications/messages/a-1");
+  });
+
+  it("hides Settings when staff may send and review messages but may not change notification settings", async () => {
+    await renderPage({ permissions: ['manage_app_notifications'] });
+
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Send message", "Message history"]);
+    expect(screen.queryByRole("tab", { name: "Settings" })).not.toBeInTheDocument();
+  });
+
   it("turns notifications on, which allows sending", async () => {
     client.updateSetting.mockResolvedValue({ inAppEnabled: true, bellEnabled: true, tabEnabled: false });
     await renderPage({ enabled: false });
@@ -76,16 +110,19 @@ describe("AppNotificationsPage", () => {
     expect(screen.getByText("Turn notifications on to send a message.")).toBeInTheDocument();
     expect(reviewButton()).toBeDisabled();
 
+    openSettingsTab();
     fireEvent.click(screen.getByRole("switch"));
 
     await waitFor(() => expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true"));
     expect(client.updateSetting).toHaveBeenCalledWith({ inAppEnabled: true });
+    openSendTab();
     expect(reviewButton()).toBeEnabled();
   });
 
   it("sets the bell and the tab each on its own", async () => {
     client.updateSetting.mockResolvedValue({ inAppEnabled: true, bellEnabled: true, tabEnabled: true });
     await renderPage();
+    openSettingsTab();
     const bell = screen.getByRole("checkbox", { name: "Bell at the top of each tab page" });
     const tab = screen.getByRole("checkbox", { name: "Notifications tab in the bottom bar" });
     expect(bell).toBeChecked();
@@ -265,6 +302,7 @@ describe("AppNotificationsPage", () => {
 
   it("lists a message written only in Urdu", async () => {
     await renderPage({ sent: [announcement({ titleEn: undefined, bodyEn: undefined, bodyUr: "دفتر بند ہے" })] });
+    openSentTab();
 
     expect(await screen.findByText("دفتر بند ہے")).toBeInTheDocument();
   });
@@ -290,20 +328,28 @@ describe("AppNotificationsPage", () => {
         announcement({ id: "a-3", titleEn: "Come early", audience: { chosenCandidates: true }, recipientCount: 3 }),
       ],
     });
+    openSentTab();
 
     expect(await screen.findByText("Office closed")).toBeInTheDocument();
     expect(screen.getByText("Ahmed Khan")).toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "Chosen candidates" })).toBeInTheDocument();
     expect(screen.getByText("120")).toBeInTheDocument();
+
+    expect(screen.getAllByRole("link", { name: "Details" })[0]).toHaveAttribute("href", "/admin/app-notifications/messages/a-1");
+    expect(screen.getAllByRole("link", { name: "Open sent message details" })).toHaveLength(3);
   });
 
   it("reads in Urdu, showing a message’s Urdu wording", async () => {
     window.localStorage.setItem("descon.language", "ur");
     client.getSetting.mockResolvedValue({ inAppEnabled: true });
     client.list.mockResolvedValue({ announcements: [announcement({ titleUr: "دفتر بند" })], page: 1, totalPages: 1 });
-    renderWithStaff(await signInAs(ADMIN), <AppNotificationsPage />);
+    renderWithStaff(
+      await signInAs(ADMIN, ['manage_app_notifications', 'manage_app_notification_settings']),
+      <AppNotificationsPage />
+    );
 
-    expect(await screen.findByRole("switch", { name: "ایپ میں اطلاعات" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "پیغام بھیجیں" })).toBeInTheDocument();
+    openSentTab();
     expect(await screen.findByText("دفتر بند")).toBeInTheDocument();
     window.localStorage.removeItem("descon.language");
   });

@@ -40,7 +40,9 @@ import { useDismissableMenu } from '../../hooks/useDismissableMenu';
 import { RequireStaffAuth } from '../../features/staffAuth/RequireStaffAuth';
 import { Badge, SearchField } from '../../design-system';
 import { STAFF_ROLE_LABEL_KEYS } from '../../../../shared/auth/staffTypes';
+import type { StaffSession } from '../../../../shared/auth/staffTypes';
 import type { TranslationKey } from '../../../../shared/i18n/translations';
+import { resolveDocumentAccessUrl } from '../../lib/resolveDocumentAccessUrl';
 
 type IconType = typeof LayoutDashboard;
 
@@ -93,6 +95,17 @@ function avatarInitial(email: string): string {
   return email.trim().charAt(0).toUpperCase() || '?';
 }
 
+function StaffAvatar({ session, photoUrl, className }: { session: StaffSession; photoUrl: string | null; className: string }) {
+  const resolved = photoUrl
+    ? resolveDocumentAccessUrl(photoUrl, import.meta.env.VITE_API_BASE_URL ?? '')
+    : null;
+  return resolved ? (
+    <img src={resolved} alt="" className={`${className} object-cover`} />
+  ) : (
+    <span className={className} aria-hidden="true">{avatarInitial(session.name || session.email)}</span>
+  );
+}
+
 /**
  * Every staff screen renders through StaffShell, so guarding here protects
  * the whole staff portal in one place -- and, critically, the "Users" nav
@@ -113,6 +126,17 @@ export function StaffShell({ children }: { children: ReactNode }) {
 function StaffShellContent({ children }: { children: ReactNode }) {
   const { t } = useLanguage();
   const { session, signOut, hasPermission } = useStaffAuth();
+  const [profilePhotoUrl, setProfilePhotoUrl] = useState<string | null>(session?.photoUrl ?? null);
+
+  useEffect(() => {
+    setProfilePhotoUrl(session?.photoUrl ?? null);
+  }, [session?.photoUrl]);
+
+  useEffect(() => {
+    const updatePhoto = (event: Event) => setProfilePhotoUrl((event as CustomEvent<string | null>).detail);
+    window.addEventListener('staff-profile-photo-changed', updatePhoto);
+    return () => window.removeEventListener('staff-profile-photo-changed', updatePhoto);
+  }, []);
   const { theme } = useAdminTheme();
   const location = useLocation();
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
@@ -162,14 +186,11 @@ function StaffShellContent({ children }: { children: ReactNode }) {
   // Related items are grouped into a handful of sections instead of one long
   // flat list (MPS-F902's original grouping goal, now carried by a left
   // sidebar instead of a horizontal dropdown bar -- see the admin-portal
-  // redesign plan): the overview dashboards (Reports stays a direct link --
-  // it's its own destination, not a variant of a dashboard), every channel a
-  // candidate hears from or is contacted through, and system-setup/
-  // administrative actions. Sections are visually separated by a divider, not
-  // a text heading -- see NAV_GROUP_DIVIDER_CLASSNAME. The highest-frequency
-  // day-to-day workflows (Candidates, Document Reviews, Finance payments,
-  // Reports) stay as direct links so the most common actions are never
-  // nested under a section.
+  // redesign plan): overview dashboards, candidate workflows, communication
+  // channels, administration, and system history. Sections are visually
+  // separated by a divider, not a text heading -- see
+  // NAV_GROUP_DIVIDER_CLASSNAME. Grouping affects layout only; every item stays
+  // a direct navigation link.
   const navEntries: NavEntry[] = [
     {
       type: 'group',
@@ -195,34 +216,36 @@ function StaffShellContent({ children }: { children: ReactNode }) {
         },
       ],
     },
-    { type: 'link', href: '/admin', labelKey: 'staffNavCandidates', visible: true, icon: Users },
     {
-      type: 'link',
-      href: '/admin/mobilization',
-      labelKey: 'staffNavMobilization',
-      visible: hasPermission('view_candidates') || hasPermission('manage_candidates'),
-      icon: PlaneTakeoff,
-    },
-    {
-      type: 'link',
-      href: '/admin/document-reviews',
-      labelKey: 'staffNavDocumentReviews',
-      visible: hasPermission('manage_candidate_documents'),
-      icon: FileCheck2,
-    },
-    {
-      type: 'link',
-      href: '/admin/finance/payments',
-      labelKey: 'staffNavFinancePayments',
-      visible: hasPermission('view_payments') || hasPermission('manage_payments'),
-      icon: CreditCard,
-    },
-    {
-      type: 'link',
-      href: '/admin/reports',
-      labelKey: 'staffNavReports',
-      visible: hasPermission('view_reports'),
-      icon: BarChart3,
+      type: 'group',
+      key: 'candidate-workflows',
+      children: [
+        { href: '/admin', labelKey: 'staffNavCandidates', visible: true, icon: Users },
+        {
+          href: '/admin/document-reviews',
+          labelKey: 'staffNavDocumentReviews',
+          visible: hasPermission('manage_candidate_documents'),
+          icon: FileCheck2,
+        },
+        {
+          href: '/admin/mobilization',
+          labelKey: 'staffNavMobilization',
+          visible: hasPermission('view_candidates') || hasPermission('manage_candidates'),
+          icon: PlaneTakeoff,
+        },
+        {
+          href: '/admin/finance/payments',
+          labelKey: 'staffNavFinancePayments',
+          visible: hasPermission('view_payments') || hasPermission('manage_payments'),
+          icon: CreditCard,
+        },
+        {
+          href: '/admin/reports',
+          labelKey: 'staffNavReports',
+          visible: hasPermission('view_reports'),
+          icon: BarChart3,
+        },
+      ],
     },
     {
       type: 'group',
@@ -255,7 +278,9 @@ function StaffShellContent({ children }: { children: ReactNode }) {
         {
           href: '/admin/app-notifications',
           labelKey: 'staffNavAppNotifications',
-          visible: hasPermission('manage_app_notifications'),
+          visible:
+            hasPermission('manage_app_notifications') ||
+            hasPermission('manage_app_notification_settings'),
           icon: Bell,
         },
       ],
@@ -270,6 +295,49 @@ function StaffShellContent({ children }: { children: ReactNode }) {
           visible: hasPermission('manage_staff_users'),
           icon: UserCog,
         },
+        {
+          href: '/admin/training-settings',
+          labelKey: 'staffNavTraining',
+          visible: hasPermission('manage_training_settings'),
+          icon: GraduationCap,
+        },
+        {
+          href: '/admin/backups',
+          labelKey: 'staffNavBackups',
+          visible: hasPermission('manage_backups'),
+          icon: DatabaseBackup,
+        },
+        {
+          href: '/admin/settings',
+          labelKey: 'staffNavSettings',
+          visible:
+            hasPermission('manage_app_settings') ||
+            hasPermission('view_payments') ||
+            hasPermission('manage_payments') ||
+            hasPermission('manage_support_settings') ||
+            hasPermission('manage_workflow') ||
+            hasPermission('manage_ai_call_settings') ||
+            hasPermission('access_communications_menu'),
+          icon: SlidersHorizontal,
+        },
+        {
+          href: '/admin/reference-data',
+          labelKey: 'staffNavReferenceData',
+          visible: hasPermission('manage_reference_data'),
+          icon: Database,
+        },
+        {
+          href: '/admin/candidates/import',
+          labelKey: 'staffNavCandidateImport',
+          visible: hasPermission('manage_candidates'),
+          icon: FileUp,
+        },
+      ],
+    },
+    {
+      type: 'group',
+      key: 'system-history',
+      children: [
         {
           href: '/admin/audit-log',
           labelKey: 'staffNavAuditLog',
@@ -287,43 +355,6 @@ function StaffShellContent({ children }: { children: ReactNode }) {
           labelKey: 'staffNavAuthentication',
           visible: hasPermission('view_authentication_logs'),
           icon: KeyRound,
-        },
-        {
-          href: '/admin/reference-data',
-          labelKey: 'staffNavReferenceData',
-          visible: hasPermission('manage_reference_data'),
-          icon: Database,
-        },
-        {
-          href: '/admin/backups',
-          labelKey: 'staffNavBackups',
-          visible: hasPermission('manage_backups'),
-          icon: DatabaseBackup,
-        },
-        {
-          href: '/admin/training-settings',
-          labelKey: 'staffNavTraining',
-          visible: hasPermission('manage_training_settings'),
-          icon: GraduationCap,
-        },
-        {
-          href: '/admin/settings',
-          labelKey: 'staffNavSettings',
-          visible:
-            hasPermission('manage_app_settings') ||
-            hasPermission('view_payments') ||
-            hasPermission('manage_payments') ||
-            hasPermission('manage_support_settings') ||
-            hasPermission('manage_workflow') ||
-            hasPermission('manage_ai_call_settings') ||
-            hasPermission('access_communications_menu'),
-          icon: SlidersHorizontal,
-        },
-        {
-          href: '/admin/candidates/import',
-          labelKey: 'staffNavCandidateImport',
-          visible: hasPermission('manage_candidates'),
-          icon: FileUp,
         },
       ],
     },
@@ -390,7 +421,7 @@ function StaffShellContent({ children }: { children: ReactNode }) {
             onClick={() => setIsTopBarAccountMenuOpen((open) => !open)}
             className="flex h-9 w-9 items-center justify-center rounded-full bg-brand text-sm font-semibold text-brand-on transition-opacity hover:opacity-90"
           >
-            {avatarInitial(session.email)}
+            <StaffAvatar session={session} photoUrl={profilePhotoUrl} className="flex h-9 w-9 items-center justify-center rounded-full" />
           </button>
 
           {isTopBarAccountMenuOpen && (
@@ -427,6 +458,7 @@ function StaffShellContent({ children }: { children: ReactNode }) {
               navLabel={navLabel}
               roleLabel={roleLabel}
               session={session}
+              photoUrl={profilePhotoUrl}
               resolvedEntries={resolvedEntries}
               isActive={isActive}
               signOut={signOut}
@@ -450,6 +482,7 @@ function StaffShellContent({ children }: { children: ReactNode }) {
           navLabel={navLabel}
           roleLabel={roleLabel}
           session={session}
+          photoUrl={profilePhotoUrl}
           resolvedEntries={resolvedEntries}
           isActive={isActive}
           signOut={signOut}
@@ -479,6 +512,7 @@ function StaffShellContent({ children }: { children: ReactNode }) {
           affordance, and there's no room for a second bar at phone widths. */}
       <StaffHeader
         session={session}
+        photoUrl={profilePhotoUrl}
         roleLabel={roleLabel}
         signOut={signOut}
         theme={theme}
@@ -495,7 +529,8 @@ function StaffShellContent({ children }: { children: ReactNode }) {
 }
 
 interface StaffHeaderProps {
-  session: { email: string };
+  session: StaffSession;
+  photoUrl: string | null;
   roleLabel: string;
   signOut: () => void;
   theme: AdminTheme;
@@ -518,6 +553,7 @@ interface StaffHeaderProps {
  */
 function StaffHeader({
   session,
+  photoUrl,
   roleLabel,
   signOut,
   theme,
@@ -573,7 +609,7 @@ function StaffHeader({
             onClick={() => setIsHeaderAccountMenuOpen((open) => !open)}
             className="flex h-10 w-10 items-center justify-center rounded-full bg-brand text-sm font-semibold text-brand-on transition-opacity hover:opacity-90"
           >
-            {avatarInitial(session.email)}
+            <StaffAvatar session={session} photoUrl={photoUrl} className="flex h-10 w-10 items-center justify-center rounded-full" />
           </button>
 
           {isHeaderAccountMenuOpen && (
@@ -614,7 +650,8 @@ function BrandMark({ navLabel, isCollapsed = false }: { navLabel: string; isColl
 interface SidebarContentProps {
   navLabel: string;
   roleLabel: string;
-  session: { email: string };
+  session: StaffSession;
+  photoUrl: string | null;
   resolvedEntries: NavEntry[];
   isActive: (href: string) => boolean;
   signOut: () => void;
@@ -632,6 +669,7 @@ function SidebarContent({
   navLabel,
   roleLabel,
   session,
+  photoUrl,
   resolvedEntries,
   isActive,
   signOut,
@@ -696,13 +734,8 @@ function SidebarContent({
           onClick={() => setIsAccountMenuOpen((open) => !open)}
           className={`flex w-full items-center gap-2 rounded-lg p-1.5 transition-colors hover:bg-slate-800 ${isCollapsed ? 'justify-center' : ''}`}
         >
-          <span
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-semibold text-brand-on"
-            aria-hidden="true"
-          >
-            {avatarInitial(session.email)}
-          </span>
-          <span className={isCollapsed ? 'sr-only' : 'min-w-0 flex-1 truncate text-start text-sm font-medium text-white'}>{session.email}</span>
+          <StaffAvatar session={session} photoUrl={photoUrl} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-semibold text-brand-on" />
+          <span className={isCollapsed ? 'sr-only' : 'min-w-0 flex-1 truncate text-start text-sm font-medium text-white'}>{session.name || session.email}</span>
           {!isCollapsed ? <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" /> : null}
         </button>
 

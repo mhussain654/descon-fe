@@ -90,6 +90,7 @@ describe("Notifications screen", () => {
     renderScreen();
 
     expect(await screen.findByText("Fee payment due")).toBeTruthy();
+    expect(screen.getAllByText(/9:00 AM/)).toHaveLength(2);
     expect(screen.getByText("Documents received")).toBeTruthy();
     expect(screen.getByTestId("notification-unread-n-fee")).toBeTruthy();
     expect(screen.queryByTestId("notification-unread-n-old")).toBeNull();

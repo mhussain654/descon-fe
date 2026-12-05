@@ -9,7 +9,13 @@ import { StaffProfile } from './StaffProfile';
 import { staffProfileClient } from '../../lib/staff-profile-client';
 
 vi.mock('../../lib/staff-profile-client', () => ({
-  staffProfileClient: { getOwnName: vi.fn(), setOwnName: vi.fn() },
+  staffProfileClient: {
+    getOwnName: vi.fn(),
+    setOwnName: vi.fn(),
+    getOwnPhotoUrl: vi.fn(),
+    setOwnPhoto: vi.fn(),
+    removeOwnPhoto: vi.fn(),
+  },
 }));
 
 const MANAGEMENT = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'management')!;
@@ -36,6 +42,10 @@ describe('StaffProfile', () => {
     sessionStorage.clear();
     vi.mocked(staffProfileClient.getOwnName).mockReset();
     vi.mocked(staffProfileClient.setOwnName).mockReset();
+    vi.mocked(staffProfileClient.getOwnPhotoUrl).mockReset();
+    vi.mocked(staffProfileClient.setOwnPhoto).mockReset();
+    vi.mocked(staffProfileClient.removeOwnPhoto).mockReset();
+    vi.mocked(staffProfileClient.getOwnPhotoUrl).mockResolvedValue(null);
   });
 
   it("shows the signed-in staff member's email and role", async () => {

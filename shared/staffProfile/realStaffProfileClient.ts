@@ -7,6 +7,7 @@ import type { StaffProfileClient, StaffProfileError } from './types';
 
 interface ProfileResponse {
   name?: string | null;
+  photo_url?: string | null;
 }
 
 export interface RealStaffProfileClientOptions {
@@ -55,6 +56,40 @@ export function createStaffProfileClient(options: RealStaffProfileClientOptions)
           apiClient.patch<ProfileResponse>('/users/profile', { profile: { name } }, { headers: headers(token) })
         );
         return toName(data);
+      } catch (error) {
+        throw toStaffProfileError(error);
+      }
+    },
+
+    async getOwnPhotoUrl() {
+      try {
+        const data = await staffAuthClient.authenticatedDataRequest((token) =>
+          apiClient.get<ProfileResponse>('/users/profile', { headers: headers(token) })
+        );
+        return data?.photo_url ?? null;
+      } catch (error) {
+        throw toStaffProfileError(error);
+      }
+    },
+
+    async setOwnPhoto(file: File) {
+      try {
+        const formData = new FormData();
+        formData.append('profile_photo[photo]', file);
+        const data = await staffAuthClient.authenticatedDataRequest((token) =>
+          apiClient.put<ProfileResponse>('/users/profile/photo', formData, { headers: headers(token) })
+        );
+        return data?.photo_url ?? null;
+      } catch (error) {
+        throw toStaffProfileError(error);
+      }
+    },
+
+    async removeOwnPhoto() {
+      try {
+        await staffAuthClient.authenticatedDataRequest((token) =>
+          apiClient.del<ProfileResponse>('/users/profile/photo', { headers: headers(token) })
+        );
       } catch (error) {
         throw toStaffProfileError(error);
       }
