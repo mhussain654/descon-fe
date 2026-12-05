@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { Link } from 'react-router';
 import { Badge, Button, Card, DataTable, EmptyState, Input, Select, type DataTableColumn } from '../../../../design-system';
 import { useLanguage } from '../../../../contexts/LanguageContext';
 import { formatNumber } from '../../../../../../shared/i18n/locale';
@@ -61,7 +62,9 @@ export function CandidateSignInPanel({ query, onQueryChange }: CandidateSignInPa
       header: t('adminAuthLogsColumnCandidate'),
       render: (row) => (
         <div className="min-w-0">
-          <p className="font-medium text-text-primary">{row.fullName}</p>
+          <Link to={`/admin/candidates/${encodeURIComponent(row.id)}`} className="font-medium text-brand hover:underline">
+            {row.fullName}
+          </Link>
           <p className="text-xs text-text-tertiary" dir="ltr">
             {displayRegistrationNumber(row.registrationNumber) || t('adminCandidateRegistrationNumberNotSet')} · {row.cnic}
           </p>
