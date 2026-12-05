@@ -96,7 +96,9 @@ describe('createStaffAuthClient (real)', () => {
 
       expect(session).toEqual({
         staffId: 'staff-1',
+        name: null,
         email: 'admin@descon.com',
+        photoUrl: null,
         role: 'admin',
         permissions: ['manage_staff_users', 'manage_candidate_documents'],
         expiresAt: expect.any(String),

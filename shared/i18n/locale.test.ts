@@ -1,4 +1,3 @@
-import { describe, expect, it } from 'vitest';
 import { formatRelativeDateTime } from './locale';
 
 const labels = { today: 'Today', yesterday: 'Yesterday' };

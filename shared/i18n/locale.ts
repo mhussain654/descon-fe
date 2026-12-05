@@ -50,7 +50,11 @@ export function formatRelativeDateTime(
   const locale = language === 'ur' ? 'ur-PK' : 'en-GB';
   const format = (options: Intl.DateTimeFormatOptions) => {
     const result = new Intl.DateTimeFormat(locale, options).format(value);
-    return language === 'en' ? result.replace(/\b(am|pm)\b/gi, (period) => period.toUpperCase()) : result;
+    if (language !== 'en') return result;
+
+    return result
+      .replace(/\b(am|pm)\b/gi, (period) => period.toUpperCase())
+      .replace(/\b0:(\d{2})\s(AM|PM)\b/g, '12:$1 $2');
   };
   const time = format({ hour: 'numeric', minute: '2-digit', hour12: true });
 
