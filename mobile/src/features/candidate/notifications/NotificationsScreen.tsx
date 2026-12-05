@@ -174,6 +174,6 @@ const styles = themedStyles(() => ({
   dot: { position: 'absolute', top: 6, right: 6, width: 9, height: 9, borderRadius: 5, backgroundColor: '#E5484D' },
   cardText: { flex: 1, minWidth: 0 },
   title: { fontSize: 16, color: themed('#1A3150', '#AAC3E3') },
-  body: { fontSize: 13, color: themed('#435674', '#CBD5E1'), marginTop: 2 },
+  body: { fontSize: 14, lineHeight: 21, color: colors.text.primary, marginTop: 2 },
   date: { fontSize: 11, color: colors.text.tertiary, marginTop: 6 },
 }));
