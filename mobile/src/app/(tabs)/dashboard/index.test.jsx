@@ -275,6 +275,28 @@ describe("DashboardScreen", () => {
     expect(screen.getByText("10% complete")).toBeOnTheScreen();
   });
 
+  it("keeps a long candidate name on one line and truncates its end", async () => {
+    const longName = "Muhammad Abdul Rehman Khan";
+    candidateProfileClient.getProfile.mockResolvedValue(profilePayload({ fullName: longName }));
+    candidateDocumentsClient.getChecklist.mockResolvedValue([checklistItem()]);
+    applicationProgressClient.getProgress.mockResolvedValue(progress());
+    renderDashboardScreen();
+
+    const name = await screen.findByText(longName);
+    expect(name).toHaveProp("numberOfLines", 1);
+    expect(name).toHaveProp("ellipsizeMode", "tail");
+  });
+
+  it("opens the candidate profile when the dashboard profile image is pressed", async () => {
+    candidateProfileClient.getProfile.mockResolvedValue(profilePayload({ photoUrl: null }));
+    candidateDocumentsClient.getChecklist.mockResolvedValue([checklistItem()]);
+    applicationProgressClient.getProgress.mockResolvedValue(progress());
+    renderDashboardScreen();
+
+    fireEvent.press(await screen.findByRole("button", { name: "Profile photo" }));
+    expect(mockPush).toHaveBeenCalledWith("/(tabs)/profile");
+  });
+
   it.each([
     [8, "Good morning", "morning"],
     [14, "Good afternoon", "afternoon"],

@@ -68,6 +68,7 @@ function toDashboard(data: DashboardResponse): AdminDashboardSummary {
     workflowStageQueue: data.workflow_stage_queue,
     documentReviewQueue: {
       pendingReview: data.document_review_queue.pending_review,
+      partiallyReviewed: 0,
       verified: data.document_review_queue.verified,
       rejected: data.document_review_queue.rejected,
       expiredPcc: data.document_review_queue.expired_pcc,

@@ -110,6 +110,7 @@ export interface QueuePagination {
 /** Distinct-candidate counts per review bucket, scoped by every active filter except `status` -- present on every queue result (ticket: "Staff compliance summary" / "Counts that reconcile with the review queue"). */
 export interface DocumentReviewQueueSummary {
   pendingReview: number;
+  partiallyReviewed: number;
   verified: number;
   rejected: number;
   expiredPcc: number;

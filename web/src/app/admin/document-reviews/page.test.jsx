@@ -356,7 +356,7 @@ describe("DocumentReviewsPage", () => {
   describe("staff compliance summary", () => {
     it("shows aggregate counts reconciling with the queue when the backend returns a summary", async () => {
       adminDocumentReviewsClient.getQueue.mockResolvedValue(
-        queueResult([queueItem()], undefined, { pendingReview: 3, verified: 5, rejected: 2, expiredPcc: 1, nearExpiryPcc: 4 })
+        queueResult([queueItem()], undefined, { pendingReview: 3, partiallyReviewed: 4, verified: 5, rejected: 2, expiredPcc: 1, nearExpiryPcc: 9 })
       );
       const client = await signInAs(ADMIN);
       renderAt("/admin/document-reviews", client);
@@ -364,10 +364,35 @@ describe("DocumentReviewsPage", () => {
       await screen.findByText("Ahmed Ali");
       const summary = screen.getByRole("heading", { name: "Queue summary" }).parentElement.parentElement.parentElement;
       expect(within(summary).getByText("3")).toBeInTheDocument();
+      expect(within(summary).getByText("4")).toBeInTheDocument();
       expect(within(summary).getByText("2")).toBeInTheDocument();
       expect(within(summary).getByText("1")).toBeInTheDocument();
-      expect(within(summary).getByText("4")).toBeInTheDocument();
       expect(within(summary).getByText("5")).toBeInTheDocument();
+      expect(within(summary).queryByText("Expiring soon")).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ["Pending review", "pending_review"],
+      ["Partially reviewed", "partially_reviewed"],
+      ["Rejected", "rejected"],
+      ["Expired", "expired_pcc"],
+      ["Verified", "verified"],
+    ])("filters the queue to %s when its summary card is clicked", async (label, status) => {
+      adminDocumentReviewsClient.getQueue.mockResolvedValue(
+        queueResult([], undefined, { pendingReview: 3, partiallyReviewed: 4, verified: 5, rejected: 2, expiredPcc: 1, nearExpiryPcc: 9 })
+      );
+      const client = await signInAs(ADMIN);
+      renderAt("/admin/document-reviews", client);
+
+      const summary = (await screen.findByRole("heading", { name: "Queue summary" })).parentElement.parentElement.parentElement;
+      const summaryCard = within(summary).getByRole("button", { name: new RegExp(label, "i") });
+      fireEvent.click(summaryCard);
+
+      await waitFor(() => {
+        const [filters] = adminDocumentReviewsClient.getQueue.mock.calls.at(-1);
+        expect(filters.status).toEqual([status]);
+      });
+      expect(summaryCard).toHaveAttribute("aria-pressed", "true");
     });
 
     it("does not render the summary strip when the backend did not return one", async () => {

@@ -43,6 +43,7 @@ interface HomeHeaderProps {
   /** Absolute, validated photo URL -- null shows initials. */
   photoUri: string | null;
   photoLabel: string;
+  onProfilePress: () => void;
   country: { code: string; name: string } | null;
   /** Translated "Application in Process for %{country}" sentence; the country name is filled in, in bold. */
   countryLineTemplate: string;
@@ -67,6 +68,7 @@ export function HomeHeader({
   craftLine,
   photoUri,
   photoLabel,
+  onProfilePress,
   country,
   countryLineTemplate,
   bell,
@@ -103,7 +105,8 @@ export function HomeHeader({
           </View>
           <Text
             accessibilityRole="header"
-            numberOfLines={2}
+            numberOfLines={1}
+            ellipsizeMode="tail"
             style={[styles.name, isUrdu && styles.nameUrdu, textAlignment, { fontFamily: getFontFamily(language, 'bold') }]}
           >
             {fullName}
@@ -115,13 +118,19 @@ export function HomeHeader({
         {bell}
 
         <View style={styles.avatarColumn}>
-          <View style={styles.avatarRing} accessible accessibilityRole="image" accessibilityLabel={photoLabel}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={photoLabel}
+            hitSlop={8}
+            onPress={onProfilePress}
+            style={({ pressed }) => [styles.avatarRing, pressed && styles.avatarPressed]}
+          >
             {photoUri ? (
               <Image source={{ uri: photoUri }} style={styles.avatarImage} contentFit="cover" />
             ) : (
               <Text style={styles.initials}>{initialsOf(fullName)}</Text>
             )}
-          </View>
+          </Pressable>
         </View>
       </View>
 
@@ -184,7 +193,7 @@ const styles = themedStyles(() => ({
     borderBottomRightRadius: 26,
     backgroundColor: '#096EE5',
   },
-  row: { alignItems: 'center', justifyContent: 'space-between', gap: spacing[4] },
+  row: { alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] },
   identity: { flex: 1 },
   greetingRow: { alignItems: 'center', gap: 6 },
   greeting: { fontSize: 13, color: colors.text.inverse, opacity: 0.9 },
@@ -208,6 +217,7 @@ const styles = themedStyles(() => ({
     overflow: 'hidden',
   },
   avatarImage: { width: '100%', height: '100%' },
+  avatarPressed: { opacity: 0.78 },
   initials: { fontSize: 20, color: colors.text.inverse, fontFamily: getFontFamily('en', 'bold') },
   countryRow: { marginTop: spacing[2], alignItems: 'center', gap: spacing[2] },
   countryDot: { width: 9, height: 9, borderRadius: 5, borderWidth: 1.5, borderColor: '#FFFFFF' },

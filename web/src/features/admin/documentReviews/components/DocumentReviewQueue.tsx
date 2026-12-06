@@ -27,14 +27,17 @@ import {
   DOCUMENT_REVIEW_ROW_STYLE,
 } from '../../reports/components/ReportCharts';
 import {
-  DOCUMENT_REVIEW_SUMMARY_ROWS,
   FILTERABLE_QUEUE_STATUSES,
   QUEUE_STATUS_FILTER_ONLY_KEYS,
   QUEUE_STATUS_FILTER_ONLY_TONES,
   REVIEW_STATE_KEYS,
   REVIEW_STATE_TONES,
 } from '../../../../../../shared/adminDocumentReviews/statusLabels';
-import type { DocumentReviewQueueItem, QueueStatusFilter } from '../../../../../../shared/adminDocumentReviews/types';
+import type {
+  DocumentReviewQueueItem,
+  DocumentReviewQueueSummary,
+  QueueStatusFilter,
+} from '../../../../../../shared/adminDocumentReviews/types';
 
 /** Merges the 4 review-state labels/tones with the 3 filter-only ones (rejected/expired_pcc/near_expiry_pcc) so every chip in FILTERABLE_QUEUE_STATUSES has a label and tone. */
 const QUEUE_STATUS_KEYS = { ...REVIEW_STATE_KEYS, ...QUEUE_STATUS_FILTER_ONLY_KEYS } as Record<QueueStatusFilter, string>;
@@ -43,7 +46,17 @@ const QUEUE_STATUS_TONES = { ...REVIEW_STATE_TONES, ...QUEUE_STATUS_FILTER_ONLY_
   (typeof REVIEW_STATE_TONES)[keyof typeof REVIEW_STATE_TONES]
 >;
 
-const SUMMARY_ROWS = DOCUMENT_REVIEW_SUMMARY_ROWS;
+const SUMMARY_ROWS: {
+  key: keyof DocumentReviewQueueSummary;
+  labelKey: string;
+  status: QueueStatusFilter;
+}[] = [
+  { key: 'pendingReview', labelKey: 'candidateDocumentsStatusPendingReview', status: 'pending_review' },
+  { key: 'partiallyReviewed', labelKey: 'adminReviewStatePartiallyReviewed', status: 'partially_reviewed' },
+  { key: 'rejected', labelKey: 'rejected', status: 'rejected' },
+  { key: 'expiredPcc', labelKey: 'candidateDocumentsPccExpired', status: 'expired_pcc' },
+  { key: 'verified', labelKey: 'verified', status: 'verified' },
+];
 const SUMMARY_CARD_STYLE = {
   brand: 'border-t-brand bg-brand-subtle/55 text-brand',
   success: 'border-t-success bg-success-subtle/65 text-success-emphasis',
@@ -228,16 +241,23 @@ export function DocumentReviewQueue() {
                 const tone = style?.tone ?? 'neutral';
                 const Icon = style?.icon ?? Clock;
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={row.key}
-                    className={`relative overflow-hidden rounded-xl border border-border border-t-4 p-3 shadow-sm sm:p-4 transition hover:-translate-y-0.5 hover:shadow-md ${SUMMARY_CARD_STYLE[tone]}`}
+                    aria-pressed={(filters.status ?? []).length === 1 && filters.status?.[0] === row.status}
+                    onClick={() => updateFilters({ status: [row.status] })}
+                    className={`relative overflow-hidden rounded-xl border border-border border-t-4 p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 sm:p-4 ${SUMMARY_CARD_STYLE[tone]} ${
+                      (filters.status ?? []).length === 1 && filters.status?.[0] === row.status
+                        ? 'ring-2 ring-brand/25'
+                        : ''
+                    }`}
                   >
                     <div className="mb-1.5 flex h-7 w-7 items-center justify-center rounded-lg bg-surface-raised/75 sm:mb-3 sm:h-8 sm:w-8">
                       <Icon className="h-4 w-4" aria-hidden="true" />
                     </div>
                     <div className="text-2xl font-bold tracking-tight sm:text-3xl">{query.data?.summary[row.key] ?? 0}</div>
                     <div className="mt-0.5 text-xs font-semibold text-text-secondary">{t(row.labelKey as TranslationKey)}</div>
-                  </div>
+                  </button>
                 );
               })}
             </div>

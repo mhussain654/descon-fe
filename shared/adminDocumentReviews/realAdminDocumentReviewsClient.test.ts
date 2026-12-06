@@ -130,7 +130,7 @@ describe('createAdminDocumentReviewsClient (real)', () => {
         jsonResponse(
           successEnvelope([queueItemResponse()], {
             pagination: { page: 1, per_page: 20, total_count: 1, total_pages: 1 },
-            summary: { pending_review: 3, verified: 5, rejected: 2, expired_pcc: 1, near_expiry_pcc: 4 },
+            summary: { pending_review: 3, partially_reviewed: 2, verified: 5, rejected: 2, expired_pcc: 1, near_expiry_pcc: 4 },
           })
         )
       );
@@ -138,7 +138,7 @@ describe('createAdminDocumentReviewsClient (real)', () => {
 
       const result = await client.getQueue({}, {});
 
-      expect(result.summary).toEqual({ pendingReview: 3, verified: 5, rejected: 2, expiredPcc: 1, nearExpiryPcc: 4 });
+      expect(result.summary).toEqual({ pendingReview: 3, partiallyReviewed: 2, verified: 5, rejected: 2, expiredPcc: 1, nearExpiryPcc: 4 });
     });
 
     it('falls back to zero counts when meta.summary is missing or malformed', async () => {
@@ -147,7 +147,7 @@ describe('createAdminDocumentReviewsClient (real)', () => {
 
       const result = await client.getQueue({}, {});
 
-      expect(result.summary).toEqual({ pendingReview: 0, verified: 0, rejected: 0, expiredPcc: 0, nearExpiryPcc: 0 });
+      expect(result.summary).toEqual({ pendingReview: 0, partiallyReviewed: 0, verified: 0, rejected: 0, expiredPcc: 0, nearExpiryPcc: 0 });
     });
 
     it('sends the bearer token and X-Locale header', async () => {

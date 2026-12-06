@@ -29,7 +29,7 @@ function buildSummary(overrides: Partial<AdminDashboardSummary> = {}): AdminDash
       { code: 'registered', position: 1, count: 12 },
       { code: 'mobilized', position: 15, count: 9 },
     ],
-    documentReviewQueue: { pendingReview: 6, verified: 90, rejected: 3, expiredPcc: 1, nearExpiryPcc: 2 },
+    documentReviewQueue: { pendingReview: 6, partiallyReviewed: 0, verified: 90, rejected: 3, expiredPcc: 1, nearExpiryPcc: 2 },
     paymentSummary: [{ code: 'paid', count: 88 }],
     conversionFunnel: [
       { code: 'documents_uploaded', count: 96, percentage: 75.0 },

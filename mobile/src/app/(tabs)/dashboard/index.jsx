@@ -353,6 +353,7 @@ export default function DashboardScreen() {
           craftLine={profile.craft ? interpolateSegments(t("homeCraft"), { craft: profile.craft.name }) : null}
           photoUri={photoUri}
           photoLabel={t("homeProfilePhoto")}
+          onProfilePress={() => router.push("/(tabs)/profile")}
           country={profile.country}
           countryLineTemplate={t("homeApplicationInProcessFor")}
           bell={<HeaderBell />}

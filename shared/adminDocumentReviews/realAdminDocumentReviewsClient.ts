@@ -106,6 +106,7 @@ interface SubmissionDocumentResponse {
 
 interface QueueSummaryResponse {
   pending_review: number;
+  partially_reviewed: number;
   verified: number;
   rejected: number;
   expired_pcc: number;
@@ -351,6 +352,7 @@ function toQueueSummary(raw: unknown): DocumentReviewQueueSummary {
   const value = (raw && typeof raw === 'object' ? raw : {}) as Partial<QueueSummaryResponse>;
   return {
     pendingReview: toNumber(value.pending_review),
+    partiallyReviewed: toNumber(value.partially_reviewed),
     verified: toNumber(value.verified),
     rejected: toNumber(value.rejected),
     expiredPcc: toNumber(value.expired_pcc),

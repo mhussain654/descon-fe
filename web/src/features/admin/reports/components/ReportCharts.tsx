@@ -70,6 +70,7 @@ export const TONE_TILE_CLASSNAME: Record<ChartTone, string> = {
  */
 export const DOCUMENT_REVIEW_ROW_STYLE: Record<string, { tone: ChartTone; icon: typeof Clock }> = {
   pendingReview: { tone: 'info', icon: Clock },
+  partiallyReviewed: { tone: 'warning', icon: AlertTriangle },
   rejected: { tone: 'danger', icon: XCircle },
   expiredPcc: { tone: 'danger', icon: AlertTriangle },
   nearExpiryPcc: { tone: 'warning', icon: Hourglass },
