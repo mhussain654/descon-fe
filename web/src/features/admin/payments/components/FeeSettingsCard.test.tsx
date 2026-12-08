@@ -17,6 +17,7 @@ const fee = {
   defaultAmount: "26800.00",
   overrideAmount: null,
   effectiveAmount: "26800.00",
+  kuickpayVoucherFee: "60.00",
   currencyCode: "PKR",
   version: 3,
   assignmentId: "assignment-1",
@@ -52,12 +53,33 @@ afterEach(() => {
   sessionStorage.clear();
 });
 describe("FeeSettingsCard", () => {
-  it("tells the admin the fee must include tax and the KuickPay fee", async () => {
+  it("shows KuickPay's charge on top of the fee, and that it is added to each voucher", async () => {
+    await mount();
+    expect(
+      await screen.findByText("+ Rs 60 KuickPay fee per voucher · candidates pay Rs 26,860"),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Edit fee" }));
+    expect(screen.getByText(/Enter the fee you keep/)).toBeInTheDocument();
+    expect(screen.getByLabelText("KuickPay fee per voucher (PKR)")).toHaveValue("60.00");
+  });
+  it("changes KuickPay's charge with the default fee, and refuses one not below the fee", async () => {
+    vi.mocked(adminFeesClient.updateFee).mockResolvedValue({ ...fee, version: 4, kuickpayVoucherFee: "75.00" });
     await mount();
     fireEvent.click(await screen.findByRole("button", { name: "Edit fee" }));
-    expect(
-      screen.getByText(/Include tax and the KuickPay fee/),
-    ).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("KuickPay fee per voucher (PKR)"), { target: { value: "26800" } });
+    fireEvent.change(screen.getByLabelText("Reason for change"), { target: { value: "KuickPay charge" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByText("Enter 0 or more, below the fee, with up to two decimal places.")).toBeInTheDocument();
+    expect(adminFeesClient.updateFee).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("KuickPay fee per voucher (PKR)"), { target: { value: "75" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(adminFeesClient.updateFee).toHaveBeenCalledWith(
+        { amount: "26800.00", kuickpayVoucherFee: "75", expectedVersion: 3, reason: "KuickPay charge" },
+        undefined,
+      ),
+    );
   });
   it("sets the global default with a reason", async () => {
     vi.mocked(adminFeesClient.updateFee).mockResolvedValue({
@@ -79,6 +101,7 @@ describe("FeeSettingsCard", () => {
       expect(adminFeesClient.updateFee).toHaveBeenCalledWith(
         {
           amount: "26800",
+          kuickpayVoucherFee: "60.00",
           expectedVersion: 3,
           reason: "Approved standard fee",
         },

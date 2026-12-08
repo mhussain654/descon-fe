@@ -124,6 +124,12 @@ export function PaymentDetail({ paymentId }: PaymentDetailProps) {
             <dd className="text-sm text-text-primary" dir="ltr">
               {formatCurrency(Number(payment.amount), language, payment.currencyCode)}
             </dd>
+            {Number(payment.kuickpayFeeAmount) > 0 ? (
+              <dd className="text-xs text-text-tertiary">
+                {t('adminFinancePaymentColumnFee')} {formatCurrency(Number(payment.feeAmount), language, payment.currencyCode)} +{' '}
+                {t('adminFinancePaymentColumnKuickpayFee')} {formatCurrency(Number(payment.kuickpayFeeAmount), language, payment.currencyCode)}
+              </dd>
+            ) : null}
           </div>
           <div>
             <dt className="text-xs text-text-tertiary">{t('adminFinancePaymentTypeLabel')}</dt>

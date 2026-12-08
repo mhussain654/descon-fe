@@ -4,7 +4,7 @@ import { RegisteredDateRangeInputs } from '../../shared/RegisteredDateRangeInput
 import { DateRangeField } from '../../shared/DateRangeField';
 import { flightDateToday as pakistanToday } from '../../../../../../shared/adminCandidates/flightDate';
 import { interpolate } from '../../../../../../shared/i18n/interpolate';
-import { AlertTriangle, CalendarCheck, CircleDollarSign, CreditCard, WalletCards } from 'lucide-react';
+import { AlertTriangle, CalendarCheck, CircleDollarSign, Clock, CreditCard, WalletCards } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
 import { useLanguage } from '../../../../contexts/LanguageContext';
 import { useStaffAuth } from '../../../../contexts/StaffAuthContext';
@@ -45,6 +45,7 @@ import { ExportCsvButton } from '../../exports/ExportCsvButton';
 import { adminPaymentsClient } from '../../../../lib/admin-payments-client';
 import { useDebouncedUrlFilter } from '../../documentReviews/hooks/useDebouncedUrlFilter';
 import { usePaymentList } from '../hooks/usePaymentList';
+import { useAdminFee } from '../hooks/useAdminFee';
 import { DEFAULT_PAGE_SIZE, readPaymentListStateFromSearchParams, writePaymentListStateToSearchParams } from '../paymentListUrlState';
 import { ListFilterHeader } from '../../shared/ListFilterHeader';
 
@@ -138,7 +139,17 @@ export function PaymentTransactionList() {
         </div>
       ),
     },
-    { key: 'amount', header: t('adminFinancePaymentColumnAmount'), render: (row) => formatCurrency(Number(row.amount), language, row.currencyCode) },
+    { key: 'fee', header: t('adminFinancePaymentColumnFee'), render: (row) => formatCurrency(Number(row.feeAmount), language, row.currencyCode) },
+    {
+      key: 'kuickpayFee',
+      header: t('adminFinancePaymentColumnKuickpayFee'),
+      render: (row) => <span className="text-text-secondary">{formatCurrency(Number(row.kuickpayFeeAmount), language, row.currencyCode)}</span>,
+    },
+    {
+      key: 'amount',
+      header: t('adminFinancePaymentColumnCandidatePays'),
+      render: (row) => <span className="font-semibold text-text-primary">{formatCurrency(Number(row.amount), language, row.currencyCode)}</span>,
+    },
     {
       key: 'status',
       header: t('adminFinancePaymentColumnStatus'),
@@ -181,7 +192,7 @@ export function PaymentTransactionList() {
       </div>
 
 
-      <PaidTotalCard paidTotal={query.data?.paidTotal} t={t} language={language} />
+      <MoneyTotalsCard paidTotal={query.data?.paidTotal} pendingTotal={query.data?.pendingTotal} t={t} language={language} />
       <PaymentStatusSummaryCard summary={query.data?.summary} t={t} />
 
       <Card noPadding className="mb-5 p-4 sm:p-5">
@@ -316,27 +327,88 @@ export function PaymentTransactionList() {
   );
 }
 
-/** How many candidates paid and how much, under the list's filters. */
-function PaidTotalCard({ paidTotal, t, language }: { paidTotal?: PaymentPaidTotal | null; t: (key: TranslationKey) => string; language: Parameters<typeof formatCurrency>[1] }) {
-  if (!paidTotal) return null;
+type Translate = (key: TranslationKey) => string;
+type Language = Parameters<typeof formatCurrency>[1];
+
+/** The fees paid and still pending under the list's filters. Fees leave out KuickPay's voucher charge, which the candidate pays and KuickPay keeps. */
+function MoneyTotalsCard({ paidTotal, pendingTotal, t, language }: { paidTotal?: PaymentPaidTotal | null; pendingTotal?: PaymentPaidTotal | null; t: Translate; language: Language }) {
+  const fee = useAdminFee();
+  if (!paidTotal && !pendingTotal) return null;
+  const kuickpayFee =
+    fee.data && Number(fee.data.kuickpayVoucherFee) > 0 ? formatCurrency(Number(fee.data.kuickpayVoucherFee), language, fee.data.currencyCode) : null;
   return (
-    <Card className="mb-5 flex flex-wrap items-center gap-4 p-5">
-      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-success-subtle text-success-emphasis">
-        <WalletCards className="h-5 w-5" aria-hidden="true" />
+    <Card noPadding className="mb-5 p-4 sm:p-5">
+      <div className="grid gap-4 sm:grid-cols-2">
+        {paidTotal ? (
+          <MoneyTotal
+            tone="success"
+            title={t('adminFinancePaymentPaidTotalTitle')}
+            countText={interpolate(t('adminFinancePaymentPaidTotalCandidates'), { count: paidTotal.candidateCount })}
+            total={paidTotal}
+            t={t}
+            language={language}
+          />
+        ) : null}
+        {pendingTotal ? (
+          <MoneyTotal
+            tone="warning"
+            title={t('adminFinancePaymentPendingTotalTitle')}
+            countText={interpolate(t('adminFinancePaymentPendingTotalCandidates'), { count: pendingTotal.candidateCount })}
+            total={pendingTotal}
+            t={t}
+            language={language}
+          />
+        ) : null}
+      </div>
+      <p className="mt-4 border-t border-border pt-3 text-xs text-text-tertiary">
+        {kuickpayFee ? interpolate(t('adminFinancePaymentKuickpayNote'), { amount: kuickpayFee }) : t('adminFinancePaymentKuickpayNoteNoAmount')}{' '}
+        {t('adminFinancePaymentPaidTotalScope')}
+      </p>
+    </Card>
+  );
+}
+
+// Literal class strings so Tailwind's scanner finds them (AGENTS.md).
+const MONEY_TOTAL_ICON_CLASSNAME = {
+  success: 'bg-success-subtle text-success-emphasis',
+  warning: 'bg-warning-subtle text-warning-emphasis',
+} as const;
+
+function MoneyTotal({
+  tone,
+  title,
+  countText,
+  total,
+  t,
+  language,
+}: {
+  tone: keyof typeof MONEY_TOTAL_ICON_CLASSNAME;
+  title: string;
+  countText: string;
+  total: PaymentPaidTotal;
+  t: Translate;
+  language: Language;
+}) {
+  const Icon = tone === 'success' ? WalletCards : Clock;
+  const sum = (field: 'amount' | 'kuickpayFeeAmount') =>
+    total.amounts.length > 0
+      ? total.amounts.map((row) => formatCurrency(Number(row[field]), language, row.currencyCode)).join(' · ')
+      : formatCurrency(0, language, 'PKR');
+  const hasKuickpayFees = total.amounts.some((row) => Number(row.kuickpayFeeAmount) > 0);
+  return (
+    <section aria-label={title} className="flex items-start gap-4">
+      <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${MONEY_TOTAL_ICON_CLASSNAME[tone]}`}>
+        <Icon className="h-5 w-5" aria-hidden="true" />
       </div>
       <div className="min-w-0 flex-1">
-        <h2 className="text-sm font-semibold text-text-secondary">{t('adminFinancePaymentPaidTotalTitle')}</h2>
-        <p className="mt-0.5 text-2xl font-semibold tracking-tight text-text-primary">
-          {paidTotal.amounts.length > 0
-            ? paidTotal.amounts.map((row) => formatCurrency(Number(row.amount), language, row.currencyCode)).join(' · ')
-            : formatCurrency(0, language, 'PKR')}
-        </p>
-        <p className="mt-0.5 text-sm text-text-secondary">
-          {interpolate(t('adminFinancePaymentPaidTotalCandidates'), { count: paidTotal.candidateCount })}
-        </p>
+        <h2 className="text-sm font-semibold text-text-secondary">{title}</h2>
+        <p className="mt-0.5 text-2xl font-semibold tracking-tight text-text-primary">{sum('amount')}</p>
+        <p className="mt-0.5 text-sm text-text-secondary">{countText}</p>
+        {hasKuickpayFees ? (
+          <p className="mt-0.5 text-xs text-text-tertiary">{interpolate(t('adminFinancePaymentKuickpayFeesLine'), { amount: sum('kuickpayFeeAmount') })}</p>
+        ) : null}
       </div>
-      <p className="w-full text-xs text-text-tertiary sm:w-auto sm:max-w-xs">{t('adminFinancePaymentPaidTotalScope')}</p>
-    </Card>
+    </section>
   );
 }
 
@@ -449,7 +521,7 @@ function ListContent({ query, columns, page, onPageChange, hasActiveFilters, t, 
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-raised/75 sm:mb-2 text-success-emphasis"><CircleDollarSign className="h-4 w-4" aria-hidden="true" /></div>
           <div className="min-w-0">
             <div className="text-xl font-bold text-success-emphasis sm:text-2xl">
-              {formatCurrency(items.filter((item) => item.status === 'paid').reduce((total, item) => total + Number(item.amount), 0), language, items[0]?.currencyCode ?? 'PKR')}
+              {formatCurrency(items.filter((item) => item.status === 'paid').reduce((total, item) => total + Number(item.feeAmount), 0), language, items[0]?.currencyCode ?? 'PKR')}
             </div>
             <div className="text-xs font-semibold text-text-secondary">{t('adminFinancePaymentVisiblePaidLabel')}</div>
           </div>

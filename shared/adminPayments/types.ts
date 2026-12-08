@@ -74,7 +74,12 @@ export interface PaymentSummary {
   candidate: PaymentCandidateRef;
   paymentTypeCode: string;
   status: AdminPaymentStatus;
+  /** What the candidate pays; for a voucher it includes KuickPay's charge. */
   amount: string;
+  /** The fee the company keeps: `amount` minus `kuickpayFeeAmount`. */
+  feeAmount: string;
+  /** KuickPay's charge added to this voucher; "0.0" for other payments. */
+  kuickpayFeeAmount: string;
   currencyCode: string;
   provider: string;
   externalReference?: string;
@@ -150,8 +155,8 @@ export interface PaymentStatusSummaryRow {
 export interface PaymentPaidTotal {
   candidateCount: number;
   paymentCount: number;
-  /** One total per currency; `amount` is a decimal string such as "53600.00". */
-  amounts: { currencyCode: string; amount: string }[];
+  /** One total per currency, as decimal strings: `amount` is the fees the company keeps, `kuickpayFeeAmount` KuickPay's voucher charges, `totalAmount` what candidates pay. */
+  amounts: { currencyCode: string; amount: string; kuickpayFeeAmount: string; totalAmount: string }[];
 }
 
 export interface PaymentListResult {
@@ -161,6 +166,8 @@ export interface PaymentListResult {
   summary: PaymentStatusSummaryRow[];
   /** Null only if the server left `meta.paid_total` out. */
   paidTotal: PaymentPaidTotal | null;
+  /** The same totals for payments still checkout_pending (`meta.pending_total`). */
+  pendingTotal: PaymentPaidTotal | null;
 }
 
 /** Only one of these three fields is ever correctable in one request -- see Admin::Payments::CorrectionService for exactly why each is restricted this way. */

@@ -32,7 +32,9 @@ function paymentPayload(overrides: Record<string, unknown> = {}) {
     candidate: { id: 'candidate-1', full_name: 'Ahmed Ali', cnic: '42101-1234567-1', registration_number: 'DES-001001' },
     payment_type_code: 'onboarding_fee',
     status: 'paid',
-    amount: '1500.00',
+    amount: '1560.00',
+    fee_amount: '1500.00',
+    kuickpay_fee_amount: '60.00',
     currency_code: 'PKR',
     provider: 'kuickpay',
     external_reference: 'KP-77889900',
@@ -105,7 +107,12 @@ describe('createAdminPaymentsClient (real)', () => {
               { code: 'failed', count: 0 },
               { code: 'cancelled', count: 0 },
             ],
-            paid_total: { candidate_count: 1, payment_count: 1, amounts: [{ currency_code: 'PKR', amount: '1500.00' }] },
+            paid_total: {
+              candidate_count: 1,
+              payment_count: 1,
+              amounts: [{ currency_code: 'PKR', amount: '1500.00', kuickpay_fee_amount: '60.00', total_amount: '1560.00' }],
+            },
+            pending_total: { candidate_count: 0, payment_count: 0, amounts: [] },
           })
         );
       });
@@ -126,7 +133,9 @@ describe('createAdminPaymentsClient (real)', () => {
         candidate: { id: 'candidate-1', fullName: 'Ahmed Ali', cnic: '42101-1234567-1', registrationNumber: 'DES-001001' },
         paymentTypeCode: 'onboarding_fee',
         status: 'paid',
-        amount: '1500.00',
+        amount: '1560.00',
+        feeAmount: '1500.00',
+        kuickpayFeeAmount: '60.00',
         currencyCode: 'PKR',
         provider: 'kuickpay',
         externalReference: 'KP-77889900',
@@ -146,7 +155,12 @@ describe('createAdminPaymentsClient (real)', () => {
         { code: 'failed', count: 0 },
         { code: 'cancelled', count: 0 },
       ]);
-      expect(result.paidTotal).toEqual({ candidateCount: 1, paymentCount: 1, amounts: [{ currencyCode: 'PKR', amount: '1500.00' }] });
+      expect(result.paidTotal).toEqual({
+        candidateCount: 1,
+        paymentCount: 1,
+        amounts: [{ currencyCode: 'PKR', amount: '1500.00', kuickpayFeeAmount: '60.00', totalAmount: '1560.00' }],
+      });
+      expect(result.pendingTotal).toEqual({ candidateCount: 0, paymentCount: 0, amounts: [] });
     });
 
     it('returns no paid total when the server leaves it out or sends a malformed one', async () => {

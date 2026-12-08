@@ -5,6 +5,7 @@ interface FeeResponse {
   default_amount: string;
   override_amount: string | null;
   effective_amount: string;
+  kuickpay_voucher_fee: string;
   currency_code: string;
   version: number;
   assignment_id: string | null;
@@ -16,6 +17,7 @@ function mapFee(data: FeeResponse): AdminFee {
     defaultAmount: data.default_amount,
     overrideAmount: data.override_amount,
     effectiveAmount: data.effective_amount,
+    kuickpayVoucherFee: data.kuickpay_voucher_fee,
     currencyCode: data.currency_code,
     version: data.version,
     assignmentId: data.assignment_id,
@@ -88,6 +90,7 @@ export function createAdminFeesClient({
           {
             fee: {
               amount: input.amount,
+              ...(input.kuickpayVoucherFee === undefined ? {} : { kuickpay_voucher_fee: input.kuickpayVoucherFee }),
               expected_version: input.expectedVersion,
               reason: input.reason.trim(),
             },

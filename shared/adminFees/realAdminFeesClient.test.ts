@@ -1,11 +1,12 @@
 import { createApiClient } from "../api-client";
 import type { StaffAuthClient } from "../auth/staffTypes";
 import { createAdminFeesClient } from "./realAdminFeesClient";
-import { validFeeAmount } from "./types";
+import { validFeeAmount, validKuickpayVoucherFee } from "./types";
 const payload = {
   default_amount: "26800.00",
   override_amount: "25000.00",
   effective_amount: "25000.00",
+  kuickpay_voucher_fee: "60.00",
   currency_code: "PKR",
   version: 2,
   assignment_id: "assignment-1",
@@ -75,6 +76,34 @@ describe("admin fees API", () => {
     });
     expect(calls[0][1]?.method).toBe("PATCH");
   });
+  it("maps KuickPay's voucher charge and sends it only when given", async () => {
+    const calls = captureFetch(
+      new Response(JSON.stringify({ data: payload, meta: {}, errors: [] }), {
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    const fee = await client.updateFee({
+      amount: "30000",
+      kuickpayVoucherFee: "60",
+      expectedVersion: 2,
+      reason: "KuickPay charge",
+    });
+    expect(fee.kuickpayVoucherFee).toBe("60.00");
+    expect(JSON.parse(String(calls[0][1]?.body))).toEqual({
+      fee: { amount: "30000", kuickpay_voucher_fee: "60", expected_version: 2, reason: "KuickPay charge" },
+    });
+  });
+  it.each([
+    ["-1", "30000"],
+    ["60.555", "30000"],
+    ["30000", "30000"],
+    ["", "30000"],
+  ])("rejects KuickPay charge %s for fee %s", (value, fee) =>
+    expect(validKuickpayVoucherFee(value, fee)).toBe(false),
+  );
+  it.each(["0", "60", "60.50"])("accepts KuickPay charge %s", (value) =>
+    expect(validKuickpayVoucherFee(value, "30000")).toBe(true),
+  );
   it.each([
     ["stale_fee", "STALE_FEE"],
     ["fee_locked", "FEE_LOCKED"],

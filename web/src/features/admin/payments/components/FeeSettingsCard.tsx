@@ -16,13 +16,14 @@ import {
   ValidationMessage,
 } from "../../../../design-system";
 import { adminFeesClient } from "../../../../lib/admin-fees-client";
-import { validFeeAmount } from "../../../../../../shared/adminFees/types";
+import { validFeeAmount, validKuickpayVoucherFee } from "../../../../../../shared/adminFees/types";
 import type {
   AdminFee,
   AdminFeeError,
   FeeUpdate,
 } from "../../../../../../shared/adminFees/types";
 import { paymentQueries } from "../../../../../../shared/queryKeys/paymentQueries";
+import { interpolate } from "../../../../../../shared/i18n/interpolate";
 
 import { useAdminFee } from "../hooks/useAdminFee";
 import { adminFeeQueries } from "../../../../../../shared/queryKeys/adminFeeQueries";
@@ -117,8 +118,10 @@ function FeeEditor({
   const [useDefault, setUseDefault] = useState(
     Boolean(candidateId) && fee.overrideAmount === null,
   );
+  const [kuickpayFee, setKuickpayFee] = useState(fee.kuickpayVoucherFee);
   const [reason, setReason] = useState("");
   const [validation, setValidation] = useState(false);
+  const kuickpayFeeValid = Boolean(candidateId) || validKuickpayVoucherFee(kuickpayFee, amount);
   const editable =
     canEdit && !fee.locked && (!candidateId || Boolean(fee.assignmentId));
   const formatMoney = (value: string) =>
@@ -129,11 +132,12 @@ function FeeEditor({
   function save(event: React.FormEvent) {
     event.preventDefault();
     setValidation(true);
-    if (!validFeeAmount(amount) || !reason.trim() || reason.trim().length > 500)
+    if (!validFeeAmount(amount) || !kuickpayFeeValid || !reason.trim() || reason.trim().length > 500)
       return;
     mutation.mutate(
       {
         amount: useDefault && candidateId ? null : amount,
+        ...(candidateId ? {} : { kuickpayVoucherFee: kuickpayFee }),
         reason,
         expectedVersion: fee.version,
       },
@@ -159,6 +163,14 @@ function FeeEditor({
             <p className="mt-1 text-sm text-text-secondary">
               {t(candidateId ? "adminFeeCandidateHelp" : "adminFeeDefaultHelp")}
             </p>
+            {!candidateId ? (
+              <p className="mt-1 text-sm font-medium text-text-primary">
+                {interpolate(t("adminFeeKuickpayVoucherFeeSummary"), {
+                  fee: formatMoney(fee.kuickpayVoucherFee),
+                  total: formatMoney(String(Number(fee.effectiveAmount) + Number(fee.kuickpayVoucherFee))),
+                })}
+              </p>
+            ) : null}
           </div>
         </div>
         {editable && !editing ? (
@@ -172,6 +184,7 @@ function FeeEditor({
               setUseDefault(
                 Boolean(candidateId) && fee.overrideAmount === null,
               );
+              setKuickpayFee(fee.kuickpayVoucherFee);
               setReason("");
               setValidation(false);
               setEditing(true);
@@ -256,6 +269,20 @@ function FeeEditor({
           <p className="text-xs text-text-secondary">
             {t("adminFeeIncludesGatewayFee")}
           </p>
+          {!candidateId ? (
+            <div className="space-y-1">
+              <Input
+                label={t("adminFeeKuickpayVoucherFee").replace("%{currency}", fee.currencyCode)}
+                inputMode="decimal"
+                dir="ltr"
+                value={kuickpayFee}
+                disabled={mutation.isPending}
+                onChange={(event) => setKuickpayFee(event.target.value)}
+                errorMessage={validation && !kuickpayFeeValid ? t("adminFeeKuickpayVoucherFeeInvalid") : undefined}
+              />
+              <p className="text-xs text-text-secondary">{t("adminFeeKuickpayVoucherFeeHelp")}</p>
+            </div>
+          ) : null}
           <Textarea
             label={t("adminFeeReason")}
             value={reason}

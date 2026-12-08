@@ -112,6 +112,14 @@ describe('PaymentDetail', () => {
       expect(screen.getByText('10420261105039065')).toBeInTheDocument();
     });
 
+    it("splits a voucher's amount into the fee and KuickPay's charge", async () => {
+      adminPaymentsClient.getPayment.mockResolvedValue(paymentDetail({ amount: '30060.00', feeAmount: '30000.00', kuickpayFeeAmount: '60.00' }));
+      await renderDetail();
+
+      expect(await screen.findByText(/^Rs\s*30,060$/)).toBeInTheDocument();
+      expect(screen.getByText(/Fee Rs\s*30,000 \+ KuickPay fee Rs\s*60/)).toBeInTheDocument();
+    });
+
     it('shows "Not set" when there is no external reference yet', async () => {
       adminPaymentsClient.getPayment.mockResolvedValue(paymentDetail({ externalReference: undefined, status: 'checkout_pending', paidAt: undefined }));
       await renderDetail();

@@ -9,6 +9,7 @@ import { candidateWorkflowClient } from "../../../lib/candidate-workflow-client"
 import { candidateProfileClient } from "../../../lib/candidate-profile-client";
 import { candidateFlightDetailClient } from "../../../lib/candidate-flight-detail-client";
 import { candidateVisaDecisionsClient } from "../../../lib/candidate-visa-decisions-client";
+import { candidateDocumentsClient } from "../../../lib/candidate-documents-client";
 import { createQueryClientTestLifecycle } from "../../../testSupport/queryClientTestLifecycle";
 import StatusScreen from "./index";
 import { candidateNotificationsClient } from "../../../lib/candidate-notifications-client";
@@ -62,6 +63,9 @@ jest.mock("../../../lib/candidate-flight-detail-client", () => ({
 }));
 jest.mock("../../../lib/candidate-visa-decisions-client", () => ({
   candidateVisaDecisionsClient: { listVisaDecisions: jest.fn(), requestVisaCopyAccess: jest.fn() },
+}));
+jest.mock("../../../lib/candidate-documents-client", () => ({
+  candidateDocumentsClient: { getChecklist: jest.fn(), uploadDocument: jest.fn(), requestDocumentAccess: jest.fn() },
 }));
 
 function flightDetail(overrides = {}) {
@@ -170,6 +174,7 @@ beforeEach(() => {
   candidateProfileClient.getProfile.mockResolvedValue({ country: null });
   candidateFlightDetailClient.getFlightDetail.mockResolvedValue(null);
   candidateVisaDecisionsClient.listVisaDecisions.mockResolvedValue([]);
+  candidateDocumentsClient.getChecklist.mockResolvedValue([]);
 });
 
 afterEach(async () => {
@@ -180,6 +185,7 @@ afterEach(async () => {
   jest.mocked(candidateFlightDetailClient.requestTicketAccess).mockReset();
   jest.mocked(candidateVisaDecisionsClient.listVisaDecisions).mockReset();
   jest.mocked(candidateVisaDecisionsClient.requestVisaCopyAccess).mockReset();
+  jest.mocked(candidateDocumentsClient.getChecklist).mockReset();
   mockReplace.mockReset();
   // One test below persists "ur" via AsyncStorage -- without removing it
   // here, every test running after it in file order would silently render
@@ -441,6 +447,65 @@ describe("StatusScreen", () => {
 
       await screen.findAllByText("Medical");
       expect(screen.queryByText("Your medical appointment")).toBeNull();
+    });
+  });
+
+  describe("the GAMCA / Wafid medical report", () => {
+    const KSA_STAGES = [
+      ...CANONICAL_STAGES.slice(0, 5),
+      { code: "gamca_medical_pending", name: "GAMCA/Wafid Medical Pending", position: 6 },
+      { code: "gamca_medical_completed", name: "GAMCA/Wafid Medical Completed", position: 7 },
+      { code: "fee_pending", name: "Fee Pending", position: 8 },
+    ];
+    const ksaTimeline = (currentCode) => {
+      const current = KSA_STAGES.findIndex((stage) => stage.code === currentCode);
+      return KSA_STAGES.map((stage, index) => ({
+        ...stage,
+        status: index < current ? "completed" : index === current ? "current" : "pending",
+        startedAt: index === current ? "2026-12-01" : null,
+        completedAt: index < current ? "2026-11-30" : null,
+      }));
+    };
+    const ksaProgress = (currentCode) =>
+      progressPayload({
+        workflow: workflowPayload({
+          mobilizationProcess: { code: "ksa_mobilization", version: 2, provisional: false, countryCode: "saudi_arabia" },
+          timeline: ksaTimeline(currentCode),
+        }),
+      });
+    const report = {
+      requirementCode: "gamca_medical_report",
+      name: "GAMCA / Wafid Medical Report",
+      required: false,
+      displayPosition: 9,
+      instructions: null,
+      uploadRules: { minimumFiles: 1, maximumFiles: 1, combinedPdfAllowed: false, allowedSideCodes: [], acceptedContentTypes: ["application/pdf"], maximumFileSize: 5242880 },
+      status: "missing",
+      replacementAllowed: true,
+      document: null,
+    };
+
+    it("offers the upload under the Medical step at GAMCA/Wafid Medical Pending", async () => {
+      applicationProgressClient.getProgress.mockResolvedValue(ksaProgress("gamca_medical_pending"));
+      candidateWorkflowClient.getWorkflowHistory.mockResolvedValue(historyPayload());
+      candidateDocumentsClient.getChecklist.mockResolvedValue([report]);
+      renderStatusScreen();
+
+      await screen.findAllByText("Medical");
+      const medicalRow = within(stageRow("Medical"));
+      expect(await medicalRow.findByText("GAMCA / Wafid medical report")).toBeOnTheScreen();
+      expect(medicalRow.getByRole("button", { name: "Upload" })).toBeOnTheScreen();
+    });
+
+    it("does not offer it at any other stage", async () => {
+      applicationProgressClient.getProgress.mockResolvedValue(ksaProgress("verified"));
+      candidateWorkflowClient.getWorkflowHistory.mockResolvedValue(historyPayload());
+      candidateDocumentsClient.getChecklist.mockResolvedValue([report]);
+      renderStatusScreen();
+
+      await screen.findAllByText("Medical");
+      await waitFor(() => expect(candidateDocumentsClient.getChecklist).toHaveBeenCalled());
+      expect(screen.queryByText("GAMCA / Wafid medical report")).toBeNull();
     });
   });
 

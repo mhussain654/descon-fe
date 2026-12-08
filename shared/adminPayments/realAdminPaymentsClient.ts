@@ -75,6 +75,8 @@ interface AdminPaymentSummaryResponse {
   payment_type_code: string;
   status: string;
   amount: string;
+  fee_amount: string;
+  kuickpay_fee_amount: string;
   currency_code: string;
   provider: string;
   external_reference?: string | null;
@@ -153,6 +155,8 @@ function toSummary(data: AdminPaymentSummaryResponse): PaymentSummary {
     paymentTypeCode: data.payment_type_code,
     status: toStatus(data.status),
     amount: data.amount,
+    feeAmount: data.fee_amount,
+    kuickpayFeeAmount: data.kuickpay_fee_amount,
     currencyCode: data.currency_code,
     provider: data.provider,
     externalReference: data.external_reference ?? undefined,
@@ -211,9 +215,10 @@ function toPaidTotal(raw: unknown): PaymentPaidTotal | null {
     candidateCount: total.candidate_count,
     paymentCount: total.payment_count,
     amounts: total.amounts
-      .filter((row): row is { currency_code: string; amount: string } =>
-        !!row && typeof row === 'object' && typeof row.currency_code === 'string' && typeof row.amount === 'string')
-      .map((row) => ({ currencyCode: row.currency_code, amount: row.amount })),
+      .filter((row): row is { currency_code: string; amount: string; kuickpay_fee_amount: string; total_amount: string } =>
+        !!row && typeof row === 'object' && typeof row.currency_code === 'string' && typeof row.amount === 'string' &&
+        typeof row.kuickpay_fee_amount === 'string' && typeof row.total_amount === 'string')
+      .map((row) => ({ currencyCode: row.currency_code, amount: row.amount, kuickpayFeeAmount: row.kuickpay_fee_amount, totalAmount: row.total_amount })),
   };
 }
 
@@ -281,13 +286,14 @@ export function createAdminPaymentsClient(options: RealAdminPaymentsClientOption
         if (!result) throw { code: 'UNKNOWN' } satisfies AdminPaymentError;
 
         const items = Array.isArray(result.data) ? result.data.map(toSummary) : [];
-        const meta = result.meta as { pagination?: unknown; applied_filters?: unknown; summary?: unknown; paid_total?: unknown } | undefined;
+        const meta = result.meta as { pagination?: unknown; applied_filters?: unknown; summary?: unknown; paid_total?: unknown; pending_total?: unknown } | undefined;
         return {
           items,
           pagination: toPagination(meta?.pagination),
           appliedFilters: toAppliedFilters(meta?.applied_filters),
           summary: toStatusSummary(meta?.summary),
           paidTotal: toPaidTotal(meta?.paid_total),
+          pendingTotal: toPaidTotal(meta?.pending_total),
         };
       } catch (error) {
         throw toAdminPaymentError(error);

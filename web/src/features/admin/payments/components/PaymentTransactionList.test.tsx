@@ -10,7 +10,12 @@ import {
 import { LanguageProvider } from '../../../../contexts/LanguageContext';
 import { StaffAuthProvider } from '../../../../contexts/StaffAuthContext';
 import { adminPaymentsClient } from '../../../../lib/admin-payments-client';
+import { adminFeesClient } from '../../../../lib/admin-fees-client';
 import { PaymentTransactionList } from './PaymentTransactionList';
+
+vi.mock('../../../../lib/admin-fees-client', () => ({
+  adminFeesClient: { getFee: vi.fn(() => new Promise(() => {})), updateFee: vi.fn() },
+}));
 
 vi.mock('../../../../lib/admin-payments-client', () => ({
   adminPaymentsClient: {
@@ -38,6 +43,8 @@ function paymentSummary(overrides: Record<string, unknown> = {}) {
     paymentTypeCode: 'onboarding_fee',
     status: 'paid' as const,
     amount: '1500.00',
+    feeAmount: '1500.00',
+    kuickpayFeeAmount: '0.00',
     currencyCode: 'PKR',
     provider: 'kuickpay',
     externalReference: 'KP-1',
@@ -161,13 +168,46 @@ describe('PaymentTransactionList', () => {
     it('shows how many candidates paid and how much under the filters', async () => {
       adminPaymentsClient.listPayments.mockResolvedValue({
         ...listResult([paymentSummary()]),
-        paidTotal: { candidateCount: 2, paymentCount: 2, amounts: [{ currencyCode: 'PKR', amount: '53600.00' }] },
+        paidTotal: {
+          candidateCount: 2,
+          paymentCount: 2,
+          amounts: [{ currencyCode: 'PKR', amount: '53600.00', kuickpayFeeAmount: '0.00', totalAmount: '53600.00' }],
+        },
       });
       await renderAt('/admin/finance/payments', FINANCE);
 
       expect(await screen.findByText('Fees paid')).toBeInTheDocument();
       expect(screen.getByText('2 candidates paid')).toBeInTheDocument();
       expect(screen.getByText(/53,600/)).toBeInTheDocument();
+      expect(screen.queryByText(/KuickPay fees, paid by candidates/)).not.toBeInTheDocument();
+    });
+
+    it("shows the fees still pending, KuickPay's charges apart, and each row's fee, KuickPay fee and total", async () => {
+      vi.mocked(adminFeesClient.getFee).mockResolvedValueOnce({
+        defaultAmount: '30000.00', overrideAmount: null, effectiveAmount: '30000.00', kuickpayVoucherFee: '60.00',
+        currencyCode: 'PKR', version: 1, assignmentId: null, locked: false, updatedAt: '2026-12-08T09:00:00Z',
+      });
+      adminPaymentsClient.listPayments.mockResolvedValue({
+        ...listResult([paymentSummary({ status: 'checkout_pending', amount: '30060.00', feeAmount: '30000.00', kuickpayFeeAmount: '60.00' })]),
+        paidTotal: { candidateCount: 0, paymentCount: 0, amounts: [] },
+        pendingTotal: {
+          candidateCount: 2,
+          paymentCount: 2,
+          amounts: [{ currencyCode: 'PKR', amount: '60000.00', kuickpayFeeAmount: '120.00', totalAmount: '60120.00' }],
+        },
+      });
+      await renderAt('/admin/finance/payments', FINANCE);
+
+      const pending = await screen.findByRole('region', { name: 'Fees pending' });
+      expect(pending).toHaveTextContent(/60,000/);
+      expect(pending).toHaveTextContent('2 candidates have not paid their voucher yet');
+      expect(pending).toHaveTextContent(/\+ Rs\s*120 KuickPay fees, paid by candidates/);
+      expect(await screen.findByText(/KuickPay adds Rs\s*60 to every voucher/)).toBeInTheDocument();
+      ['Fee', 'KuickPay fee', 'Candidate pays'].forEach((header) =>
+        expect(screen.getByRole('columnheader', { name: header })).toBeInTheDocument());
+      expect(screen.getAllByText(/^Rs\s*30,000$/).length).toBeGreaterThan(0);
+      expect(screen.getByText(/^Rs\s*60$/)).toBeInTheDocument();
+      expect(screen.getByText(/^Rs\s*30,060$/)).toBeInTheDocument();
     });
 
     it('filters to fees paid today from the shortcut, and by a paid date range', async () => {

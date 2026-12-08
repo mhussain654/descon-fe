@@ -22,6 +22,8 @@ import { MedicalAppointmentDetails } from "../../../features/candidate/workflow/
 import { FlightDetails } from "../../../features/candidate/workflow/components/FlightDetails";
 import { FlightTicketDownload } from "../../../features/candidate/workflow/components/FlightTicketDownload";
 import { BoardingPassUpload } from "../../../features/candidate/workflow/components/BoardingPassUpload";
+import { MedicalReportUpload } from "../../../features/candidate/workflow/components/MedicalReportUpload";
+import { useCandidateDocuments } from "../../../features/candidate/documents/hooks/useCandidateDocuments";
 import { LoadingState, ErrorState, OfflineState, SessionExpiredState, ForbiddenState, Button, ValidationMessage, getFontFamily } from "../../../design-system";
 import { APPLICATION_PROGRESS_ERROR_KEYS } from "../../../../../shared/applicationProgress/errorMessages";
 import { findLatestQvcOutcome, QVC_OUTCOME_KEYS, QVC_OUTCOME_TONES } from "../../../../../shared/candidateWorkflow/qvcOutcome";
@@ -43,6 +45,10 @@ const VISA_OUTCOME_STEP = "visa";
 const FLIGHT_TICKET_STEP = "pre_flight_brief";
 // Mobilize Status: the candidate uploads their boarding pass there.
 const BOARDING_PASS_STEP = "ready_to_fly";
+// A KSA candidate at this stage can upload their GAMCA / Wafid report under the
+// Medical step; the backend sends it straight to staff review.
+const MEDICAL_REPORT_STAGE = "gamca_medical_pending";
+const MEDICAL_REPORT_CODE = "gamca_medical_report";
 
 const QVC_TONE_COLORS = themedValues(() => ({
   success: { bg: themed("#E6F9F0", "#133224"), text: themed("#087C46", "#82F7C1") },
@@ -67,10 +73,12 @@ export default function StatusScreen() {
   const ticketAccess = useFlightTicketAccess();
   const visaDecisionsQuery = useCandidateVisaDecisions();
   const visaCopyAccess = useVisaCopyAccess();
+  const checklistQuery = useCandidateDocuments();
   useRefetchOnFocus(progressQuery.refetch, progressQuery.isFetching);
   useRefetchOnFocus(historyQuery.refetch, historyQuery.isFetching);
   useRefetchOnFocus(flightDetailQuery.refetch, flightDetailQuery.isFetching);
   useRefetchOnFocus(visaDecisionsQuery.refetch, visaDecisionsQuery.isFetching);
+  useRefetchOnFocus(checklistQuery.refetch, checklistQuery.isFetching);
 
   const returnToSignIn = async () => {
     await logout("expired");
@@ -87,6 +95,10 @@ export default function StatusScreen() {
     outcomes: workflow?.outcomes,
     documents: progressQuery.data?.documents,
   });
+  const atMedicalReportStage = timeline.some((stage) => stage.status === "current" && stage.code === MEDICAL_REPORT_STAGE);
+  const medicalReport = atMedicalReportStage
+    ? checklistQuery.data?.find((item) => item.requirementCode === MEDICAL_REPORT_CODE) ?? null
+    : null;
   const qvcOutcome = findLatestQvcOutcome(historyQuery.data?.items ?? []);
   // Where and when to go for the medical, as staff saved it with the move to that stage.
   const medicalAppointment = findLatestMedicalAppointment(historyQuery.data?.items ?? []);
@@ -123,6 +135,7 @@ export default function StatusScreen() {
               historyQuery.refetch();
               flightDetailQuery.refetch();
               visaDecisionsQuery.refetch();
+              checklistQuery.refetch();
             }}
             title={t("pullToRefresh")}
           />
@@ -194,6 +207,9 @@ export default function StatusScreen() {
                 <JourneyStepCard key={step.code} step={step} isLast={isLast} language={language} t={t} dateLabel={completedLabel ? `${t("workflowStageCompletedPrefix")} ${completedLabel}` : startedLabel ? `${t("workflowStageStartedPrefix")} ${startedLabel}` : null}>
                     {step.code === MEDICAL_STEP && step.status !== "upcoming" && medicalAppointment ? (
                       <MedicalAppointmentDetails appointment={medicalAppointment} language={language} t={t} />
+                    ) : null}
+                    {step.code === MEDICAL_STEP && medicalReport ? (
+                      <MedicalReportUpload item={medicalReport} language={language} t={t} />
                     ) : null}
                     {step.code === QVC_APPOINTMENT_STEP && step.status !== "upcoming" && qvcAppointment ? (
                       <MedicalAppointmentDetails appointment={qvcAppointment} language={language} t={t} titleKey="candidateQvcAppointmentTitle" />
