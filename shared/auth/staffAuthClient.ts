@@ -73,6 +73,7 @@ export const MOCK_STAFF_ACCOUNTS: MockStaffAccount[] = [
       'send_contact_sms',
       'manage_app_notifications',
       'manage_app_notification_settings',
+      'download_candidate_documents',
     ],
   },
   {

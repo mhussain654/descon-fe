@@ -27,6 +27,12 @@ describe('DataTable', () => {
     expect(screen.getByText('علی حسن')).toBeInTheDocument();
   });
 
+  it('adds the classes rowClassName gives each row', () => {
+    render(<DataTable columns={columns} rows={rows} getRowId={(row) => row.id} rowClassName={(row) => (row.id === 1 ? 'bg-brand-subtle' : undefined)} />);
+    expect(screen.getByText('Ahmed Khan').closest('tr')).toHaveClass('bg-brand-subtle');
+    expect(screen.getByText('علی حسن').closest('tr')).not.toHaveAttribute('class', expect.stringContaining('bg-brand-subtle'));
+  });
+
   // global.css turns rows into cards on phones and shows each value next to this label.
   it('labels every cell with its column header for the phone card layout', () => {
     render(<DataTable columns={columns} rows={rows} getRowId={(row) => row.id} />);

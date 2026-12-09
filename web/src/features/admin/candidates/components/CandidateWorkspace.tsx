@@ -16,6 +16,7 @@ import { useCandidateDetail } from "../hooks/useCandidateDetail";
 import { CandidateProfileCard } from "./CandidateProfileCard";
 import { ProfilePhotoReviewCard } from "./ProfilePhotoReviewCard";
 import { CandidateDocumentsSummaryCard } from "./CandidateDocumentsSummaryCard";
+import { CandidateDocumentsArchiveButton } from "../../documentDownloads/components/CandidateDocumentsArchiveButton";
 import { CandidateDocumentsReview } from "./CandidateDocumentsReview";
 import { CandidateUploadedDocumentsCard } from "../../uploadedDocuments/CandidateUploadedDocumentsCard";
 import { CandidatePaymentStatusCard } from "./CandidatePaymentStatusCard";
@@ -225,6 +226,7 @@ export function CandidateWorkspace({ candidateId }: { candidateId: string }) {
         ) : null}
         {section === "documents" ? (
           <div className="space-y-6">
+            {hasPermission("download_candidate_documents") ? <CandidateDocumentsArchiveButton candidateId={candidateId} /> : null}
             <CandidateDocumentsReview candidateId={candidateId} />
             {/* Developer-only: what the candidate uploaded, submitted or not (view only). */}
             {hasPermission("view_uploaded_documents") ? <CandidateUploadedDocumentsCard candidateId={candidateId} /> : null}

@@ -32,6 +32,7 @@ import {
   UserCog,
   Users,
   X,
+  FolderDown,
 } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useStaffAuth } from '../../contexts/StaffAuthContext';
@@ -226,6 +227,12 @@ function StaffShellContent({ children }: { children: ReactNode }) {
           labelKey: 'staffNavDocumentReviews',
           visible: hasPermission('manage_candidate_documents'),
           icon: FileCheck2,
+        },
+        {
+          href: '/admin/document-downloads',
+          labelKey: 'staffNavDocumentDownloads',
+          visible: hasPermission('download_candidate_documents'),
+          icon: FolderDown,
         },
         {
           href: '/admin/mobilization',

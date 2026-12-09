@@ -45,6 +45,8 @@ export interface DataTableProps<T> {
   /** Makes the complete row an accessible keyboard/click target. */
   onRowClick?: (row: T) => void;
   rowLabel?: (row: T) => string;
+  /** Extra classes for a row, e.g. to shade rows that belong together. */
+  rowClassName?: (row: T) => string | undefined;
 }
 
 // A tinted, small-caps header row -- the "modern SaaS table" treatment
@@ -62,7 +64,7 @@ const HEADER_CELL_CLASSNAME = 'text-xs font-semibold uppercase tracking-wide tex
  * "column: value" lines instead of a sideways-scrolling table, using each
  * cell's `data-label`; the first column is the card's title.
  */
-export function DataTable<T>({ columns, rows, getRowId, emptyState, phoneLayout = 'cards', onRowClick, rowLabel }: DataTableProps<T>) {
+export function DataTable<T>({ columns, rows, getRowId, emptyState, phoneLayout = 'cards', onRowClick, rowLabel, rowClassName }: DataTableProps<T>) {
   if (rows.length === 0 && emptyState) {
     return <>{emptyState}</>;
   }
@@ -85,7 +87,10 @@ export function DataTable<T>({ columns, rows, getRowId, emptyState, phoneLayout 
             role={onRowClick ? 'link' : undefined}
             tabIndex={onRowClick ? 0 : undefined}
             aria-label={onRowClick ? rowLabel?.(row) : undefined}
-            className={onRowClick ? 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring' : undefined}
+            className={classNames(
+              onRowClick && 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+              rowClassName?.(row)
+            ) || undefined}
             onClick={onRowClick ? () => onRowClick(row) : undefined}
             onKeyDown={onRowClick ? (event) => {
               if (event.key !== 'Enter' && event.key !== ' ') return;
