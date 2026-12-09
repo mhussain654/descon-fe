@@ -36,7 +36,7 @@ interface DownloadAction {
   outline: boolean;
 }
 
-/** One button per kind of ZIP: no option changes what another button does. */
+/** One button per kind of ZIP: no option changes what another button does. The Documents filter decides which are shown. */
 const ACTIONS: DownloadAction[] = [
   {
     key: 'all',
@@ -66,6 +66,20 @@ const ACTIONS: DownloadAction[] = [
     outline: true,
   },
 ];
+
+/**
+ * Which buttons the Documents filter leaves meaningful. Everyone listed under
+ * Has documents / Pending / Verified has files, so empty folders add nothing;
+ * under Verified (all verified) and Pending, verified-only would repeat or
+ * barely differ from all documents; under No documents there is nothing to zip.
+ */
+const ACTION_KEYS_BY_FILTER: Record<'' | DocumentStatusFilter, string[]> = {
+  '': ['all', 'verified', 'everyone'],
+  with_documents: ['all', 'verified'],
+  pending: ['all'],
+  verified: ['all'],
+  without_documents: [],
+};
 
 /** The ticked candidates' totals, counted like the server's for a whole list. */
 function addSizes(rows: DocumentDownloadCandidate[]): Record<DocumentSet, SetTotals> {
@@ -139,9 +153,11 @@ export function CandidatePicker({ onStarted }: { onStarted?: () => void }) {
   // How many candidates, and so how many ZIPs, each button would ask for.
   const inZip = (action: DownloadAction) => (action.candidateSet === 'everyone' ? count : sizes?.[action.documentSet].candidateCount ?? 0);
   const partsFor = (action: DownloadAction) => (limits ? Math.ceil(inZip(action) / limits.maxCandidates) : 1);
+  const shownActions = ACTIONS.filter((action) => ACTION_KEYS_BY_FILTER[choices.documentStatus ?? ''].includes(action.key));
+  const nothingToZip = shownActions.length === 0;
   const tooManyFor = (action: DownloadAction) => !!limits && partsFor(action) > limits.maxParts;
-  const tooMany = ACTIONS.some(tooManyFor);
-  const split = ACTIONS.some((action) => partsFor(action) > 1 && !tooManyFor(action));
+  const tooMany = shownActions.some(tooManyFor);
+  const split = shownActions.some((action) => partsFor(action) > 1 && !tooManyFor(action));
   // A ZIP of empty folders only is no use, so a button needs files in its set.
   const blocked = (action: DownloadAction) => !sizes?.[action.documentSet].fileCount || tooManyFor(action);
   const actionLabel = (action: DownloadAction) => {
@@ -282,7 +298,7 @@ export function CandidatePicker({ onStarted }: { onStarted?: () => void }) {
                     {interpolate(t(byHand ? 'adminDocumentDownloadsForTicked' : 'adminDocumentDownloadsForEveryone'), { count: number(count) })}
                     {sizes ? <> · {interpolate(t('adminDocumentDownloadsWithDocuments'), { count: number(sizes.all.candidateCount) })}</> : null}
                   </p>
-                  {sizes && limits ? (
+                  {sizes && limits && !nothingToZip ? (
                     <p className="mt-1 text-sm text-text-secondary">
                       {interpolate(t('adminDocumentDownloadsEstimate'), {
                         allSize: size(sizes.all.byteSize),
@@ -302,8 +318,9 @@ export function CandidatePicker({ onStarted }: { onStarted?: () => void }) {
                     </p>
                   ) : null}
                 </div>
+                {nothingToZip ? <p className="max-w-sm text-sm text-text-secondary">{t('adminDocumentDownloadsNothingToDownload')}</p> : null}
                 <div className="flex flex-wrap gap-2">
-                  {ACTIONS.map((action) => {
+                  {shownActions.map((action) => {
                     const Icon = action.icon;
                     return (
                       <Button

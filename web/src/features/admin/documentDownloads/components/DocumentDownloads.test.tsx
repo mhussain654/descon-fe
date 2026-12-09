@@ -19,6 +19,7 @@ vi.mock("../../../../lib/admin-document-downloads-client", () => ({
     create: vi.fn(),
     access: vi.fn(),
     retry: vi.fn(),
+    remove: vi.fn(),
     candidateArchive: vi.fn(),
   },
 }));
@@ -91,11 +92,12 @@ async function renderPage({
   page = {} as Partial<DocumentDownloadCandidatePage>,
   history = [] as DocumentDownload[],
   runningCampaign = null as { id: string } | null,
+  permissions = ["download_candidate_documents", "delete_candidate_document_zips"],
 } = {}) {
   vi.mocked(adminCampaignClient.getRunningCampaign).mockResolvedValue(runningCampaign as never);
   client.listCandidates.mockResolvedValue(candidatePage(candidates, page));
   client.list.mockResolvedValue({ downloads: history, page: 1, totalPages: 1 });
-  renderWithStaff(await signInAs(ADMIN, ["download_candidate_documents"]), <DocumentDownloadsPage />);
+  renderWithStaff(await signInAs(ADMIN, permissions), <DocumentDownloadsPage />);
   await screen.findByRole("link", { name: candidates[0]?.fullName ?? "" }).catch(() => undefined);
 }
 
@@ -267,6 +269,39 @@ describe("DocumentDownloadsPage", () => {
     expect(screen.getByRole("button", { name: "Prepare ZIP – include all candidates and empty folders (13 ZIP files)" })).toBeDisabled();
   });
 
+  it("shows only the buttons that make sense for the Documents filter", async () => {
+    await renderPage();
+    const all = "Prepare ZIP – all documents";
+    const verified = "Prepare ZIP – verified documents only";
+    const everyone = "Prepare ZIP – include all candidates and empty folders";
+    const shown = () => [all, verified, everyone].filter((name) => screen.queryByRole("button", { name }));
+    const choose = async (value: string) => {
+      fireEvent.change(screen.getByLabelText("Documents"), { target: { value } });
+      await waitFor(() => expect(client.listCandidates).toHaveBeenLastCalledWith(expect.objectContaining({ documentStatus: value || undefined }), 1));
+    };
+
+    expect(shown()).toEqual([all, verified, everyone]);
+    await choose("with_documents");
+    expect(shown()).toEqual([all, verified]);
+    await choose("pending");
+    expect(shown()).toEqual([all]);
+    await choose("verified");
+    expect(shown()).toEqual([all]);
+    expect(screen.queryByText(/to prepare$/)).toBeInTheDocument();
+    await choose("");
+    expect(shown()).toEqual([all, verified, everyone]);
+  });
+
+  it("offers no ZIP for candidates without documents, and says why", async () => {
+    await renderPage();
+
+    fireEvent.change(screen.getByLabelText("Documents"), { target: { value: "without_documents" } });
+
+    expect(await screen.findByText("None of these candidates has documents to download yet.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Prepare ZIP/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/to prepare$/)).not.toBeInTheDocument();
+  });
+
   it("offers nothing to download when nobody has documents", async () => {
     await renderPage({
       page: { totals: { candidateCount: 3, all: { candidateCount: 0, fileCount: 0, byteSize: 0 }, verified: { candidateCount: 0, fileCount: 0, byteSize: 0 } } },
@@ -332,13 +367,72 @@ describe("DocumentDownloadsPage", () => {
 
     expect(history.getAllByText("Part 1 of 2")).toHaveLength(2);
     expect(history.getAllByText("Part 2 of 2")).toHaveLength(2);
-    expect(history.getAllByText("Empty folders included")).toHaveLength(2);
+    // The request's heading says what the parts have in common, once.
+    expect(history.getByText("All documents · Empty folders included · 318 candidates · 2 ZIP files · 2 of 2 ready")).toBeInTheDocument();
+    expect(history.getByText("All documents · 249 candidates · 2 ZIP files · 2 of 2 ready")).toBeInTheDocument();
+    expect(history.getAllByText(/ · Adil \(Developer\)$/)).toHaveLength(2);
+    expect(history.getAllByText("Adil (Developer)")).toHaveLength(1);
     // One request's rows share a shade; the next request's differs; a single ZIP has none.
-    expect(row("200")).toHaveClass("bg-brand-subtle/45");
+    expect(row("200")).toHaveClass("bg-brand-subtle/45", "border-s-brand");
     expect(row("118")).toHaveClass("bg-brand-subtle/45");
-    expect(row("199")).toHaveClass("bg-warning-subtle/55");
+    expect(row("199")).toHaveClass("bg-warning-subtle/55", "border-s-warning");
     expect(row("50")).toHaveClass("bg-warning-subtle/55");
     expect(row("7").className).not.toMatch(/bg-(brand|warning)-subtle/);
+  });
+
+  it("downloads every part of a request with one button once all are ready", async () => {
+    client.access
+      .mockResolvedValueOnce({ url: "/rails/active_storage/blobs/proxy/a/one.zip?disposition=attachment", expiresAt: "2026-12-08T09:07:00Z" })
+      .mockResolvedValueOnce({ url: "/rails/active_storage/blobs/proxy/b/two.zip?disposition=attachment", expiresAt: "2026-12-08T09:07:00Z" });
+    await renderPage({
+      history: [
+        download({ id: "a1", groupId: "a", partNumber: 1, partCount: 2, candidateCount: 200 }),
+        download({ id: "a2", groupId: "a", partNumber: 2, partCount: 2, candidateCount: 118 }),
+        download({ id: "c", groupId: "c", candidateCount: 7 }),
+      ],
+    });
+    openDownloads();
+
+    fireEvent.click(await screen.findByRole("button", { name: /^Download all 2 ZIP files requested/ }));
+
+    await waitFor(() => expect(openDownloadLink).toHaveBeenCalledTimes(2), { timeout: 4000 });
+    expect(client.access.mock.calls).toEqual([["a1"], ["a2"]]);
+    expect(vi.mocked(openDownloadLink).mock.calls.map(([url]) => url)).toEqual([
+      "http://localhost:3000/rails/active_storage/blobs/proxy/a/one.zip?disposition=attachment",
+      "http://localhost:3000/rails/active_storage/blobs/proxy/b/two.zip?disposition=attachment",
+    ]);
+    // A single ZIP has no heading and no Download all.
+    expect(screen.getAllByRole("button", { name: /^Download all/ })).toHaveLength(1);
+  });
+
+  it("offers Download all only when every part of the request is ready", async () => {
+    await renderPage({
+      history: [
+        download({ id: "a1", groupId: "a", partNumber: 1, partCount: 2 }),
+        download({ id: "a2", groupId: "a", partNumber: 2, partCount: 2, status: "building", processedCount: 3 }),
+        download({ id: "b1", groupId: "b", partNumber: 1, partCount: 3 }),
+      ],
+    });
+    openDownloads();
+    const history = within(await screen.findByRole("region", { name: "Download history" }));
+
+    expect(history.getByText(/1 of 2 ready/)).toBeInTheDocument();
+    // Request b has only part 1 on this page, so it is not offered either.
+    expect(history.getByText(/3 ZIP files · 1 of 3 ready/)).toBeInTheDocument();
+    expect(history.queryByRole("button", { name: /^Download all/ })).not.toBeInTheDocument();
+  });
+
+  it("says when one of the files could not be downloaded", async () => {
+    client.access.mockRejectedValue({ code: "VALIDATION_FAILED", message: "This download is not available." });
+    await renderPage({
+      history: [download({ id: "a1", groupId: "a", partNumber: 1, partCount: 2 }), download({ id: "a2", groupId: "a", partNumber: 2, partCount: 2 })],
+    });
+    openDownloads();
+
+    fireEvent.click(await screen.findByRole("button", { name: /^Download all 2 ZIP files requested/ }));
+
+    expect(await screen.findByText("This download is not available.")).toBeInTheDocument();
+    expect(openDownloadLink).not.toHaveBeenCalled();
   });
 
   it("downloads a ready ZIP through a fresh short-lived link", async () => {
@@ -350,6 +444,68 @@ describe("DocumentDownloadsPage", () => {
 
     await waitFor(() => expect(openDownloadLink).toHaveBeenCalledWith("http://localhost:3000/rails/active_storage/blobs/proxy/abc/candidate-documents.zip?disposition=attachment"));
     expect(client.access).toHaveBeenCalledWith("d1");
+  });
+
+  it("deletes a ready ZIP after a confirmation, keeping the row as Deleted", async () => {
+    client.remove.mockResolvedValue(download({ status: "deleted" }));
+    await renderPage({ history: [download({ id: "r", groupId: "r", candidateCount: 33 })] });
+    openDownloads();
+    const success = vi.spyOn(toast, "success");
+
+    fireEvent.click(await screen.findByRole("button", { name: /^Delete the ZIP/ }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Delete this ZIP?" }));
+    expect(dialog.getByText(/deleted from the server permanently/)).toBeInTheDocument();
+    expect(client.remove).not.toHaveBeenCalled();
+    fireEvent.click(dialog.getByRole("button", { name: "Delete ZIP" }));
+
+    await waitFor(() => expect(client.remove).toHaveBeenCalledWith("r"));
+    await waitFor(() => expect(success).toHaveBeenCalledWith("The ZIP was deleted."));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    success.mockRestore();
+  });
+
+  it("shows no Delete button to staff without the delete permission", async () => {
+    await renderPage({ history: [download()], permissions: ["download_candidate_documents"] });
+    openDownloads();
+
+    expect(await screen.findByRole("button", { name: /^Download the ZIP/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Delete the ZIP/ })).not.toBeInTheDocument();
+  });
+
+  it("keeps the ZIP when the confirmation is cancelled", async () => {
+    await renderPage({ history: [download()] });
+    openDownloads();
+
+    fireEvent.click(await screen.findByRole("button", { name: /^Delete the ZIP/ }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(client.remove).not.toHaveBeenCalled();
+  });
+
+  it("says why a ZIP could not be deleted, inside the dialog", async () => {
+    client.remove.mockRejectedValue({ code: "VALIDATION_FAILED", message: "Only a ready download can be deleted." });
+    await renderPage({ history: [download()] });
+    openDownloads();
+
+    fireEvent.click(await screen.findByRole("button", { name: /^Delete the ZIP/ }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete ZIP" }));
+
+    expect(await within(screen.getByRole("dialog")).findByText("Only a ready download can be deleted.")).toBeInTheDocument();
+  });
+
+  it("shows a deleted ZIP as Deleted, with Prepare again and nothing to delete or download", async () => {
+    client.retry.mockResolvedValue(download({ id: "n", status: "queued" }));
+    await renderPage({ history: [download({ id: "x", groupId: "x", status: "deleted", candidateCount: 36 })] });
+    openDownloads();
+    const history = within(await screen.findByRole("region", { name: "Download history" }));
+    const row = within(history.getByText("36").closest("tr") as HTMLElement);
+
+    expect(row.getByText("Deleted")).toBeInTheDocument();
+    expect(row.queryByRole("button", { name: /^Delete the ZIP|^Download the ZIP/ })).not.toBeInTheDocument();
+
+    fireEvent.click(row.getByRole("button", { name: /^Prepare again the ZIP/ }));
+    await waitFor(() => expect(client.retry).toHaveBeenCalledWith("x", expect.any(String)));
   });
 
   it("says when a ZIP can no longer be downloaded", async () => {
