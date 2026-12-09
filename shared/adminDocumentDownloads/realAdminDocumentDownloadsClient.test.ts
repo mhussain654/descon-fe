@@ -30,6 +30,7 @@ function setup(answer: unknown, meta?: Record<string, unknown>) {
   const apiClient = {
     get: record('get'),
     post: record('post'),
+    del: record('del'),
     getWithMeta: record('getWithMeta'),
     getBinaryFile: record('getBinaryFile'),
   } as unknown as ApiClient;
@@ -191,6 +192,15 @@ describe('admin document downloads client', () => {
       body: undefined,
       options: { headers: { Authorization: 'Bearer token', 'Idempotency-Key': 'key-9' } },
     });
+  });
+
+  it('deletes a ready ZIP now', async () => {
+    const { client, calls } = setup({ ...DOWNLOAD, status: 'deleted' });
+
+    const deleted = await client.remove('d 1');
+
+    expect(deleted.status).toBe('deleted');
+    expect(calls[0]).toMatchObject({ method: 'del', path: '/admin/document_downloads/d%201', options: { headers: { Authorization: 'Bearer token' } } });
   });
 
   it('gets a short-lived link and one candidate archive', async () => {

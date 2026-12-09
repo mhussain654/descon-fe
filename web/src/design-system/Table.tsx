@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '@lshay/ui/components/default/table';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 
 export { TableBody, TableCell, TableHead, TableHeader, TableRoot, TableRow };
 
@@ -47,6 +47,12 @@ export interface DataTableProps<T> {
   rowLabel?: (row: T) => string;
   /** Extra classes for a row, e.g. to shade rows that belong together. */
   rowClassName?: (row: T) => string | undefined;
+  /**
+   * A full-width line shown above a row when it returns content, e.g. the
+   * heading of a group of rows. It takes the row's `rowClassName`, so the two
+   * look like one block.
+   */
+  rowHeader?: (row: T, index: number) => ReactNode;
 }
 
 // A tinted, small-caps header row -- the "modern SaaS table" treatment
@@ -64,7 +70,7 @@ const HEADER_CELL_CLASSNAME = 'text-xs font-semibold uppercase tracking-wide tex
  * "column: value" lines instead of a sideways-scrolling table, using each
  * cell's `data-label`; the first column is the card's title.
  */
-export function DataTable<T>({ columns, rows, getRowId, emptyState, phoneLayout = 'cards', onRowClick, rowLabel, rowClassName }: DataTableProps<T>) {
+export function DataTable<T>({ columns, rows, getRowId, emptyState, phoneLayout = 'cards', onRowClick, rowLabel, rowClassName, rowHeader }: DataTableProps<T>) {
   if (rows.length === 0 && emptyState) {
     return <>{emptyState}</>;
   }
@@ -81,30 +87,46 @@ export function DataTable<T>({ columns, rows, getRowId, emptyState, phoneLayout 
         </TableRow>
       </TableHeader>
       <TableBody>
-        {rows.map((row) => (
-          <TableRow
-            key={getRowId(row)}
-            role={onRowClick ? 'link' : undefined}
-            tabIndex={onRowClick ? 0 : undefined}
-            aria-label={onRowClick ? rowLabel?.(row) : undefined}
-            className={classNames(
-              onRowClick && 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-              rowClassName?.(row)
-            ) || undefined}
-            onClick={onRowClick ? () => onRowClick(row) : undefined}
-            onKeyDown={onRowClick ? (event) => {
-              if (event.key !== 'Enter' && event.key !== ' ') return;
-              event.preventDefault();
-              onRowClick(row);
-            } : undefined}
-          >
-            {columns.map((column) => (
-              <TableCell key={column.key} className={column.cellClassName} data-label={column.header} data-phone={column.phone}>
-                {column.render(row)}
-              </TableCell>
-            ))}
-          </TableRow>
-        ))}
+        {rows.map((row, index) => {
+          const header = rowHeader?.(row, index);
+          return (
+            <Fragment key={getRowId(row)}>
+              {header ? (
+                <TableRow className={classNames('data-table-row-header', rowClassName?.(row)) || undefined}>
+                  <TableCell colSpan={columns.length} data-label="">
+                    {header}
+                  </TableCell>
+                </TableRow>
+              ) : null}
+              <TableRow
+                role={onRowClick ? 'link' : undefined}
+                tabIndex={onRowClick ? 0 : undefined}
+                aria-label={onRowClick ? rowLabel?.(row) : undefined}
+                className={classNames(
+                  onRowClick && 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+                  rowClassName?.(row)
+                ) || undefined}
+                onClick={onRowClick ? () => onRowClick(row) : undefined}
+                onKeyDown={onRowClick ? (event) => {
+                  if (event.key !== 'Enter' && event.key !== ' ') return;
+                  event.preventDefault();
+                  onRowClick(row);
+                } : undefined}
+              >
+                {columns.map((column) => {
+                  const content = column.render(row);
+                  // A cell with nothing in it is not shown as an empty "label:" line on phones.
+                  const empty = content === null || content === undefined || content === false;
+                  return (
+                    <TableCell key={column.key} className={column.cellClassName} data-label={column.header} data-phone={column.phone} data-empty={empty ? '' : undefined}>
+                      {content}
+                    </TableCell>
+                  );
+                })}
+              </TableRow>
+            </Fragment>
+          );
+        })}
       </TableBody>
     </TableRoot>
   );

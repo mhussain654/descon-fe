@@ -1,46 +1,76 @@
-import { useState } from 'react';
-import { Download, RotateCcw } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Download, RotateCcw, Trash2 } from 'lucide-react';
 import { formatFileSize } from '../../../../../../shared/candidateDocuments/formatting';
 import { formatDate, formatNumber } from '../../../../../../shared/i18n/locale';
 import { interpolate } from '../../../../../../shared/i18n/interpolate';
 import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
 import { useLanguage } from '../../../../contexts/LanguageContext';
-import { Badge, Button, Card, DataTable, EmptyState, Pagination, ProgressBar, toast, ValidationMessage, type DataTableColumn } from '../../../../design-system';
+import { useStaffAuth } from '../../../../contexts/StaffAuthContext';
+import { Badge, Button, Card, ConfirmDialog, DataTable, EmptyState, Pagination, ProgressBar, toast, ValidationMessage, type DataTableColumn } from '../../../../design-system';
 import type { DocumentDownload } from '../../../../lib/admin-document-downloads-client';
 import { resolveDocumentAccessUrl } from '../../../../lib/resolveDocumentAccessUrl';
 import { QueryStateView } from '../../bulkCalls/components/QueryStateView';
-import { useDocumentDownloadAccess, useDocumentDownloadHistory, useRetryDocumentDownload } from '../hooks/useDocumentDownloads';
+import { useDeleteDocumentDownload, useDocumentDownloadAccess, useDocumentDownloadHistory, useRetryDocumentDownload } from '../hooks/useDocumentDownloads';
 import { openDownloadLink } from './downloadLink';
 
-/** Two shades, taken in turn, so two split requests next to each other still read as two. */
-const GROUP_SHADES = ['bg-brand-subtle/45 hover:bg-brand-subtle/60', 'bg-warning-subtle/55 hover:bg-warning-subtle/70'];
+/** Two looks, taken in turn -- a shade and a coloured bar down the start -- so two split requests next to each other still read as two. */
+const GROUP_STYLES = [
+  'bg-brand-subtle/45 hover:bg-brand-subtle/60 border-s-4 border-s-brand',
+  'bg-warning-subtle/55 hover:bg-warning-subtle/70 border-s-4 border-s-warning',
+];
 
-/** Each split request's shade, by its order on the page; a single ZIP gets none. */
-function groupShades(downloads: DocumentDownload[]): Map<string, string> {
-  const shades = new Map<string, string>();
+/** Each split request's look, by its order on the page; a single ZIP gets none. */
+function groupStyles(downloads: DocumentDownload[]): Map<string, string> {
+  const styles = new Map<string, string>();
   downloads.forEach((row) => {
-    if (row.partCount > 1 && !shades.has(row.groupId)) shades.set(row.groupId, GROUP_SHADES[shades.size % GROUP_SHADES.length]);
+    if (row.partCount > 1 && !styles.has(row.groupId)) styles.set(row.groupId, GROUP_STYLES[styles.size % GROUP_STYLES.length]);
   });
-  return shades;
+  return styles;
 }
+
+/** The ZIPs on the page by request, in order: the parts of one request are listed together. */
+function groupDownloads(downloads: DocumentDownload[]): Map<string, DocumentDownload[]> {
+  const groups = new Map<string, DocumentDownload[]>();
+  downloads.forEach((row) => groups.set(row.groupId, [...(groups.get(row.groupId) ?? []), row]));
+  return groups;
+}
+
+/** A pause between the files of Download all, so the browser takes each as its own download. */
+const DOWNLOAD_ALL_GAP_MS = 800;
 
 /**
  * The Downloads tab: the ZIPs asked for in the working campaign, newest first.
  * Queued, then preparing with its progress, then Download ZIP for two days; a
- * failed one can be retried and an expired one prepared again. The parts of one
- * request come together, part 1 first, shaded alike and labelled.
+ * failed one can be retried, an expired or deleted one prepared again, and a
+ * ready one deleted at once (after a confirmation) to free the server's disk.
+ * The parts of one request come together under a heading of their own -- who, which documents,
+ * how many files and how many are ready, with Download all once every part is
+ * -- part 1 first, shaded alike with a coloured bar and labelled.
  */
 export function DownloadHistory() {
   const { t, language } = useLanguage();
+  // Deleting is permanent, so it has a permission of its own (developer-only by default).
+  const canDelete = useStaffAuth().hasPermission('delete_candidate_document_zips');
   const [page, setPage] = useState(1);
   const history = useDocumentDownloadHistory(page);
   const access = useDocumentDownloadAccess();
   const retry = useRetryDocumentDownload();
+  const remove = useDeleteDocumentDownload();
+  const [deleting, setDeleting] = useState<DocumentDownload | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const when = (value: string) => formatDate(value, language, { dateStyle: 'medium', timeStyle: 'short' });
   const number = (value: number) => formatNumber(value, language);
   const downloads = history.data?.downloads ?? [];
-  const shades = groupShades(downloads);
+  const styles = groupStyles(downloads);
+  const groups = groupDownloads(downloads);
+  const [downloadingAll, setDownloadingAll] = useState<string | null>(null);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const download = (row: DocumentDownload) => {
     setFailed(null);
@@ -51,6 +81,82 @@ export function DownloadHistory() {
         else setFailed(t('somethingWentWrong'));
       },
       onError: (error) => setFailed(error.message || t('somethingWentWrong')),
+    });
+  };
+
+  /** Starts each part's download in turn, each through its own short-lived link. */
+  const downloadAll = async (parts: DocumentDownload[]) => {
+    setFailed(null);
+    setDownloadingAll(parts[0].groupId);
+    try {
+      for (const [index, part] of parts.entries()) {
+        if (index > 0) await new Promise((resolve) => setTimeout(resolve, DOWNLOAD_ALL_GAP_MS));
+        if (!mounted.current) return;
+        const { url } = await access.mutateAsync(part.id);
+        const resolved = resolveDocumentAccessUrl(url, import.meta.env.VITE_API_BASE_URL ?? '');
+        if (!resolved) throw new Error(t('somethingWentWrong'));
+        openDownloadLink(resolved);
+      }
+    } catch (error) {
+      if (mounted.current) setFailed((error as { message?: string }).message || t('somethingWentWrong'));
+    } finally {
+      if (mounted.current) setDownloadingAll(null);
+    }
+  };
+
+  const requester = (row: DocumentDownload) => (row.requestedBy ? staffActorLabel(row.requestedBy, t) : t('notAvailable'));
+  const documentSet = (row: DocumentDownload) => t(row.documentSet === 'verified' ? 'adminDocumentDownloadsSetVerified' : 'adminDocumentDownloadsSetAll');
+
+  /** The heading above a split request's first part: what was asked for, how far it is, and Download all. */
+  const requestHeader = (row: DocumentDownload, index: number) => {
+    const parts = groups.get(row.groupId) ?? [row];
+    if (row.partCount < 2 || (index > 0 && downloads[index - 1].groupId === row.groupId)) return null;
+    const complete = parts.length === row.partCount;
+    const ready = parts.filter((part) => part.status === 'ready').length;
+    const details = [
+      documentSet(row),
+      row.candidateSet === 'everyone' ? t('adminDocumentDownloadsEmptyFolders') : null,
+      complete ? interpolate(t('adminDocumentDownloadsRequestCandidates'), { count: number(parts.reduce((total, part) => total + part.candidateCount, 0)) }) : null,
+      interpolate(t('adminDocumentDownloadsRequestFiles'), { count: number(row.partCount) }),
+      interpolate(t('adminDocumentDownloadsRequestReady'), { ready: number(ready), total: number(row.partCount) }),
+    ].filter(Boolean);
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 whitespace-normal">
+        <div className="min-w-0">
+          <p className="font-semibold text-text-primary">
+            {when(row.createdAt)} · {requester(row)}
+          </p>
+          <p className="text-sm text-text-secondary">{details.join(' · ')}</p>
+        </div>
+        {complete && ready === row.partCount ? (
+          <Button
+            size="sm"
+            onClick={() => void downloadAll(parts)}
+            loading={downloadingAll === row.groupId}
+            disabled={downloadingAll !== null}
+            aria-label={interpolate(t('adminDocumentDownloadsDownloadAllLabel'), { count: number(row.partCount), date: when(row.createdAt) })}
+          >
+            <Download className="me-1.5 h-4 w-4" aria-hidden="true" />
+            {interpolate(t('adminDocumentDownloadsDownloadAll'), { count: number(row.partCount) })}
+          </Button>
+        ) : null}
+      </div>
+    );
+  };
+
+  const startDelete = (row: DocumentDownload) => {
+    remove.reset();
+    setDeleting(row);
+  };
+
+  /** After the confirmation: the file goes from the server at once; the row stays as history. */
+  const confirmDelete = () => {
+    if (!deleting) return;
+    remove.mutate(deleting.id, {
+      onSuccess: () => {
+        setDeleting(null);
+        toast.success(t('adminDocumentDownloadsDeletedToast'));
+      },
     });
   };
 
@@ -84,11 +190,12 @@ export function DownloadHistory() {
       );
     }
     if (row.status === 'expired') return <Badge tone="neutral">{t('adminDocumentDownloadsStatusExpired')}</Badge>;
+    if (row.status === 'deleted') return <Badge tone="neutral">{t('adminDocumentDownloadsStatusDeleted')}</Badge>;
     return <Badge tone="danger">{t('adminDocumentDownloadsStatusFailed')}</Badge>;
   };
 
   const columns: DataTableColumn<DocumentDownload>[] = [
-    { key: 'requested', header: t('adminDocumentDownloadsColumnRequested'), cellClassName: 'whitespace-nowrap', render: (row) => when(row.createdAt) },
+    { key: 'requested', header: t('adminDocumentDownloadsColumnRequested'), cellClassName: 'whitespace-nowrap', render: (row) => (row.partCount > 1 ? null : when(row.createdAt)) },
     {
       key: 'part',
       header: t('adminDocumentDownloadsColumnPart'),
@@ -98,7 +205,7 @@ export function DownloadHistory() {
           <Badge tone="info">{interpolate(t('adminDocumentDownloadsPart'), { part: number(row.partNumber), total: number(row.partCount) })}</Badge>
         ) : null,
     },
-    { key: 'by', header: t('adminDocumentDownloadsColumnBy'), render: (row) => (row.requestedBy ? staffActorLabel(row.requestedBy, t) : t('notAvailable')) },
+    { key: 'by', header: t('adminDocumentDownloadsColumnBy'), render: (row) => (row.partCount > 1 ? null : requester(row)) },
     {
       key: 'candidates',
       header: t('adminDocumentDownloadsColumnCandidates'),
@@ -107,12 +214,13 @@ export function DownloadHistory() {
     {
       key: 'set',
       header: t('adminDocumentDownloadsColumnSet'),
-      render: (row) => (
-        <div className="whitespace-normal">
-          <p>{t(row.documentSet === 'verified' ? 'adminDocumentDownloadsSetVerified' : 'adminDocumentDownloadsSetAll')}</p>
-          {row.candidateSet === 'everyone' ? <p className="text-xs text-text-secondary">{t('adminDocumentDownloadsEmptyFolders')}</p> : null}
-        </div>
-      ),
+      render: (row) =>
+        row.partCount > 1 ? null : (
+          <div className="whitespace-normal">
+            <p>{documentSet(row)}</p>
+            {row.candidateSet === 'everyone' ? <p className="text-xs text-text-secondary">{t('adminDocumentDownloadsEmptyFolders')}</p> : null}
+          </div>
+        ),
     },
     { key: 'status', header: t('adminDocumentDownloadsColumnStatus'), render: status },
     {
@@ -125,17 +233,26 @@ export function DownloadHistory() {
       key: 'action',
       header: t('adminDocumentDownloadsColumnAction'),
       render: (row) => {
-        const label = (key: 'adminDocumentDownloadsDownloadLabel' | 'adminDocumentDownloadsRetryLabel' | 'adminDocumentDownloadsPrepareAgainLabel') =>
-          interpolate(t(key), { date: when(row.createdAt) });
+        const label = (
+          key: 'adminDocumentDownloadsDownloadLabel' | 'adminDocumentDownloadsDeleteLabel' | 'adminDocumentDownloadsRetryLabel' | 'adminDocumentDownloadsPrepareAgainLabel'
+        ) => interpolate(t(key), { date: when(row.createdAt) });
         if (row.status === 'ready') {
           return (
-            <Button size="sm" onClick={() => download(row)} loading={access.isPending && access.variables === row.id} aria-label={label('adminDocumentDownloadsDownloadLabel')}>
-              <Download className="me-1.5 h-4 w-4" aria-hidden="true" />
-              {t('adminDocumentDownloadsDownloadZip')}
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" onClick={() => download(row)} loading={access.isPending && access.variables === row.id} aria-label={label('adminDocumentDownloadsDownloadLabel')}>
+                <Download className="me-1.5 h-4 w-4" aria-hidden="true" />
+                {t('adminDocumentDownloadsDownloadZip')}
+              </Button>
+              {canDelete ? (
+                <Button size="sm" variant="outline" onClick={() => startDelete(row)} aria-label={label('adminDocumentDownloadsDeleteLabel')}>
+                  <Trash2 className="me-1.5 h-4 w-4 text-danger-emphasis" aria-hidden="true" />
+                  {t('adminDocumentDownloadsDelete')}
+                </Button>
+              ) : null}
+            </div>
           );
         }
-        if (row.status !== 'failed' && row.status !== 'expired') return null;
+        if (row.status !== 'failed' && row.status !== 'expired' && row.status !== 'deleted') return null;
         const failedRow = row.status === 'failed';
         return (
           <Button
@@ -169,7 +286,7 @@ export function DownloadHistory() {
         ) : (
           <>
             <Card noPadding className="min-w-0 overflow-hidden">
-              <DataTable columns={columns} rows={downloads} getRowId={(row) => row.id} rowClassName={(row) => shades.get(row.groupId)} />
+              <DataTable columns={columns} rows={downloads} getRowId={(row) => row.id} rowClassName={(row) => styles.get(row.groupId)} rowHeader={requestHeader} />
             </Card>
             {history.data && history.data.totalPages > 1 ? (
               <div className="mt-4">
@@ -179,6 +296,20 @@ export function DownloadHistory() {
           </>
         )}
       </QueryStateView>
+      <ConfirmDialog
+        open={deleting !== null}
+        onOpenChange={(open) => (!open && !remove.isPending ? (setDeleting(null), remove.reset()) : undefined)}
+        title={t('adminDocumentDownloadsDeleteConfirmTitle')}
+        description={t('adminDocumentDownloadsDeleteConfirmDescription')}
+        confirmLabel={t('adminDocumentDownloadsDeleteConfirmAction')}
+        cancelLabel={t('adminDocumentReviewCancelAction')}
+        closeLabel={t('dsClose')}
+        onConfirm={confirmDelete}
+        confirmVariant="destructive"
+        isConfirming={remove.isPending}
+      >
+        {remove.isError ? <ValidationMessage>{remove.error.message || t('somethingWentWrong')}</ValidationMessage> : null}
+      </ConfirmDialog>
     </section>
   );
 }

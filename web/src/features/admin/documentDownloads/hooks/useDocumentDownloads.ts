@@ -49,7 +49,16 @@ export function useCreateDocumentDownload() {
   });
 }
 
-/** Asks again for a failed or expired ZIP; a fresh Idempotency-Key per click. */
+/** Deletes a ready ZIP's file now, to free the disk. */
+export function useDeleteDocumentDownload() {
+  const queryClient = useQueryClient();
+  return useMutation<DocumentDownload, AdminDocumentDownloadsError, string>({
+    mutationFn: (id) => adminDocumentDownloadsClient.remove(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: adminDocumentDownloadsQueries.historyAll }),
+  });
+}
+
+/** Asks again for a failed, expired or deleted ZIP; a fresh Idempotency-Key per click. */
 export function useRetryDocumentDownload() {
   const queryClient = useQueryClient();
   return useMutation<DocumentDownload, AdminDocumentDownloadsError, string>({

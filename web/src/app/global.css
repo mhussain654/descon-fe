@@ -181,6 +181,16 @@
   table.data-table-cards td[data-label='']::before {
     content: none;
   }
+  table.data-table-cards td[data-empty] {
+    display: none;
+  }
+  table.data-table-cards tr.data-table-row-header td {
+    display: block;
+    border-bottom: 0;
+    margin-bottom: 0;
+    padding-bottom: 0.125rem;
+    text-align: start;
+  }
   table.data-table-cards td:first-child {
     display: block;
     border-bottom: 1px solid hsl(var(--border));

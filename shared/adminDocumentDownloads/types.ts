@@ -4,7 +4,8 @@
 //   POST /api/v1/admin/document_downloads           (ask for a ZIP: one, or a part per 200 candidates)
 //   GET  /api/v1/admin/document_downloads/{id}      (progress)
 //   POST /api/v1/admin/document_downloads/{id}/access (a five-minute link)
-//   POST /api/v1/admin/document_downloads/{id}/retry  (ask again for a failed or expired ZIP)
+//   POST /api/v1/admin/document_downloads/{id}/retry  (ask again for a failed, expired or deleted ZIP)
+//   DELETE /api/v1/admin/document_downloads/{id}      (delete a ready ZIP's file now)
 //   GET  /api/v1/admin/candidates/{id}/document_archive (one candidate's ZIP, at once)
 import type { StaffActorRef } from '../staffActors/staffActor';
 
@@ -14,7 +15,8 @@ export type DocumentSet = 'all' | 'verified';
 export type DocumentStatusFilter = 'with_documents' | 'without_documents' | 'pending' | 'verified';
 /** `with_documents`: only candidates with a file in the set; `everyone`: an empty folder for the rest. */
 export type CandidateSet = 'with_documents' | 'everyone';
-export type DocumentDownloadStatus = 'queued' | 'building' | 'ready' | 'failed' | 'expired';
+/** `expired`: past its two days; `deleted`: removed by staff sooner. */
+export type DocumentDownloadStatus = 'queued' | 'building' | 'ready' | 'failed' | 'expired' | 'deleted';
 
 export interface DocumentDownloadFilters {
   search?: string;
@@ -128,7 +130,9 @@ export interface AdminDocumentDownloadsClient {
   create(input: CreateDocumentDownloadInput): Promise<DocumentDownload[]>;
   /** A path on the API host that downloads the ZIP for five minutes. */
   access(id: string): Promise<{ url: string; expiresAt: string }>;
-  /** Asks again for a failed or expired ZIP: a new single ZIP of the same candidates and documents. */
+  /** Deletes a ready ZIP's file at once; the row stays as `deleted`. */
+  remove(id: string): Promise<DocumentDownload>;
+  /** Asks again for a failed, expired or deleted ZIP: a new single ZIP of the same candidates and documents. */
   retry(id: string, idempotencyKey: string): Promise<DocumentDownload>;
   candidateArchive(candidateId: string): Promise<ArchiveFile>;
 }

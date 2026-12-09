@@ -64,4 +64,25 @@ describe('DataTable', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.getByText('No candidates found')).toBeInTheDocument();
   });
+
+  it('puts a header line above a row, shaded with the row, and marks empty cells', () => {
+    const withEmpty: DataTableColumn<Candidate>[] = [
+      columns[0],
+      { key: 'blank', header: 'Blank', render: () => null },
+    ];
+    render(
+      <DataTable
+        columns={withEmpty}
+        rows={rows}
+        getRowId={(row) => row.id}
+        rowClassName={() => 'bg-brand-subtle'}
+        rowHeader={(row, index) => (index === 0 ? <p>Group of {row.name}</p> : null)}
+      />
+    );
+    const header = screen.getByText(`Group of ${rows[0].name}`).closest('tr') as HTMLElement;
+    expect(header).toHaveClass('data-table-row-header', 'bg-brand-subtle');
+    expect(header.querySelector('td')).toHaveAttribute('colspan', '2');
+    expect(screen.queryAllByText(/^Group of/)).toHaveLength(1);
+    expect(screen.getByText(rows[0].name).closest('tr')?.querySelectorAll('td[data-empty]')).toHaveLength(1);
+  });
 });

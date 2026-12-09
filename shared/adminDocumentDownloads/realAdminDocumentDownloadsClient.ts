@@ -65,7 +65,7 @@ const HISTORY_PAGE_SIZE = 20;
 const CANDIDATE_PAGE_SIZE = 50;
 /** One candidate's ZIP is written while the request waits. */
 const ARCHIVE_TIMEOUT_MS = 120_000;
-const STATUSES: DocumentDownloadStatus[] = ['queued', 'building', 'ready', 'failed', 'expired'];
+const STATUSES: DocumentDownloadStatus[] = ['queued', 'building', 'ready', 'failed', 'expired', 'deleted'];
 
 const totals = (value?: Totals): FileTotals => ({ fileCount: value?.file_count ?? 0, byteSize: value?.byte_size ?? 0 });
 const sizes = (value?: Sizes): DocumentSizes => ({ all: totals(value?.all), verified: totals(value?.verified) });
@@ -245,6 +245,13 @@ export function createAdminDocumentDownloadsClient(options: RealAdminDocumentDow
         })
       );
       return { url: data.url, expiresAt: data.expires_at };
+    },
+
+    async remove(id) {
+      const data = await guarded((token) =>
+        apiClient.del<DownloadResponse>(`/admin/document_downloads/${encodeURIComponent(id)}`, { headers: headers(token) })
+      );
+      return toDocumentDownload(data);
     },
 
     async retry(id, idempotencyKey) {
