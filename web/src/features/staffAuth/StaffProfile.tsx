@@ -2,7 +2,7 @@ import { Mail, Shield } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useStaffAuth } from '../../contexts/StaffAuthContext';
 import { Badge, Card } from '../../design-system';
-import { STAFF_ROLE_LABEL_KEYS } from '../../../../shared/auth/staffTypes';
+import { staffRoleLabel } from '../../../../shared/staffActors/staffActor';
 import { RunningCampaignPicker } from '../admin/campaigns/components/RunningCampaign';
 import { StaffNameCard } from './StaffNameCard';
 import { StaffProfilePhoto } from './StaffProfilePhoto';
@@ -18,7 +18,7 @@ export function StaffProfile() {
 
   if (!session) return null;
 
-  const roleLabel = t(STAFF_ROLE_LABEL_KEYS[session.role]);
+  const roleLabel = staffRoleLabel(session.role, t);
 
   return (
     <div className="mx-auto max-w-[720px] px-4 py-6 sm:px-6">

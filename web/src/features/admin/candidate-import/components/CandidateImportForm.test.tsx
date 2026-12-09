@@ -47,7 +47,7 @@ vi.mock('../../../../lib/candidate-import-client', () => ({
 window.URL.createObjectURL = vi.fn(() => 'blob:mock-template-url');
 window.URL.revokeObjectURL = vi.fn();
 
-const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'hr' && !account.locked && !account.suspended)!;
+const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'hr@descon.com' && !account.locked && !account.suspended)!;
 
 async function signedInClient() {
   const client = createMockStaffAuthClient({ delayMs: 0 });

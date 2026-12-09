@@ -26,7 +26,7 @@ const QATAR = {
 };
 const TEST = { id: 'campaign-test', code: 'TEST', name: 'Test campaign', kind: 'test' as const, country: null, active: true, createdAt: '2026-11-26T00:00:00Z', candidateCount: 1 };
 
-const FINANCE = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'finance' && !account.locked && !account.suspended)!;
+const FINANCE = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'finance@descon.com' && !account.locked && !account.suspended)!;
 
 async function providers() {
   const client = createMockStaffAuthClient({ delayMs: 0 });

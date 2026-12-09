@@ -18,7 +18,7 @@ vi.mock('../../lib/staff-profile-client', () => ({
   },
 }));
 
-const MANAGEMENT = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'management')!;
+const MANAGEMENT = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'management@descon.com')!;
 
 async function renderProfileAs(account: typeof MANAGEMENT) {
   const client = createMockStaffAuthClient({ delayMs: 0 });
@@ -54,7 +54,7 @@ describe('StaffProfile', () => {
 
     expect(await screen.findByRole('heading', { name: 'Profile' })).toBeInTheDocument();
     expect(screen.getAllByText(MANAGEMENT.email).length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Management').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Business Unit Admin').length).toBeGreaterThan(0);
   });
 
   it('lets staff set their own name, and refuses a blank one', async () => {

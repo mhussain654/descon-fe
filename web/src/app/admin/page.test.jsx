@@ -25,9 +25,9 @@ vi.mock("../../lib/admin-candidates-client", () => ({
   },
 }));
 
-const HR = MOCK_STAFF_ACCOUNTS.find((a) => a.role === "hr" && !a.locked && !a.suspended);
-const FINANCE = MOCK_STAFF_ACCOUNTS.find((a) => a.role === "finance");
-const ADMIN = MOCK_STAFF_ACCOUNTS.find((a) => a.role === "admin");
+const HR = MOCK_STAFF_ACCOUNTS.find((a) => a.email === "hr@descon.com" && !a.locked && !a.suspended);
+const FINANCE = MOCK_STAFF_ACCOUNTS.find((a) => a.email === "finance@descon.com");
+const ADMIN = MOCK_STAFF_ACCOUNTS.find((a) => a.email === "admin@descon.com");
 
 async function signInAs(account) {
   const client = createMockStaffAuthClient({ delayMs: 0 });

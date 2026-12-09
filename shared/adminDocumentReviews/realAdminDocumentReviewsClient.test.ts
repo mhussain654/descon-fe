@@ -226,7 +226,7 @@ describe('createAdminDocumentReviewsClient (real)', () => {
                 status: 'rejected',
                 verified_at: '2026-08-21T09:00:00Z',
                 rejection_reason: 'Document is unreadable.',
-                reviewer: { id: 'staff-public-id-1', role: 'admin', name: null },
+                reviewer: { id: 'staff-public-id-1', role: 'super_user', name: null },
               }),
             ],
           })
@@ -248,7 +248,7 @@ describe('createAdminDocumentReviewsClient (real)', () => {
         status: 'rejected',
         verifiedAt: '2026-08-21T09:00:00Z',
         rejectionReason: 'Document is unreadable.',
-        reviewer: { id: 'staff-public-id-1', role: 'admin', name: null },
+        reviewer: { id: 'staff-public-id-1', role: 'super_user', name: null },
       });
     });
 
@@ -275,7 +275,7 @@ describe('createAdminDocumentReviewsClient (real)', () => {
             ...queueItemResponse(),
             documents: [
               submissionDocumentResponse({
-                reviewer: { id: 'staff-1', role: 'hr', email: 'reviewer@example.com', name: 'Asad Khan' },
+                reviewer: { id: 'staff-1', role: 'executive', email: 'reviewer@example.com', name: 'Asad Khan' },
               }),
             ],
           })
@@ -285,7 +285,7 @@ describe('createAdminDocumentReviewsClient (real)', () => {
 
       const detail = await client.getSubmission('submission-1');
 
-      expect(detail.documents[0].reviewer).toEqual({ id: 'staff-1', role: 'hr', name: 'Asad Khan' });
+      expect(detail.documents[0].reviewer).toEqual({ id: 'staff-1', role: 'executive', name: 'Asad Khan' });
     });
 
     it('URL-encodes the submission id', async () => {

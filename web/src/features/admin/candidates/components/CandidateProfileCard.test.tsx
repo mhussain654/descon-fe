@@ -31,8 +31,8 @@ vi.mock("../../../../lib/admin-candidates-client", () => ({
   },
 }));
 
-const HR = MOCK_STAFF_ACCOUNTS.find((a) => a.role === "hr")!;
-const MPS = MOCK_STAFF_ACCOUNTS.find((a) => a.role === "mps")!;
+const HR = MOCK_STAFF_ACCOUNTS.find((a) => a.email === "hr@descon.com")!;
+const MPS = MOCK_STAFF_ACCOUNTS.find((a) => a.email === "mps@descon.com")!;
 const DEVELOPER = MOCK_STAFF_ACCOUNTS.find((a) => a.role === "developer" && !a.locked && !a.suspended)!;
 
 async function signInAs(account: { email: string }) {

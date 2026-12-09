@@ -21,7 +21,7 @@ vi.mock("../../../lib/admin-audit-events-client", () => ({
 // The audit log is developer-only: only the `developer` mock account carries
 // view_audit_events (see shared/auth/staffAuthClient.ts).
 const DEVELOPER = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "developer");
-const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "hr" && !account.locked && !account.suspended);
+const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "hr@descon.com" && !account.locked && !account.suspended);
 
 async function signInAs(account) {
   const client = createMockStaffAuthClient({ delayMs: 0 });
@@ -71,7 +71,7 @@ describe("AdminAuditLogPage", () => {
       items: [
         {
           id: 7,
-          actor: { id: "staff-1", role: "admin", name: "Asad Khan" },
+          actor: { id: "staff-1", role: "super_user", name: "Asad Khan" },
           actionCode: "candidate_updated",
           entityType: "Candidate",
           entityId: 3,
@@ -91,7 +91,7 @@ describe("AdminAuditLogPage", () => {
     const client = await signInAs(DEVELOPER);
     renderAt("/admin/audit-log", client);
 
-    expect((await screen.findAllByText("Asad Khan (Admin)")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("Asad Khan (Super User)")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Muhammad Ali").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Changed (old → new)").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Ali").length).toBeGreaterThan(0);

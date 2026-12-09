@@ -1,3 +1,4 @@
+import { STAFF_ROLE_LABEL_KEYS } from '../auth/staffTypes';
 import type { DocumentDisplayStatus, DocumentReviewQueueSummary, QueueStatusFilter, ReviewDisplayState, ReviewerDisplayRole, ReviewState } from './types';
 
 export type StatusTone = 'neutral' | 'info' | 'warning' | 'success' | 'danger';
@@ -93,11 +94,6 @@ export const DOCUMENT_REVIEW_SUMMARY_ROWS: { key: keyof DocumentReviewQueueSumma
 
 /** Known staff role codes -> translated label key, plus 'unknown' for a future role this build doesn't recognize yet. Never render the raw role code. */
 export const ADMIN_REVIEWER_ROLE_KEYS: Record<ReviewerDisplayRole, string> = {
-  admin: 'adminReviewerRoleAdmin',
-  developer: 'staffAdminRoleDeveloper',
-  hr: 'adminReviewerRoleHr',
-  mps: 'adminReviewerRoleMps',
-  finance: 'adminReviewerRoleFinance',
-  management: 'adminReviewerRoleManagement',
+  ...STAFF_ROLE_LABEL_KEYS,
   unknown: 'adminReviewerRoleUnknown',
 };

@@ -7,7 +7,7 @@ import { LanguageProvider } from "../../../contexts/LanguageContext";
 import { StaffAuthProvider } from "../../../contexts/StaffAuthContext";
 import StaffForbiddenPage from "./page";
 
-const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "hr" && !account.locked && !account.suspended);
+const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "hr@descon.com" && !account.locked && !account.suspended);
 
 async function renderForbiddenPage() {
   const client = createMockStaffAuthClient({ delayMs: 0 });

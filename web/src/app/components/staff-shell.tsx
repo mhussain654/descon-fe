@@ -40,7 +40,7 @@ import { AdminThemeProvider, useAdminTheme, type AdminTheme } from '../../contex
 import { useDismissableMenu } from '../../hooks/useDismissableMenu';
 import { RequireStaffAuth } from '../../features/staffAuth/RequireStaffAuth';
 import { Badge, SearchField } from '../../design-system';
-import { STAFF_ROLE_LABEL_KEYS } from '../../../../shared/auth/staffTypes';
+import { staffRoleLabel } from '../../../../shared/staffActors/staffActor';
 import type { StaffSession } from '../../../../shared/auth/staffTypes';
 import type { TranslationKey } from '../../../../shared/i18n/translations';
 import { resolveDocumentAccessUrl } from '../../lib/resolveDocumentAccessUrl';
@@ -394,7 +394,7 @@ function StaffShellContent({ children }: { children: ReactNode }) {
   const isActive = (href: string) => href === activeHref;
 
   const navLabel = t('staffPortalTitle');
-  const roleLabel = t(STAFF_ROLE_LABEL_KEYS[session.role]);
+  const roleLabel = staffRoleLabel(session.role, t);
 
   return (
     <div className={`min-h-screen bg-surface-background ${theme === 'dark' ? 'dark' : ''}`}>

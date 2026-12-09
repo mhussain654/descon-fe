@@ -18,8 +18,8 @@ vi.mock('../../../../lib/admin-candidates-client', () => ({
   adminCandidateClient: { getCountries: vi.fn(), getProjects: vi.fn(), getCrafts: vi.fn() },
 }));
 
-const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'admin')!;
-const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'hr')!;
+const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'admin@descon.com')!;
+const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'hr@descon.com')!;
 
 /** Full response shape (base fields the earlier, smaller test suite already asserted, plus every field added by the "full data-backed redesign" -- see the plan). Tests override only the fields they care about. */
 function buildSummary(overrides: Partial<AdminDashboardSummary> = {}): AdminDashboardSummary {

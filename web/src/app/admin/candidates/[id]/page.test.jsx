@@ -65,8 +65,8 @@ vi.mock("../../../../lib/admin-authentication-logs-client", () => ({
   adminAuthenticationLogsClient: { getCandidate: vi.fn() },
 }));
 
-const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "hr");
-const FINANCE = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "finance");
+const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "hr@descon.com");
+const FINANCE = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "finance@descon.com");
 const DEVELOPER = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "developer");
 
 async function renderPage(account = HR) {

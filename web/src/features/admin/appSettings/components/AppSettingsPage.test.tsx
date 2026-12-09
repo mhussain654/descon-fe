@@ -19,8 +19,8 @@ vi.mock("../../workflowStageCallScripts/components/WorkflowStageCallScriptList",
   WorkflowStageCallScriptList: () => <p>automatic calls list</p>,
 }));
 
-async function renderAs(role: string, path = "/admin/settings") {
-  const account = MOCK_STAFF_ACCOUNTS.find((candidate) => candidate.role === role && !candidate.locked && !candidate.suspended)!;
+async function renderAs(persona: string, path = "/admin/settings") {
+  const account = MOCK_STAFF_ACCOUNTS.find((candidate) => candidate.email === `${persona}@descon.com`)!;
   const client = createMockStaffAuthClient({ delayMs: 0 });
   await client.signIn({ email: account.email, password: MOCK_STAFF_PASSWORD });
   return render(

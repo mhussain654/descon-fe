@@ -118,7 +118,7 @@ describe('createAdminAiCallOperationalSettingsClient (real)', () => {
               daily_outbound_call_limit: 75,
               calling_hours_start: 8,
               calling_hours_end: 20,
-              updated_by: { id: 'staff-1', role: 'admin', name: null },
+              updated_by: { id: 'staff-1', role: 'super_user', name: null },
             })
           )
         )
@@ -131,7 +131,7 @@ describe('createAdminAiCallOperationalSettingsClient (real)', () => {
       expect(result.dailyOutboundCallLimit).toBe(75);
       expect(result.callingHoursStart).toBe(8);
       expect(result.callingHoursEnd).toBe(20);
-      expect(result.updatedBy).toEqual({ id: 'staff-1', role: 'admin', name: null });
+      expect(result.updatedBy).toEqual({ id: 'staff-1', role: 'super_user', name: null });
     });
   });
 

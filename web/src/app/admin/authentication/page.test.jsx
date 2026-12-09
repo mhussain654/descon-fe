@@ -27,7 +27,7 @@ vi.mock("../../../features/admin/reports/triggerBlobDownload", () => ({ triggerB
 
 // Only the developer mock account carries view_authentication_logs (shared/auth/staffAuthClient.ts).
 const DEVELOPER = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "developer");
-const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "admin");
+const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "admin@descon.com");
 
 const frequent = {
   id: "cand-1",
@@ -56,7 +56,7 @@ const reviewer = {
 const hrStaff = {
   id: "user-1",
   email: "hr.officer@example.com",
-  role: "hr",
+  role: "executive",
   staffState: "active",
   locked: true,
   failedAttempts: 4,
@@ -206,7 +206,7 @@ describe("AdminAuthenticationPage", () => {
 
     const row = (await screen.findByText("hr.officer@example.com")).closest("tr");
     expect(screen.getByTestId("location")).toHaveTextContent("?tab=staff");
-    expect(within(row).getByText("HR")).toBeInTheDocument();
+    expect(within(row).getByText("Executive")).toBeInTheDocument();
     expect(within(row).getByText("Locked")).toBeInTheDocument();
     expect(within(row).getByText("42")).toBeInTheDocument();
     expect(within(row).getByText("4")).toBeInTheDocument();

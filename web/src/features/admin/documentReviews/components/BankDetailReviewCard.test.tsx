@@ -12,8 +12,8 @@ vi.mock('../../../../lib/admin-bank-details-client', () => ({
   adminBankDetailsClient: { get: vi.fn(), requestProofAccess: vi.fn(), verify: vi.fn(), reject: vi.fn() },
 }));
 
-const FINANCE = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'finance')!;
-const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'hr' && !account.locked && !account.suspended)!;
+const FINANCE = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'finance@descon.com')!;
+const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'hr@descon.com' && !account.locked && !account.suspended)!;
 
 function bankDetail(overrides: Record<string, unknown> = {}) {
   return {

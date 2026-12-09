@@ -25,12 +25,13 @@ import {
   ValidationMessage,
   toast,
 } from "../../../design-system";
-import { STAFF_ROLE_LABEL_KEYS, STAFF_ROLE_RANK } from "../../../../../shared/auth/staffTypes";
+import { ASSIGNABLE_STAFF_ROLES, STAFF_ROLE_LABEL_KEYS, staffRoleRank } from "../../../../../shared/auth/staffTypes";
+import { staffRoleLabel } from "../../../../../shared/staffActors/staffActor";
 import { staffDirectoryClient } from "../../../lib/staff-directory-client";
 import { ShieldCheck, UserCheck, UserPlus, Users } from "lucide-react";
 import { ListSortSelect } from "../../../features/admin/shared/ListFilterHeader";
 
-const ROLES = ["admin", "hr", "mps", "finance", "management"];
+const ROLES = ASSIGNABLE_STAFF_ROLES;
 const STATUSES = ["active", "invited", "suspended"];
 const ROLE_LABEL_KEYS = STAFF_ROLE_LABEL_KEYS;
 const STATUS_LABEL_KEYS = {
@@ -81,7 +82,7 @@ function StaffUsersContent() {
 
   const [inviteOpen, setInviteOpen] = useState(false);
   const [roleDialogMember, setRoleDialogMember] = useState(null);
-  const [roleDialogValue, setRoleDialogValue] = useState("hr");
+  const [roleDialogValue, setRoleDialogValue] = useState("executive");
   const [pendingDowngrade, setPendingDowngrade] = useState(null);
   const [suspendTarget, setSuspendTarget] = useState(null);
   const [nameDialogMember, setNameDialogMember] = useState(null);
@@ -146,7 +147,7 @@ function StaffUsersContent() {
       setRoleDialogMember(null);
       return;
     }
-    const isDowngrade = STAFF_ROLE_RANK[roleDialogValue] < STAFF_ROLE_RANK[roleDialogMember.role];
+    const isDowngrade = staffRoleRank(roleDialogValue) < staffRoleRank(roleDialogMember.role);
     if (isDowngrade) {
       // Hand off to the downgrade confirmation dialog rather than stacking
       // it on top of this one -- only one dialog is open at a time.
@@ -194,7 +195,7 @@ function StaffUsersContent() {
     {
       key: "role",
       header: t("staffAdminTableRole"),
-      render: (member) => <Badge tone="neutral">{t(ROLE_LABEL_KEYS[member.role])}</Badge>,
+      render: (member) => <Badge tone="neutral">{staffRoleLabel(member.role, t)}</Badge>,
     },
     {
       key: "status",
@@ -271,7 +272,7 @@ function StaffUsersContent() {
           <StatTile icon={<Users />} label={t("staffAdminMetricTotal")} value={staff.length} className="border-border border-t-4 border-t-brand bg-brand-subtle/45 text-brand" />
           <StatTile icon={<UserCheck />} label={t("staffAdminMetricActive")} value={staff.filter((member) => member.status === "active").length} className="border-border border-t-4 border-t-success bg-success-subtle/55 text-success-emphasis" />
           <StatTile icon={<UserPlus />} label={t("staffAdminMetricInvited")} value={staff.filter((member) => member.status === "invited").length} className="border-border border-t-4 border-t-info bg-info-subtle/55 text-info-emphasis" />
-          <StatTile icon={<ShieldCheck />} label={t("staffAdminMetricAdmins")} value={staff.filter((member) => member.role === "admin").length} className="border-border border-t-4 border-t-warning bg-warning-subtle/55 text-warning-emphasis" />
+          <StatTile icon={<ShieldCheck />} label={t("staffAdminMetricAdmins")} value={staff.filter((member) => member.role === "super_user").length} className="border-border border-t-4 border-t-warning bg-warning-subtle/55 text-warning-emphasis" />
         </div>
       ) : null}
 
@@ -414,7 +415,7 @@ const MIN_PASSWORD_LENGTH = 12;
 function InviteDialog({ open, onOpenChange, onInvite, isSubmitting, error, canCreateDirectly, t }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState("hr");
+  const [role, setRole] = useState("executive");
   const [direct, setDirect] = useState(false);
   const [password, setPassword] = useState("");
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
@@ -423,7 +424,7 @@ function InviteDialog({ open, onOpenChange, onInvite, isSubmitting, error, canCr
   const reset = () => {
     setName("");
     setEmail("");
-    setRole("hr");
+    setRole("executive");
     setDirect(false);
     setPassword("");
     setPasswordConfirmation("");

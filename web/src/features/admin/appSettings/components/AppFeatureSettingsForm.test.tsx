@@ -11,7 +11,7 @@ vi.mock("../../../../lib/admin-app-settings-client", () => ({
   adminAppSettingsClient: { getAppSettings: vi.fn(), updateAppSettings: vi.fn() },
 }));
 
-const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "admin")!;
+const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "admin@descon.com")!;
 
 async function signInAs(account: { email: string }) {
   const client = createMockStaffAuthClient({ delayMs: 0 });

@@ -5,13 +5,13 @@ import { createMockStaffAuthClient, MOCK_STAFF_ACCOUNTS, MOCK_STAFF_PASSWORD } f
 import type { StaffAuthClient, StaffSession } from '../../../shared/auth/staffTypes';
 import { StaffAuthProvider, useStaffAuth } from './StaffAuthContext';
 
-const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'admin')!;
+const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'admin@descon.com')!;
 
 function buildSession(overrides: Partial<StaffSession> = {}): StaffSession {
   return {
     staffId: 'staff_1',
     email: 'test@descon.com',
-    role: 'admin',
+    role: 'super_user',
     permissions: ['manage_staff_users'],
     expiresAt: new Date(Date.now() + 60_000).toISOString(),
     ...overrides,
@@ -40,13 +40,13 @@ function Probe() {
       <span>role:{session?.role ?? 'none'}</span>
       <span>canManageStaffUsers:{String(hasPermission('manage_staff_users'))}</span>
       <span>canManageCandidateDocuments:{String(hasPermission('manage_candidate_documents'))}</span>
-      <button type="button" onClick={() => login(buildSession({ staffId: 'staff_manual', role: 'admin' }))}>
+      <button type="button" onClick={() => login(buildSession({ staffId: 'staff_manual', role: 'super_user' }))}>
         login
       </button>
       <button type="button" onClick={() => login(buildSession({ staffId: 'staff_short', expiresAt: new Date(Date.now() + 1000).toISOString() }))}>
         login-short
       </button>
-      <button type="button" onClick={() => login(buildSession({ staffId: 'staff_hr', role: 'hr' }))}>
+      <button type="button" onClick={() => login(buildSession({ staffId: 'staff_hr', role: 'executive' }))}>
         login-hr
       </button>
       <button type="button" onClick={() => signOut()}>
@@ -130,7 +130,7 @@ describe('StaffAuthProvider', () => {
     expect(screen.getByText('role:none')).toBeInTheDocument();
 
     act(() => screen.getByRole('button', { name: 'login' }).click());
-    expect(screen.getByText('role:admin')).toBeInTheDocument();
+    expect(screen.getByText('role:super_user')).toBeInTheDocument();
   });
 
   it('reflects a non-admin role just as faithfully', async () => {
@@ -139,7 +139,7 @@ describe('StaffAuthProvider', () => {
     expect(screen.getByText('status:unauthenticated')).toBeInTheDocument();
 
     act(() => screen.getByRole('button', { name: 'login-hr' }).click());
-    expect(screen.getByText('role:hr')).toBeInTheDocument();
+    expect(screen.getByText('role:executive')).toBeInTheDocument();
   });
 
   it('clears the session, secure storage, and the query cache on manual sign-out (async, awaited, not fire-and-forget)', async () => {

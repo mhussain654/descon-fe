@@ -13,7 +13,7 @@
 // adminCandidateImport precedent (see its realCandidateImportClient.ts).
 import { toDocumentFiles } from '../candidateDocuments/documentFiles';
 import type { ApiClient, ApiError } from '../api-client';
-import type { StaffAuthClient, StaffAuthError } from '../auth/staffTypes';
+import { STAFF_ROLE_LABEL_KEYS, type StaffAuthClient, type StaffAuthError } from '../auth/staffTypes';
 import { buildDocumentReviewQueueQuery } from './queueQueryParams';
 import type {
   AdminDocumentReviewError,
@@ -158,7 +158,7 @@ export interface RealAdminDocumentReviewsClientOptions {
 
 const KNOWN_REVIEW_STATES = new Set<string>(['pending_review', 'partially_reviewed', 'changes_required', 'verified']);
 const KNOWN_DOCUMENT_STATUSES = new Set<string>(['uploaded', 'pending_review', 'verified', 'rejected']);
-const KNOWN_REVIEWER_ROLES = new Set<string>(['admin', 'hr', 'mps', 'finance', 'management', 'developer']);
+const KNOWN_REVIEWER_ROLES = new Set<string>(Object.keys(STAFF_ROLE_LABEL_KEYS));
 
 function toReviewState(raw: unknown): ReviewDisplayState {
   return typeof raw === 'string' && KNOWN_REVIEW_STATES.has(raw) ? (raw as ReviewDisplayState) : 'unknown';

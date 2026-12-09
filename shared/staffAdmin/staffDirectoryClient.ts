@@ -8,7 +8,7 @@
 // descon-be/openapi.yaml) so tests against this mock exercise the same
 // error-handling code paths as production.
 import type { ApiError } from '../api-client';
-import { STAFF_ROLE_RANK } from '../auth/staffTypes';
+import { staffRoleRank } from '../auth/staffTypes';
 import type { StaffRole, StaffStatus } from '../auth/staffTypes';
 import type { StaffDirectoryClient, StaffDirectoryListParams, StaffDirectorySort, StaffInviteInput, StaffMember } from './types';
 
@@ -18,7 +18,7 @@ const INITIAL_STAFF: StaffMember[] = [
     id: 'staff_admin_1',
     name: 'Asad Khan',
     email: 'admin@descon.com',
-    role: 'admin',
+    role: 'super_user',
     status: 'active',
     createdAt: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString(),
   },
@@ -26,7 +26,7 @@ const INITIAL_STAFF: StaffMember[] = [
     id: 'staff_hr_1',
     name: null,
     email: 'hr@descon.com',
-    role: 'hr',
+    role: 'executive',
     status: 'active',
     createdAt: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString(),
   },
@@ -34,7 +34,7 @@ const INITIAL_STAFF: StaffMember[] = [
     id: 'staff_finance_1',
     name: 'Farah Ali',
     email: 'finance@descon.com',
-    role: 'finance',
+    role: 'executive',
     status: 'active',
     createdAt: new Date(Date.now() - 45 * 24 * 60 * 60 * 1000).toISOString(),
   },
@@ -42,7 +42,7 @@ const INITIAL_STAFF: StaffMember[] = [
     id: 'staff_invited_1',
     name: 'Hamza Haroon',
     email: 'hamza.haroon@descon.com',
-    role: 'hr',
+    role: 'executive',
     status: 'invited',
     createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
   },
@@ -50,7 +50,7 @@ const INITIAL_STAFF: StaffMember[] = [
     id: 'staff_suspended_1',
     name: 'Zara Zaidi',
     email: 'zara.zaidi@descon.com',
-    role: 'finance',
+    role: 'executive',
     status: 'suspended',
     createdAt: new Date(Date.now() - 40 * 24 * 60 * 60 * 1000).toISOString(),
   },
@@ -102,7 +102,7 @@ export function createMockStaffDirectoryClient(options: MockStaffDirectoryClient
   let staff: StaffMember[] = INITIAL_STAFF.map((member) => ({ ...member }));
 
   function activeAdminCount(): number {
-    return staff.filter((member) => member.role === 'admin' && member.status !== 'suspended').length;
+    return staff.filter((member) => member.role === 'super_user' && member.status !== 'suspended').length;
   }
 
   return {
@@ -158,9 +158,9 @@ export function createMockStaffDirectoryClient(options: MockStaffDirectoryClient
         throw { status: 404, code: 'HTTP_4XX', serverCode: 'staff_not_found' } satisfies ApiError;
       }
 
-      const isDowngrade = STAFF_ROLE_RANK[role] < STAFF_ROLE_RANK[existing.role];
-      if (isDowngrade && existing.role === 'admin' && activeAdminCount() <= 1) {
-        throw validationError('At least one active admin must remain.', 'user.role');
+      const isDowngrade = staffRoleRank(role) < staffRoleRank(existing.role);
+      if (isDowngrade && existing.role === 'super_user' && activeAdminCount() <= 1) {
+        throw validationError('At least one active Super User must remain.', 'user.role');
       }
 
       const updated: StaffMember = { ...existing, role };
@@ -176,8 +176,8 @@ export function createMockStaffDirectoryClient(options: MockStaffDirectoryClient
         throw { status: 404, code: 'HTTP_4XX', serverCode: 'staff_not_found' } satisfies ApiError;
       }
 
-      if (status === 'suspended' && existing.role === 'admin' && existing.status !== 'suspended' && activeAdminCount() <= 1) {
-        throw validationError('At least one active admin must remain.', 'user.staff_state');
+      if (status === 'suspended' && existing.role === 'super_user' && existing.status !== 'suspended' && activeAdminCount() <= 1) {
+        throw validationError('At least one active Super User must remain.', 'user.staff_state');
       }
 
       const updated: StaffMember = { ...existing, status };

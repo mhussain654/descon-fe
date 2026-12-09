@@ -24,10 +24,8 @@ const fee = {
   locked: false,
   updatedAt: "2026-10-04T09:00:00Z",
 };
-async function mount(candidateId?: string, role = "finance") {
-  const account = MOCK_STAFF_ACCOUNTS.find(
-    (x) => x.role === role && !x.locked && !x.suspended,
-  )!;
+async function mount(candidateId?: string, persona = "finance") {
+  const account = MOCK_STAFF_ACCOUNTS.find((x) => x.email === `${persona}@descon.com`)!;
   const client = createMockStaffAuthClient({ delayMs: 0 });
   await client.signIn({ email: account.email, password: MOCK_STAFF_PASSWORD });
   render(

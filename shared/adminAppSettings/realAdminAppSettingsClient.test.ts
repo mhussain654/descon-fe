@@ -34,7 +34,7 @@ function settingPayload() {
       bulk_calls: true,
       document_ocr: false,
     },
-    updated_by: { id: 'admin-1', role: 'admin', name: null },
+    updated_by: { id: 'admin-1', role: 'super_user', name: null },
     updated_at: '2026-10-29T09:00:00Z',
   };
 }
@@ -88,7 +88,7 @@ describe('createAdminAppSettingsClient (real)', () => {
     });
     expect(settings.serverReady.progressSms).toBe(false);
     expect([settings.voucherDueDays, settings.voucherGraceDays]).toEqual([15, 2]);
-    expect(settings.updatedBy).toEqual({ id: 'admin-1', role: 'admin', name: null });
+    expect(settings.updatedBy).toEqual({ id: 'admin-1', role: 'super_user', name: null });
   });
 
   it('sends only the switches given, in the backend field names', async () => {

@@ -47,7 +47,7 @@ const candidateRow = {
 const staffRow = {
   id: 'user-1',
   email: 'hr.officer@example.com',
-  role: 'hr',
+  role: 'executive',
   staff_state: 'active',
   locked: false,
   failed_attempts: 1,
@@ -141,7 +141,7 @@ describe('createAdminAuthenticationLogsClient (real)', () => {
     const detail = await buildClient().getStaff('user-1');
 
     expect(urls[0]).toBe('http://example.test/api/v1/admin/authentication_logs/staff?sort=email');
-    expect(list.items[0]).toMatchObject({ email: 'hr.officer@example.com', role: 'hr', staffState: 'active', failedAttempts: 1, loginCount: 42 });
+    expect(list.items[0]).toMatchObject({ email: 'hr.officer@example.com', role: 'executive', staffState: 'active', failedAttempts: 1, loginCount: 42 });
     expect(detail.events).toEqual([{ eventCode: 'login_succeeded', occurredAt: '2026-11-28T05:15:00Z', ipAddress: undefined, userAgent: undefined }]);
   });
 

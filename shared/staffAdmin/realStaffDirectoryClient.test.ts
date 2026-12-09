@@ -31,7 +31,7 @@ function staffPayload(overrides: Record<string, unknown> = {}) {
     id: 'staff-1',
     name: 'Asad Khan',
     email: 'admin@descon.com',
-    role: 'admin',
+    role: 'super_user',
     staff_state: 'active',
     active: true,
     created_at: '2026-06-01T00:00:00Z',
@@ -73,16 +73,16 @@ describe('createStaffDirectoryClient (real)', () => {
       });
 
       const { client } = buildClient('ur');
-      const staff = await client.listStaff({ query: 'admin', role: 'admin', status: 'active' });
+      const staff = await client.listStaff({ query: 'admin', role: 'super_user', status: 'active' });
 
       expect(seenUrl).toBe(
-        'http://example.test/api/v1/users?filter%5Bemail%5D=admin&filter%5Brole%5D=admin&filter%5Bstaff_state%5D=active&page%5Bsize%5D=100'
+        'http://example.test/api/v1/users?filter%5Bemail%5D=admin&filter%5Brole%5D=super_user&filter%5Bstaff_state%5D=active&page%5Bsize%5D=100'
       );
       const headers = seenInit?.headers as Record<string, string>;
       expect(headers.Authorization).toBe('Bearer staff-access-token');
       expect(headers['X-Locale']).toBe('ur');
 
-      expect(staff).toEqual([{ id: 'staff-1', name: 'Asad Khan', email: 'admin@descon.com', role: 'admin', status: 'active', createdAt: '2026-06-01T00:00:00Z' }]);
+      expect(staff).toEqual([{ id: 'staff-1', name: 'Asad Khan', email: 'admin@descon.com', role: 'super_user', status: 'active', createdAt: '2026-06-01T00:00:00Z' }]);
     });
 
     it('fetches with no filters when none are supplied', async () => {
@@ -127,22 +127,22 @@ describe('createStaffDirectoryClient (real)', () => {
         seenUrl = String(url);
         seenInit = init as RequestInit;
         return jsonResponse(
-          successEnvelope({ user: staffPayload({ id: 'staff-2', name: 'Sana Iqbal', email: 'new@descon.com', role: 'hr', staff_state: 'invited', active: false }), message: 'ok' }),
+          successEnvelope({ user: staffPayload({ id: 'staff-2', name: 'Sana Iqbal', email: 'new@descon.com', role: 'executive', staff_state: 'invited', active: false }), message: 'ok' }),
           { status: 201 }
         );
       });
       const { client } = buildClient();
 
-      const invited = await client.inviteStaff({ name: 'Sana Iqbal', email: 'new@descon.com', role: 'hr' });
+      const invited = await client.inviteStaff({ name: 'Sana Iqbal', email: 'new@descon.com', role: 'executive' });
 
       expect(seenUrl).toBe('http://example.test/api/v1/users');
       const body = JSON.parse(seenInit?.body as string);
-      expect(body).toEqual({ user: { name: 'Sana Iqbal', email: 'new@descon.com', role: 'hr' } });
-      expect(invited).toEqual({ id: 'staff-2', name: 'Sana Iqbal', email: 'new@descon.com', role: 'hr', status: 'invited', createdAt: '2026-06-01T00:00:00Z' });
+      expect(body).toEqual({ user: { name: 'Sana Iqbal', email: 'new@descon.com', role: 'executive' } });
+      expect(invited).toEqual({ id: 'staff-2', name: 'Sana Iqbal', email: 'new@descon.com', role: 'executive', status: 'invited', createdAt: '2026-06-01T00:00:00Z' });
 
-      await client.inviteStaff({ name: 'Sana Iqbal', email: 'new@descon.com', role: 'hr', password: 'Direct-Account-9', passwordConfirmation: 'Direct-Account-9' });
+      await client.inviteStaff({ name: 'Sana Iqbal', email: 'new@descon.com', role: 'executive', password: 'Direct-Account-9', passwordConfirmation: 'Direct-Account-9' });
       expect(JSON.parse(seenInit?.body as string)).toEqual({
-        user: { name: 'Sana Iqbal', email: 'new@descon.com', role: 'hr', password: 'Direct-Account-9', password_confirmation: 'Direct-Account-9' },
+        user: { name: 'Sana Iqbal', email: 'new@descon.com', role: 'executive', password: 'Direct-Account-9', password_confirmation: 'Direct-Account-9' },
       });
     });
 
@@ -152,7 +152,7 @@ describe('createStaffDirectoryClient (real)', () => {
       );
       const { client } = buildClient();
 
-      await expect(client.inviteStaff({ name: 'Asad', email: 'admin@descon.com', role: 'hr' })).rejects.toMatchObject({
+      await expect(client.inviteStaff({ name: 'Asad', email: 'admin@descon.com', role: 'executive' })).rejects.toMatchObject({
         status: 422,
         errors: [{ code: 'validation_failed', field: 'email', message: 'Email has already been taken' }],
       });
@@ -183,16 +183,16 @@ describe('createStaffDirectoryClient (real)', () => {
       stubFetch(async (url, init) => {
         seenUrl = String(url);
         seenInit = init as RequestInit;
-        return jsonResponse(successEnvelope({ user: staffPayload({ role: 'finance' }), message: 'ok' }));
+        return jsonResponse(successEnvelope({ user: staffPayload({ role: 'executive' }), message: 'ok' }));
       });
       const { client } = buildClient();
 
-      const updated = await client.updateStaffRole('staff-1', 'finance');
+      const updated = await client.updateStaffRole('staff-1', 'executive');
 
       expect(seenUrl).toBe('http://example.test/api/v1/users/staff-1');
       expect(seenInit?.method).toBe('PATCH');
-      expect(JSON.parse(seenInit?.body as string)).toEqual({ user: { role: 'finance' } });
-      expect(updated.role).toBe('finance');
+      expect(JSON.parse(seenInit?.body as string)).toEqual({ user: { role: 'executive' } });
+      expect(updated.role).toBe('executive');
     });
 
     it('sends only the staff_state field on a status update', async () => {
@@ -217,7 +217,7 @@ describe('createStaffDirectoryClient (real)', () => {
       );
       const { client } = buildClient();
 
-      await expect(client.updateStaffRole('staff-1', 'hr')).rejects.toMatchObject({ status: 422, field: 'user.role' });
+      await expect(client.updateStaffRole('staff-1', 'executive')).rejects.toMatchObject({ status: 422, field: 'user.role' });
     });
 
     it('maps an unknown staff id to a 404', async () => {

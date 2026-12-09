@@ -14,7 +14,6 @@ import type {
   NotificationSettingRecord,
   PushPromptSettings,
   ReferenceDataError,
-  RolePermissionsMatrix,
   WorkflowStageRecord,
 } from '../../../../lib/admin-reference-data-client';
 import { adminReferenceDataQueries } from '../../../../../../shared/queryKeys/adminReferenceDataQueries';
@@ -58,22 +57,6 @@ export function useLookupMutation(kind: LookupKind) {
           return adminReferenceDataClient.deleteLookup(kind, change.code);
       }
     },
-    onSuccess: invalidate,
-  });
-}
-
-export function useRolePermissions() {
-  const { language } = useLanguage();
-  return useQuery<RolePermissionsMatrix, ReferenceDataError>({
-    queryKey: adminReferenceDataQueries.rolePermissions(language),
-    queryFn: () => adminReferenceDataClient.getRolePermissions(),
-  });
-}
-
-export function useSetRolePermissions() {
-  const invalidate = useInvalidateAll();
-  return useMutation<RolePermissionsMatrix, ReferenceDataError, { roleCode: string; permissionCodes: string[] }>({
-    mutationFn: ({ roleCode, permissionCodes }) => adminReferenceDataClient.setRolePermissions(roleCode, permissionCodes),
     onSuccess: invalidate,
   });
 }

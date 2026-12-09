@@ -20,8 +20,6 @@ vi.mock("../../../lib/admin-reference-data-client", () => ({
     retireLookup: vi.fn(),
     restoreLookup: vi.fn(),
     deleteLookup: vi.fn(),
-    getRolePermissions: vi.fn(),
-    setRolePermissions: vi.fn(),
     getChecklist: vi.fn(),
     createRequirement: vi.fn(),
     updateRequirement: vi.fn(),
@@ -43,7 +41,7 @@ const client = vi.mocked(adminReferenceDataClient);
 
 // Only the developer mock account carries manage_reference_data (shared/auth/staffAuthClient.ts).
 const DEVELOPER = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "developer");
-const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "admin");
+const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "admin@descon.com");
 
 const qatar = { code: "qatar", name: "Qatar", nameEn: "Qatar", nameUr: "قطر", active: true, updatedAt: "2026-11-26T09:00:00Z", importAliases: [] };
 const oman = { code: "oman", name: "Oman", nameEn: "Oman", nameUr: "عمان", active: false, updatedAt: "2026-11-26T09:00:00Z", importAliases: [] };
@@ -160,55 +158,6 @@ describe("AdminReferenceDataPage", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 
     expect(await within(dialog).findByText("This is in use, so it cannot be deleted.")).toBeInTheDocument();
-  });
-
-  it("saves a role's permissions, developer-only ones included", async () => {
-    client.getRolePermissions.mockResolvedValue({
-      roles: [
-        { code: "hr", name: "HR", locked: false, ownRole: false },
-        { code: "developer", name: "Developer", locked: true, ownRole: true },
-      ],
-      permissions: [
-        { code: "view_candidates", name: "View candidates", developerOnly: false },
-        { code: "view_payments", name: "View payments", developerOnly: false },
-        { code: "view_job_logs", name: "View job logs", developerOnly: true },
-      ],
-      grants: { hr: ["view_candidates"], developer: ["view_candidates", "view_payments", "view_job_logs"] },
-    });
-    client.setRolePermissions.mockImplementation(async () => client.getRolePermissions());
-    renderAt("/admin/reference-data?tab=roles", await signInAs(DEVELOPER));
-
-    const jobLogs = await screen.findByLabelText(/View job logs/);
-    expect(jobLogs).toBeEnabled();
-    expect(screen.getByText("Developer by default")).toBeInTheDocument();
-    fireEvent.click(screen.getByLabelText(/View payments/));
-    fireEvent.click(jobLogs);
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-
-    await waitFor(() =>
-      expect(client.setRolePermissions).toHaveBeenCalledWith("hr", ["view_candidates", "view_payments", "view_job_logs"])
-    );
-  });
-
-  it("keeps the developer role and the signed-in staff member's own role read-only", async () => {
-    client.getRolePermissions.mockResolvedValue({
-      roles: [
-        { code: "admin", name: "Admin", locked: false, ownRole: true },
-        { code: "hr", name: "HR", locked: false, ownRole: false },
-        { code: "developer", name: "Developer", locked: true, ownRole: false },
-      ],
-      permissions: [{ code: "view_candidates", name: "View candidates", developerOnly: false }],
-      grants: { admin: ["view_candidates"], hr: [], developer: ["view_candidates"] },
-    });
-    renderAt("/admin/reference-data?tab=roles", await signInAs(DEVELOPER));
-
-    expect(await screen.findByLabelText(/View candidates/)).toBeEnabled();
-    fireEvent.click(screen.getByRole("button", { name: "Admin" }));
-    expect(screen.getByText("You can't change your own role's permissions.")).toBeInTheDocument();
-    expect(screen.getByLabelText(/View candidates/)).toBeDisabled();
-    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Developer" }));
-    expect(screen.getByText("The developer role always has every permission.")).toBeInTheDocument();
   });
 
   it("edits a checklist row", async () => {

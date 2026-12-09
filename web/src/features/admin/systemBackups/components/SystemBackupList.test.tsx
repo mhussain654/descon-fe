@@ -12,8 +12,8 @@ vi.mock('../../../../lib/admin-system-backups-client', () => ({
   adminSystemBackupsClient: { listBackups: vi.fn(), requestAccess: vi.fn() },
 }));
 
-const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'admin')!;
-const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'hr')!;
+const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'admin@descon.com')!;
+const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'hr@descon.com')!;
 
 async function signedInClient(account: typeof ADMIN) {
   const client = createMockStaffAuthClient({ delayMs: 0 });

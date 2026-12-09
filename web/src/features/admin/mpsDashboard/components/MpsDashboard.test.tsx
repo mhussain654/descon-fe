@@ -18,8 +18,8 @@ vi.mock('../../../../lib/admin-candidates-client', () => ({
   adminCandidateClient: { getCountries: vi.fn(), getProjects: vi.fn(), getCrafts: vi.fn() },
 }));
 
-const MPS = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'mps')!;
-const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'hr')!;
+const MPS = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'mps@descon.com')!;
+const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'hr@descon.com')!;
 
 function summary(overrides: Partial<MpsDashboardSummary> = {}): MpsDashboardSummary {
   return {

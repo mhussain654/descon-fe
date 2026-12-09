@@ -7,17 +7,15 @@ import { ChecklistSection } from './ChecklistSection';
 import { LookupSection } from './LookupSection';
 import { NotificationSettingsSection } from './NotificationSettingsSection';
 import { PushPromptSection } from './PushPromptSection';
-import { RolePermissionsSection } from './RolePermissionsSection';
 import { WorkflowStagesSection } from './WorkflowStagesSection';
 
-export const REFERENCE_DATA_TABS = ['countries', 'projects', 'crafts', 'roles', 'checklists', 'stages', 'popup', 'notifications'] as const;
+export const REFERENCE_DATA_TABS = ['countries', 'projects', 'crafts', 'checklists', 'stages', 'popup', 'notifications'] as const;
 export type ReferenceDataTab = (typeof REFERENCE_DATA_TABS)[number];
 
 const TAB_LABEL_KEYS: Record<ReferenceDataTab, TranslationKey> = {
   countries: 'adminRefDataTabCountries',
   projects: 'adminRefDataTabProjects',
   crafts: 'adminRefDataTabCrafts',
-  roles: 'adminRefDataTabRoles',
   checklists: 'adminRefDataTabChecklists',
   stages: 'adminRefDataTabStages',
   popup: 'adminRefDataTabPopup',
@@ -25,8 +23,8 @@ const TAB_LABEL_KEYS: Record<ReferenceDataTab, TranslationKey> = {
 };
 
 /**
- * Advanced settings (route /admin/reference-data): countries, projects, crafts, role
- * permissions, document checklists, workflow stage names, the app's
+ * Advanced settings (route /admin/reference-data): countries, projects, crafts,
+ * document checklists, workflow stage names, the app's
  * notification permission pop-up and its automatic notifications. The tab is
  * kept in the URL (?tab=). The backend (manage_reference_data) is the real
  * boundary; the route and nav link are hidden from everyone else.
@@ -62,7 +60,6 @@ export function ReferenceDataWorkspace() {
       </nav>
 
       {tab === 'countries' || tab === 'projects' || tab === 'crafts' ? <LookupSection key={tab} kind={tab} /> : null}
-      {tab === 'roles' ? <RolePermissionsSection /> : null}
       {tab === 'checklists' ? <ChecklistSection /> : null}
       {tab === 'stages' ? <WorkflowStagesSection /> : null}
       {tab === 'popup' ? <PushPromptSection /> : null}

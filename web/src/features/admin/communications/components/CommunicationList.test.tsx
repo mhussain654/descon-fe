@@ -12,8 +12,8 @@ vi.mock('../../../../lib/admin-communications-client', () => ({
   adminCommunicationsClient: { listCommunications: vi.fn() },
 }));
 
-const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'admin')!;
-const FINANCE = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'finance' && !account.locked && !account.suspended)!;
+const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'admin@descon.com')!;
+const FINANCE = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'finance@descon.com' && !account.locked && !account.suspended)!;
 
 async function signedInClient(account: typeof ADMIN) {
   const client = createMockStaffAuthClient({ delayMs: 0 });

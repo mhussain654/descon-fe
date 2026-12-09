@@ -17,11 +17,11 @@ vi.mock("../../../lib/admin-document-reviews-client", () => ({
   adminDocumentReviewsClient: { getQueue: vi.fn(), getSubmission: vi.fn(), requestDocumentAccess: vi.fn(), verifyDocument: vi.fn(), rejectDocument: vi.fn() },
 }));
 
-const ADMIN = MOCK_STAFF_ACCOUNTS.find((a) => a.role === "admin");
-const HR = MOCK_STAFF_ACCOUNTS.find((a) => a.role === "hr" && !a.locked && !a.suspended);
-const MPS = MOCK_STAFF_ACCOUNTS.find((a) => a.role === "mps");
-const FINANCE = MOCK_STAFF_ACCOUNTS.find((a) => a.role === "finance");
-const MANAGEMENT = MOCK_STAFF_ACCOUNTS.find((a) => a.role === "management");
+const ADMIN = MOCK_STAFF_ACCOUNTS.find((a) => a.email === "admin@descon.com");
+const HR = MOCK_STAFF_ACCOUNTS.find((a) => a.email === "hr@descon.com" && !a.locked && !a.suspended);
+const MPS = MOCK_STAFF_ACCOUNTS.find((a) => a.email === "mps@descon.com");
+const FINANCE = MOCK_STAFF_ACCOUNTS.find((a) => a.email === "finance@descon.com");
+const MANAGEMENT = MOCK_STAFF_ACCOUNTS.find((a) => a.email === "management@descon.com");
 
 async function signInAs(account) {
   const client = createMockStaffAuthClient({ delayMs: 0 });

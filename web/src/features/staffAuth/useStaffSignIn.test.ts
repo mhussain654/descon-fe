@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createMockStaffAuthClient, MOCK_STAFF_ACCOUNTS, MOCK_STAFF_PASSWORD } from '../../../../shared/auth/staffAuthClient';
 import { useStaffSignIn } from '../../../../shared/auth/useStaffSignIn';
 
-const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'admin')!;
+const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'admin@descon.com')!;
 
 function setUp(onAuthenticated = vi.fn()) {
   const client = createMockStaffAuthClient({ delayMs: 0 });

@@ -7,7 +7,8 @@ export interface StaffMember {
   /** Null for an account nobody has named yet. Shown wherever this staff member's actions are. */
   name: string | null;
   email: string;
-  role: StaffRole;
+  /** A role code: one of StaffRole, or a tier a developer added. */
+  role: string;
   status: StaffStatus;
   /** ISO 8601. */
   createdAt: string;
@@ -16,7 +17,7 @@ export interface StaffMember {
 export interface StaffDirectoryListParams {
   /** Matches against email, case-insensitively (substring). */
   query?: string;
-  role?: StaffRole;
+  role?: string;
   status?: StaffStatus;
   /** Omit for newest first (the backend default). */
   sort?: StaffDirectorySort;

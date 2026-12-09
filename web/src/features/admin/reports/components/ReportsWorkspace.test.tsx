@@ -26,8 +26,8 @@ vi.mock('../triggerBlobDownload', () => ({
   triggerBlobDownload: vi.fn(),
 }));
 
-const MPS = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'mps')!;
-const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'hr')!;
+const MPS = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'mps@descon.com')!;
+const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'hr@descon.com')!;
 
 async function signedInClient(account: typeof MPS) {
   const client = createMockStaffAuthClient({ delayMs: 0 });

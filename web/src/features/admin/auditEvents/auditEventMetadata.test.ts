@@ -76,7 +76,7 @@ describe('formatMetadataValue', () => {
   });
 
   it('never renders a nested object as "[object Object]"', () => {
-    expect(formatMetadataValue({ role: 'admin', staff_state: 'active' })).toBe('(unavailable)');
+    expect(formatMetadataValue({ role: 'super_user', staff_state: 'active' })).toBe('(unavailable)');
   });
 
   it('never renders a nested array of objects\' contents', () => {
@@ -100,8 +100,8 @@ describe('approvedMetadataEntries', () => {
 
   it('drops a blocked key even when its value is a nested object', () => {
     const entries = approvedMetadataEntries({
-      before: { role: 'hr', staff_state: 'active' },
-      after: { role: 'admin', staff_state: 'active' },
+      before: { role: 'executive', staff_state: 'active' },
+      after: { role: 'super_user', staff_state: 'active' },
       status_code: 'role_updated',
     });
 
@@ -122,13 +122,13 @@ describe('fieldChangeRows', () => {
     expect(
       fieldChangeRows({
         changes: { full_name: ['Ali', 'Ali Khan'], cnic: ['*********5671', '*********5679'] },
-        before: { role: 'hr' },
-        after: { role: 'admin', staff_state: 'active' },
+        before: { role: 'executive' },
+        after: { role: 'super_user', staff_state: 'active' },
       })
     ).toEqual([
       { field: 'full_name', from: 'Ali', to: 'Ali Khan' },
       { field: 'cnic', from: '*********5671', to: '*********5679' },
-      { field: 'role', from: 'hr', to: 'admin' },
+      { field: 'role', from: 'executive', to: 'super_user' },
       { field: 'staff_state', from: '—', to: 'active' },
     ]);
   });

@@ -18,7 +18,6 @@ import type {
   ReferenceDataError,
   ReferenceDataErrorCode,
   RequirementLevel,
-  RolePermissionsMatrix,
   ScopeRef,
   WorkflowStageRecord,
 } from './types';
@@ -32,12 +31,6 @@ interface LookupResponse {
   updated_at: string;
   is_driver?: boolean;
   import_aliases?: string[];
-}
-
-interface MatrixResponse {
-  roles: Array<{ code: string; name: string; locked: boolean; own_role: boolean }>;
-  permissions: Array<{ code: string; name: string; developer_only: boolean }>;
-  grants: Record<string, string[]>;
 }
 
 interface RequirementResponse {
@@ -121,14 +114,6 @@ function toLookup(data: LookupResponse): LookupRecord {
     updatedAt: data.updated_at,
     ...(typeof data.is_driver === 'boolean' ? { isDriver: data.is_driver } : {}),
     importAliases: data.import_aliases ?? [],
-  };
-}
-
-function toMatrix(data: MatrixResponse): RolePermissionsMatrix {
-  return {
-    roles: data.roles.map((r) => ({ code: r.code, name: r.name, locked: r.locked, ownRole: r.own_role })),
-    permissions: data.permissions.map((p) => ({ code: p.code, name: p.name, developerOnly: p.developer_only })),
-    grants: data.grants,
   };
 }
 
@@ -339,22 +324,6 @@ export function createReferenceDataClient(options: RealReferenceDataClientOption
 
     async deleteLookup(kind, code) {
       await run((token) => apiClient.del<unknown>(path(kind, code), { headers: headers(token) }));
-    },
-
-    async getRolePermissions() {
-      const data = await run((token) => apiClient.get<MatrixResponse>('/admin/role_permissions', { headers: headers(token) }));
-      return toMatrix(required(data));
-    },
-
-    async setRolePermissions(roleCode, permissionCodes) {
-      const data = await run((token) =>
-        apiClient.patch<MatrixResponse>(
-          `/admin/role_permissions/${encodeURIComponent(roleCode)}`,
-          { role_permission: { permission_codes: permissionCodes } },
-          { headers: headers(token) }
-        )
-      );
-      return toMatrix(required(data));
     },
 
     async getChecklist(): Promise<ChecklistData> {

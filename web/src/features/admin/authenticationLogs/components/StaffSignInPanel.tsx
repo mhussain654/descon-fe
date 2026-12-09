@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { Badge, Button, Card, DataTable, EmptyState, Input, type DataTableColumn } from '../../../../design-system';
 import { useLanguage } from '../../../../contexts/LanguageContext';
 import { formatNumber } from '../../../../../../shared/i18n/locale';
-import { STAFF_ROLE_LABEL_KEYS } from '../../../../../../shared/auth/staffTypes';
+import { STAFF_ROLE_LABEL_KEYS, isKnownStaffRole } from '../../../../../../shared/auth/staffTypes';
 import {
   STAFF_SIGN_IN_SORTS,
   type SortValue,
@@ -50,7 +50,7 @@ export function StaffSignInPanel({ query, onQueryChange }: StaffSignInPanelProps
         <div className="min-w-0">
           <p className="break-all font-medium text-text-primary" dir="ltr">{row.email}</p>
           <div className="mt-1 flex flex-wrap gap-1">
-            <Badge tone="neutral">{t(STAFF_ROLE_LABEL_KEYS[row.role] ?? 'adminAuthLogsUnknownRole')}</Badge>
+            <Badge tone="neutral">{t(isKnownStaffRole(row.role) ? STAFF_ROLE_LABEL_KEYS[row.role] : 'adminAuthLogsUnknownRole')}</Badge>
             <StaffStateBadges row={row} t={t} />
           </div>
         </div>

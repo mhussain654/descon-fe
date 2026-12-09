@@ -47,7 +47,7 @@ function sessionPayload(overrides: Record<string, unknown> = {}) {
     expires_in: 900,
     message: 'Login succeeded.',
     session: { id: 'session-1' },
-    user: { id: 'staff-1', email: 'admin@descon.com', role: 'admin' },
+    user: { id: 'staff-1', email: 'admin@descon.com', role: 'super_user' },
     ...overrides,
   };
 }
@@ -57,7 +57,7 @@ function profilePayload(overrides: Record<string, unknown> = {}) {
   return {
     id: 'staff-1',
     email: 'admin@descon.com',
-    role: 'admin',
+    role: 'super_user',
     permissions: ['manage_staff_users', 'manage_candidate_documents'],
     ...overrides,
   };
@@ -99,7 +99,7 @@ describe('createStaffAuthClient (real)', () => {
         name: null,
         email: 'admin@descon.com',
         photoUrl: null,
-        role: 'admin',
+        role: 'super_user',
         permissions: ['manage_staff_users', 'manage_candidate_documents'],
         expiresAt: expect.any(String),
       });
@@ -262,7 +262,7 @@ describe('createStaffAuthClient (real)', () => {
       stubFetch(async (url) => {
         if (String(url).includes('/auth/login')) return jsonResponse(successEnvelope(sessionPayload()), { status: 201 });
         if (String(url).includes('/users/profile')) {
-          return jsonResponse(successEnvelope({ id: 'staff-1', email: 'admin@descon.com', role: 'admin' }));
+          return jsonResponse(successEnvelope({ id: 'staff-1', email: 'admin@descon.com', role: 'super_user' }));
         }
         throw new Error(`unexpected fetch to ${url}`);
       });
@@ -753,14 +753,14 @@ describe('createStaffAuthClient (real)', () => {
               sessionPayload({
                 access_token: 'new-access',
                 refresh_token: 'new-refresh',
-                user: { id: 'staff-2', email: 'hr@descon.com', role: 'hr' },
+                user: { id: 'staff-2', email: 'hr@descon.com', role: 'executive' },
               })
             ),
             { status: 201 }
           );
         }
         if (String(url).includes('/users/profile')) {
-          return profileResponse({ id: 'staff-2', email: 'hr@descon.com', role: 'hr', permissions: ['manage_candidate_documents'] });
+          return profileResponse({ id: 'staff-2', email: 'hr@descon.com', role: 'executive', permissions: ['manage_candidate_documents'] });
         }
         throw new Error(`unexpected fetch to ${url}`);
       });
@@ -778,7 +778,7 @@ describe('createStaffAuthClient (real)', () => {
             sessionPayload({
               access_token: 'stale-access',
               refresh_token: 'stale-refresh',
-              user: { id: 'staff-1', email: 'admin@descon.com', role: 'admin' },
+              user: { id: 'staff-1', email: 'admin@descon.com', role: 'super_user' },
             })
           )
         )

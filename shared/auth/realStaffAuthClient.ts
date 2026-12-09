@@ -33,7 +33,6 @@ import type {
   StaffAuthClient,
   StaffAuthError,
   StaffAuthErrorCode,
-  StaffRole,
   StaffSession,
   StaffSignInCredentials,
 } from './staffTypes';
@@ -53,16 +52,15 @@ interface UserProfilePayload {
   name?: string | null;
   email: string;
   photo_url?: string | null;
-  role: StaffRole;
+  role: string;
   permissions: string[];
 }
 
 const REFRESH_TOKEN_STORE_KEY = 'descon.staffRefreshToken';
 
-const STAFF_ROLES: readonly StaffRole[] = ['admin', 'hr', 'mps', 'finance', 'management', 'developer'];
-
-function isStaffRole(value: unknown): value is StaffRole {
-  return typeof value === 'string' && (STAFF_ROLES as readonly string[]).includes(value);
+/** Any role code: a developer may add tiers the build does not know (they read as "Staff"). */
+function isStaffRoleCode(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-z0-9_]+$/.test(value);
 }
 
 /** Runtime-validates the profile response instead of trusting an unchecked cast -- a malformed body must fail safely, never produce a StaffSession with a bogus role or permissions. */
@@ -74,7 +72,7 @@ function isValidUserProfile(value: unknown): value is UserProfilePayload {
     (v.name === undefined || typeof v.name === 'string' || v.name === null) &&
     typeof v.email === 'string' &&
     (v.photo_url === undefined || typeof v.photo_url === 'string' || v.photo_url === null) &&
-    isStaffRole(v.role) &&
+    isStaffRoleCode(v.role) &&
     Array.isArray(v.permissions) &&
     v.permissions.every((permission) => typeof permission === 'string')
   );

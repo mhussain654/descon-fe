@@ -7,7 +7,7 @@ import { LanguageProvider } from "../../../contexts/LanguageContext";
 import { StaffAuthProvider } from "../../../contexts/StaffAuthContext";
 import StaffLoginPage from "./page";
 
-const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "admin");
+const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "admin@descon.com");
 
 // admin/login/page.jsx submits through the real, module-level
 // `staffAuthClient` singleton (../../../lib/staff-auth-client.ts), not
@@ -35,7 +35,7 @@ function loginSuccessResponse(overrides = {}) {
         token_type: "Bearer",
         expires_in: 900,
         session: { id: "session-1" },
-        user: { id: "staff-1", email: ADMIN.email, role: "admin" },
+        user: { id: "staff-1", email: ADMIN.email, role: "super_user" },
         ...overrides,
       })
     ),
@@ -56,7 +56,7 @@ function profileSuccessResponse(overrides = {}) {
       successEnvelope({
         id: "staff-1",
         email: ADMIN.email,
-        role: "admin",
+        role: "super_user",
         permissions: ["manage_staff_users", "manage_candidate_documents"],
         ...overrides,
       })

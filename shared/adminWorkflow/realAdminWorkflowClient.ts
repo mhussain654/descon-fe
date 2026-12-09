@@ -14,7 +14,7 @@
 // the caller intact, matching the established adminDocumentReviews
 // precedent (see its realAdminDocumentReviewsClient.ts).
 import type { ApiClient, ApiError, ApiErrorItem } from '../api-client';
-import type { StaffAuthClient, StaffAuthError } from '../auth/staffTypes';
+import { STAFF_ROLE_LABEL_KEYS, type StaffAuthClient, type StaffAuthError } from '../auth/staffTypes';
 import type {
   AdminFlightDetail,
   AdminFlightDetailShow,
@@ -265,7 +265,7 @@ export interface RealAdminWorkflowClientOptions {
   getLocale: () => 'en' | 'ur';
 }
 
-const KNOWN_ACTOR_ROLES = new Set<string>(['admin', 'hr', 'mps', 'finance', 'management', 'developer']);
+const KNOWN_ACTOR_ROLES = new Set<string>(Object.keys(STAFF_ROLE_LABEL_KEYS));
 const KNOWN_STAGE_STATUSES = new Set<string>(['completed', 'current', 'pending']);
 const KNOWN_ACTION_TYPES = new Set<string>([
   'none', 'document_submission', 'nomination', 'medical_appointment', 'medical_outcome', 'payment',
