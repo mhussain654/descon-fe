@@ -28,6 +28,11 @@ export interface DataTableColumn<T> {
    * Ignored by the default `cards` layout.
    */
   phone?: 'title' | 'aside' | 'meta' | 'hidden';
+  /**
+   * In the phone `cards` layout, shows the cell across the whole card with no
+   * "column:" label, e.g. for a row of action buttons.
+   */
+  phoneFullWidth?: boolean;
 }
 
 export interface DataTableProps<T> {
@@ -46,7 +51,7 @@ export interface DataTableProps<T> {
   onRowClick?: (row: T) => void;
   rowLabel?: (row: T) => string;
   /** Extra classes for a row, e.g. to shade rows that belong together. */
-  rowClassName?: (row: T) => string | undefined;
+  rowClassName?: (row: T, index: number) => string | undefined;
   /**
    * A full-width line shown above a row when it returns content, e.g. the
    * heading of a group of rows. It takes the row's `rowClassName`, so the two
@@ -92,7 +97,7 @@ export function DataTable<T>({ columns, rows, getRowId, emptyState, phoneLayout 
           return (
             <Fragment key={getRowId(row)}>
               {header ? (
-                <TableRow className={classNames('data-table-row-header', rowClassName?.(row)) || undefined}>
+                <TableRow className={classNames('data-table-row-header', rowClassName?.(row, index)) || undefined}>
                   <TableCell colSpan={columns.length} data-label="">
                     {header}
                   </TableCell>
@@ -104,7 +109,7 @@ export function DataTable<T>({ columns, rows, getRowId, emptyState, phoneLayout 
                 aria-label={onRowClick ? rowLabel?.(row) : undefined}
                 className={classNames(
                   onRowClick && 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-                  rowClassName?.(row)
+                  rowClassName?.(row, index)
                 ) || undefined}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
                 onKeyDown={onRowClick ? (event) => {
@@ -118,7 +123,7 @@ export function DataTable<T>({ columns, rows, getRowId, emptyState, phoneLayout 
                   // A cell with nothing in it is not shown as an empty "label:" line on phones.
                   const empty = content === null || content === undefined || content === false;
                   return (
-                    <TableCell key={column.key} className={column.cellClassName} data-label={column.header} data-phone={column.phone} data-empty={empty ? '' : undefined}>
+                    <TableCell key={column.key} className={column.cellClassName} data-label={column.header} data-phone={column.phone} data-phone-full={column.phoneFullWidth ? '' : undefined} data-empty={empty ? '' : undefined}>
                       {content}
                     </TableCell>
                   );

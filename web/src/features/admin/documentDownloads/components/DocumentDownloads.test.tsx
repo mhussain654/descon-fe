@@ -378,6 +378,24 @@ describe("DocumentDownloadsPage", () => {
     expect(row("199")).toHaveClass("bg-warning-subtle/55", "border-s-warning");
     expect(row("50")).toHaveClass("bg-warning-subtle/55");
     expect(row("7").className).not.toMatch(/bg-(brand|warning)-subtle/);
+    // The last part closes the request's card on a phone; the first does not.
+    expect(row("118")).toHaveClass("download-group-last");
+    expect(row("200")).not.toHaveClass("download-group-last");
+    expect(row("50")).toHaveClass("download-group-last");
+    expect(row("7")).not.toHaveClass("download-group");
+  });
+
+  it("keeps a part's Part badge in its first cell and its two buttons together", async () => {
+    await renderPage({ history: [download({ id: "a1", groupId: "a", partNumber: 1, partCount: 2, candidateCount: 200 }), download({ id: "a2", groupId: "a", partNumber: 2, partCount: 2, candidateCount: 118 })] });
+    openDownloads();
+    const history = within(await screen.findByRole("region", { name: "Download history" }));
+    const part = history.getByText("Part 1 of 2");
+
+    expect(part.closest("td")).toBe(part.closest("tr")?.querySelector("td"));
+    const [download1] = history.getAllByRole("button", { name: /^Download the ZIP/ });
+    const delete1 = history.getAllByRole("button", { name: /^Delete the ZIP/ })[0];
+    expect(download1.parentElement).toBe(delete1.parentElement);
+    expect(download1.closest("td")).toHaveAttribute("data-phone-full");
   });
 
   it("downloads every part of a request with one button once all are ready", async () => {

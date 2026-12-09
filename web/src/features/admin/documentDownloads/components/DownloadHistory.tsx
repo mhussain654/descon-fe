@@ -15,8 +15,8 @@ import { openDownloadLink } from './downloadLink';
 
 /** Two looks, taken in turn -- a shade and a coloured bar down the start -- so two split requests next to each other still read as two. */
 const GROUP_STYLES = [
-  'bg-brand-subtle/45 hover:bg-brand-subtle/60 border-s-4 border-s-brand',
-  'bg-warning-subtle/55 hover:bg-warning-subtle/70 border-s-4 border-s-warning',
+  'download-group download-group-brand bg-brand-subtle/45 hover:bg-brand-subtle/60 border-s-4 border-s-brand',
+  'download-group download-group-warning bg-warning-subtle/55 hover:bg-warning-subtle/70 border-s-4 border-s-warning',
 ];
 
 /** Each split request's look, by its order on the page; a single ZIP gets none. */
@@ -131,6 +131,7 @@ export function DownloadHistory() {
         {complete && ready === row.partCount ? (
           <Button
             size="sm"
+            className="max-sm:w-full"
             onClick={() => void downloadAll(parts)}
             loading={downloadingAll === row.groupId}
             disabled={downloadingAll !== null}
@@ -174,17 +175,17 @@ export function DownloadHistory() {
     if (row.status === 'building') {
       const text = interpolate(t('adminDocumentDownloadsStatusBuilding'), { done: number(row.processedCount), total: number(row.candidateCount) });
       return (
-        <div className="min-w-40">
+        <div className="min-w-32">
           <ProgressBar value={(row.processedCount / row.candidateCount) * 100} label={text} displayText={text} />
         </div>
       );
     }
     if (row.status === 'ready') {
       return (
-        <div className="flex items-center gap-2 whitespace-nowrap">
+        <div className="flex flex-col items-start gap-1 max-sm:items-end">
           <Badge tone="success">{t('adminDocumentDownloadsStatusReady')}</Badge>
           {row.expiresAt ? (
-            <span className="text-sm text-text-secondary">{interpolate(t('adminDocumentDownloadsAvailableUntil'), { date: when(row.expiresAt) })}</span>
+            <span className="text-xs text-text-secondary xl:whitespace-nowrap">{interpolate(t('adminDocumentDownloadsAvailableUntil'), { date: when(row.expiresAt) })}</span>
           ) : null}
         </div>
       );
@@ -194,18 +195,39 @@ export function DownloadHistory() {
     return <Badge tone="danger">{t('adminDocumentDownloadsStatusFailed')}</Badge>;
   };
 
+  /** A split request's look, plus where the row sits in it, so a phone can draw the request's parts as one card. */
+  const groupRowClassName = (row: DocumentDownload, index: number) => {
+    const look = styles.get(row.groupId);
+    if (!look) return undefined;
+    return downloads[index + 1]?.groupId === row.groupId ? look : `${look} download-group-last`;
+  };
+
   const columns: DataTableColumn<DocumentDownload>[] = [
-    { key: 'requested', header: t('adminDocumentDownloadsColumnRequested'), cellClassName: 'whitespace-nowrap', render: (row) => (row.partCount > 1 ? null : when(row.createdAt)) },
     {
-      key: 'part',
-      header: t('adminDocumentDownloadsColumnPart'),
-      cellClassName: 'whitespace-nowrap',
+      key: 'requested',
+      header: t('adminDocumentDownloadsColumnRequested'),
+      // A split request's parts say which part they are where a single ZIP says when it was asked for.
+      // On a wide screen the single ZIP's requester and document set sit under the date, which frees two columns the parts would leave empty;
+      // a phone shows them as their own By and Documents lines instead.
       render: (row) =>
         row.partCount > 1 ? (
           <Badge tone="info">{interpolate(t('adminDocumentDownloadsPart'), { part: number(row.partNumber), total: number(row.partCount) })}</Badge>
-        ) : null,
+        ) : (
+          <>
+            <span className="whitespace-nowrap">{when(row.createdAt)}</span>
+            <span className="mt-0.5 hidden whitespace-normal text-xs text-text-secondary sm:block">
+              {[requester(row), documentSet(row), row.candidateSet === 'everyone' ? t('adminDocumentDownloadsEmptyFolders') : null].filter(Boolean).join(' · ')}
+            </span>
+          </>
+        ),
     },
-    { key: 'by', header: t('adminDocumentDownloadsColumnBy'), render: (row) => (row.partCount > 1 ? null : requester(row)) },
+    {
+      key: 'by',
+      header: t('adminDocumentDownloadsColumnBy'),
+      headerClassName: 'sm:hidden',
+      cellClassName: 'sm:hidden',
+      render: (row) => (row.partCount > 1 ? null : requester(row)),
+    },
     {
       key: 'candidates',
       header: t('adminDocumentDownloadsColumnCandidates'),
@@ -214,6 +236,8 @@ export function DownloadHistory() {
     {
       key: 'set',
       header: t('adminDocumentDownloadsColumnSet'),
+      headerClassName: 'sm:hidden',
+      cellClassName: 'sm:hidden',
       render: (row) =>
         row.partCount > 1 ? null : (
           <div className="whitespace-normal">
@@ -232,13 +256,15 @@ export function DownloadHistory() {
     {
       key: 'action',
       header: t('adminDocumentDownloadsColumnAction'),
+      phoneFullWidth: true,
+      cellClassName: 'whitespace-nowrap',
       render: (row) => {
         const label = (
           key: 'adminDocumentDownloadsDownloadLabel' | 'adminDocumentDownloadsDeleteLabel' | 'adminDocumentDownloadsRetryLabel' | 'adminDocumentDownloadsPrepareAgainLabel'
         ) => interpolate(t(key), { date: when(row.createdAt) });
         if (row.status === 'ready') {
           return (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-1 xl:flex xl:flex-nowrap xl:items-center">
               <Button size="sm" onClick={() => download(row)} loading={access.isPending && access.variables === row.id} aria-label={label('adminDocumentDownloadsDownloadLabel')}>
                 <Download className="me-1.5 h-4 w-4" aria-hidden="true" />
                 {t('adminDocumentDownloadsDownloadZip')}
@@ -258,6 +284,7 @@ export function DownloadHistory() {
           <Button
             size="sm"
             variant="outline"
+            className="max-sm:w-full"
             onClick={() => askAgain(row)}
             loading={retry.isPending && retry.variables === row.id}
             disabled={retry.isPending}
@@ -286,7 +313,7 @@ export function DownloadHistory() {
         ) : (
           <>
             <Card noPadding className="min-w-0 overflow-hidden">
-              <DataTable columns={columns} rows={downloads} getRowId={(row) => row.id} rowClassName={(row) => styles.get(row.groupId)} rowHeader={requestHeader} />
+              <DataTable columns={columns} rows={downloads} getRowId={(row) => row.id} rowClassName={groupRowClassName} rowHeader={requestHeader} />
             </Card>
             {history.data && history.data.totalPages > 1 ? (
               <div className="mt-4">
