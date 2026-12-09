@@ -244,8 +244,8 @@ export function DownloadHistory() {
                 {t('adminDocumentDownloadsDownloadZip')}
               </Button>
               {canDelete ? (
-                <Button size="sm" variant="outline" onClick={() => startDelete(row)} aria-label={label('adminDocumentDownloadsDeleteLabel')}>
-                  <Trash2 className="me-1.5 h-4 w-4 text-danger-emphasis" aria-hidden="true" />
+                <Button size="sm" variant="destructive" onClick={() => startDelete(row)} aria-label={label('adminDocumentDownloadsDeleteLabel')}>
+                  <Trash2 className="me-1.5 h-4 w-4" aria-hidden="true" />
                   {t('adminDocumentDownloadsDelete')}
                 </Button>
               ) : null}

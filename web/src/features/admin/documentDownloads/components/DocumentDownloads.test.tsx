@@ -452,7 +452,9 @@ describe("DocumentDownloadsPage", () => {
     openDownloads();
     const success = vi.spyOn(toast, "success");
 
-    fireEvent.click(await screen.findByRole("button", { name: /^Delete the ZIP/ }));
+    const deleteButton = await screen.findByRole("button", { name: /^Delete the ZIP/ });
+    expect(deleteButton).toHaveClass("bg-danger");
+    fireEvent.click(deleteButton);
     const dialog = within(await screen.findByRole("dialog", { name: "Delete this ZIP?" }));
     expect(dialog.getByText(/deleted from the server permanently/)).toBeInTheDocument();
     expect(client.remove).not.toHaveBeenCalled();
