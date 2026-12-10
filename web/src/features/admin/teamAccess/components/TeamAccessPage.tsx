@@ -36,6 +36,12 @@ type Translate = (key: TranslationKey) => string;
 
 const LEVEL_LABEL_KEYS = ACCESS_LEVEL_LABEL_KEYS;
 
+// What a chosen-list scope means; "all" already says so in the checklist.
+const SCOPE_HELP_KEYS: Partial<Record<ScopeKind, TranslationKey>> = {
+  countries: 'adminTeamAccessScopeHelpCountries',
+  campaigns: 'adminTeamAccessScopeHelpCampaigns',
+};
+
 /** '' means "the tier default"; anything else is a level set for this person. */
 type LevelDraft = Record<string, AccessLevel | ''>;
 
@@ -172,16 +178,22 @@ function ScopeChecklist({ access, draft, onChange }: { access: TeamMemberAccess;
 
   return (
     <fieldset>
-      <legend className="text-sm font-semibold text-text-primary">
+      <legend className="text-sm font-medium text-text-primary">
         {t(isCountries ? 'adminTeamAccessCountries' : 'adminTeamAccessCampaigns')}
       </legend>
       {options.length === 0 ? (
         <p className="mt-2 text-sm text-text-secondary">{t('adminTeamAccessNoScopeOptions')}</p>
       ) : (
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        <div className="mt-2 flex flex-wrap gap-2">
           {options.map((option) => (
-            <label key={option.value} className="flex items-center gap-2 text-sm text-text-primary">
+            <label
+              key={option.value}
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1 text-sm has-[:disabled]:cursor-not-allowed has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
+                selected.includes(option.value) ? 'border-brand bg-brand/10 text-text-primary' : 'border-border text-text-secondary'
+              }`}
+            >
               <input
+                className="h-3.5 w-3.5 accent-brand"
                 type="checkbox"
                 checked={selected.includes(option.value)}
                 disabled={!access.editable}
@@ -203,13 +215,18 @@ function ScopeChecklist({ access, draft, onChange }: { access: TeamMemberAccess;
 
 function ScopeKindPicker({ access, draft, onChange }: { access: TeamMemberAccess; draft: Draft; onChange: (draft: Draft) => void }) {
   const { t } = useLanguage();
+  // The role's own kind is the blank choice, so it is not listed twice.
   const options = [
-    { value: '', label: `${t('adminTeamAccessTierDefault')} (${t(SCOPE_KIND_LABEL_KEYS[access.scopeKind.tier])})` },
-    ...SCOPE_KINDS.map((kind) => ({ value: kind, label: t(SCOPE_KIND_LABEL_KEYS[kind]) })),
+    { value: '', label: t(SCOPE_KIND_LABEL_KEYS[access.scopeKind.tier]) },
+    ...SCOPE_KINDS.filter((kind) => kind !== access.scopeKind.tier || kind === draft.scopeKind).map((kind) => ({
+      value: kind,
+      label: t(SCOPE_KIND_LABEL_KEYS[kind]),
+    })),
   ];
   return (
-    <div className="mb-4 sm:max-w-xs">
+    <div className="sm:max-w-xs">
       <Select
+        fieldSize="sm"
         label={t('adminTeamAccessScopeKind')}
         options={options}
         value={draft.scopeKind}
@@ -248,6 +265,8 @@ function MemberAccess({ memberId }: { memberId: string }) {
   const dirty = Object.keys(change).length > 0;
   const personalEditable = access.modules.filter((row) => row.editable && draft.levels[row.code] !== '');
 
+  const scopeHelpKey = SCOPE_HELP_KEYS[draft.scopeKind || access.scopeKind.tier];
+
   const resetToTier = () => {
     const levels = { ...draft.levels };
     for (const row of personalEditable) levels[row.code] = '';
@@ -255,72 +274,91 @@ function MemberAccess({ memberId }: { memberId: string }) {
   };
 
   return (
-    <Card>
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold text-text-primary">{access.member.name ?? access.member.email}</h2>
-          <p className="text-sm text-text-secondary">
-            {staffRoleLabel(access.member.role, t)} · {access.member.email}
-          </p>
+    <Card noPadding>
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="break-words text-base font-semibold text-text-primary">{access.member.name ?? access.member.email}</h2>
+            <Badge tone="neutral">{staffRoleLabel(access.member.role, t)}</Badge>
+          </div>
+          <p className="break-all text-xs text-text-secondary">{access.member.email}</p>
         </div>
         {access.editable ? null : <Badge tone="neutral">{t('adminTeamAccessReadOnly')}</Badge>}
       </div>
 
-      {access.scopeKind.editable ? <ScopeKindPicker access={access} draft={draft} onChange={setDraft} /> : null}
-      {draft.scopeKind === initial.scopeKind ? (
-        <ScopeChecklist access={access} draft={draft} onChange={setDraft} />
-      ) : (
-        <p className="text-sm text-text-secondary">{t('adminTeamAccessScopeKindChanged')}</p>
-      )}
+      <section className="space-y-3 border-b border-border px-5 py-4" aria-labelledby="team-access-covers">
+        <h3 id="team-access-covers" className="text-xs font-semibold uppercase tracking-wide text-text-secondary">
+          {t('adminTeamAccessColumnCovers')}
+        </h3>
+        {access.scopeKind.editable ? <ScopeKindPicker access={access} draft={draft} onChange={setDraft} /> : null}
+        {scopeHelpKey ? <p className="text-xs text-text-secondary">{t(scopeHelpKey)}</p> : null}
+        {draft.scopeKind === initial.scopeKind ? (
+          <ScopeChecklist access={access} draft={draft} onChange={setDraft} />
+        ) : (
+          <p className="text-sm text-text-secondary">{t('adminTeamAccessScopeKindChanged')}</p>
+        )}
+      </section>
 
-      <h3 className="mt-6 text-sm font-semibold text-text-primary">{t('adminTeamAccessModules')}</h3>
-      <div className="mt-2 divide-y divide-border">
-        {access.modules.map((row) => {
-          const tierLabel = t(LEVEL_LABEL_KEYS[row.tierLevel]);
-          const options = [
-            { value: '', label: `${t('adminTeamAccessTierDefault')} (${tierLabel})` },
-            ...(['none', ...row.allowedLevels] as AccessLevel[]).map((level) => ({ value: level, label: t(LEVEL_LABEL_KEYS[level]) })),
-          ];
-          const personal = row.source === 'personal';
-          return (
-            <div key={row.code} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-text-primary">{row.name}</p>
-                <p className="text-xs text-text-secondary">
-                  {personal && row.setBy
-                    ? `${t('adminTeamAccessSetBy')} ${staffActorLabel(row.setBy, t)}${row.setAt ? ` · ${formatDate(row.setAt, language)}` : ''}`
-                    : t('adminTeamAccessFromTier')}
-                </p>
-              </div>
-              <div className="w-full sm:w-56 sm:shrink-0">
-                <Select
-                  aria-label={row.name}
-                  options={options}
-                  value={draft.levels[row.code] ?? ''}
-                  disabled={!row.editable}
-                  onChange={(event) => setDraft({ ...draft, levels: { ...draft.levels, [row.code]: event.target.value as AccessLevel | '' } })}
-                />
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      <section aria-labelledby="team-access-modules">
+        <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-4">
+          <h3 id="team-access-modules" className="text-xs font-semibold uppercase tracking-wide text-text-secondary">
+            {t('adminTeamAccessModules')}
+          </h3>
+        </div>
+        <ul className="divide-y divide-border border-t border-border">
+          {access.modules.map((row) => {
+            // The role's own level is the blank choice, so it is not listed twice.
+            const options = [
+              { value: '', label: t(LEVEL_LABEL_KEYS[row.tierLevel]) },
+              ...(['none', ...row.allowedLevels] as AccessLevel[])
+                .filter((level) => level !== row.tierLevel || level === draft.levels[row.code])
+                .map((level) => ({ value: level, label: t(LEVEL_LABEL_KEYS[level]) })),
+            ];
+            const custom = (draft.levels[row.code] ?? '') !== '';
+            const setBy =
+              row.source === 'personal' && row.setBy
+                ? `${t('adminTeamAccessSetBy')} ${staffActorLabel(row.setBy, t)}${row.setAt ? ` · ${formatDate(row.setAt, language)}` : ''}`
+                : null;
+            return (
+              <li key={row.code} className="flex flex-col gap-1.5 px-5 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm text-text-primary">{row.name}</span>
+                    {custom ? <Badge tone="info">{t('adminTeamAccessCustom')}</Badge> : null}
+                  </div>
+                  {setBy ? <p className="text-xs text-text-secondary">{setBy}</p> : null}
+                </div>
+                <div className="w-full sm:w-52 sm:shrink-0">
+                  <Select
+                    fieldSize="sm"
+                    aria-label={row.name}
+                    options={options}
+                    value={draft.levels[row.code] ?? ''}
+                    disabled={!row.editable}
+                    onChange={(event) => setDraft({ ...draft, levels: { ...draft.levels, [row.code]: event.target.value as AccessLevel | '' } })}
+                  />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
 
       {save.isError ? (
-        <div className="mt-4">
+        <div className="px-5 pt-3">
           <ValidationMessage>{errorText(save.error, t)}</ValidationMessage>
         </div>
       ) : null}
 
       {access.editable ? (
-        <div className="mt-6 flex flex-wrap gap-2">
-          <Button leadingIcon={<Save className="h-4 w-4" />} disabled={!dirty} loading={save.isPending} onClick={() => save.mutate(change)}>
+        <div className="flex flex-wrap gap-2 rounded-b-2xl sm:sticky sm:bottom-0 border-t border-border bg-surface-raised px-5 py-3">
+          <Button size="sm" leadingIcon={<Save className="h-4 w-4" />} disabled={!dirty} loading={save.isPending} onClick={() => save.mutate(change)}>
             {t('save')}
           </Button>
-          <Button variant="secondary" leadingIcon={<RotateCcw className="h-4 w-4" />} disabled={personalEditable.length === 0} onClick={resetToTier}>
+          <Button size="sm" variant="secondary" leadingIcon={<RotateCcw className="h-4 w-4" />} disabled={personalEditable.length === 0} onClick={resetToTier}>
             {t('adminTeamAccessResetToTier')}
           </Button>
-          <Button variant="text" disabled={!dirty} onClick={() => setDraft(initial)}>
+          <Button size="sm" variant="text" disabled={!dirty} onClick={() => setDraft(initial)}>
             {t('dsDialogCancel')}
           </Button>
         </div>
@@ -336,23 +374,27 @@ export function TeamAccessPage() {
   const memberId = searchParams.get('member') ?? undefined;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <ShieldCheck className="h-6 w-6 text-brand" aria-hidden="true" />
+    <div className="mx-auto max-w-[1400px] space-y-5 px-4 py-5 sm:px-6 sm:py-6">
+      <div className="flex items-start gap-3">
+        <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-brand" aria-hidden="true" />
         <div>
           <h1 className="text-xl font-semibold text-text-primary">{t('adminTeamAccessTitle')}</h1>
           <p className="text-sm text-text-secondary">{t('adminTeamAccessIntro')}</p>
         </div>
       </div>
-      <div className="grid items-start gap-6 xl:grid-cols-2">
-        <MemberList selectedId={memberId} onSelect={(id) => setSearchParams({ member: id })} />
-        {memberId ? (
-          <MemberAccess key={memberId} memberId={memberId} />
-        ) : (
-          <Card>
-            <EmptyState title={t('adminTeamAccessPickMember')} />
-          </Card>
-        )}
+      <div className="grid items-start gap-5 lg:grid-cols-5">
+        <div className="min-w-0 lg:col-span-2">
+          <MemberList selectedId={memberId} onSelect={(id) => setSearchParams({ member: id })} />
+        </div>
+        <div className="min-w-0 lg:col-span-3">
+          {memberId ? (
+            <MemberAccess key={memberId} memberId={memberId} />
+          ) : (
+            <Card>
+              <EmptyState title={t('adminTeamAccessPickMember')} />
+            </Card>
+          )}
+        </div>
       </div>
     </div>
   );

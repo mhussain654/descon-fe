@@ -88,7 +88,12 @@ describe("TeamAccessPage", () => {
     const payments = await screen.findByRole("combobox", { name: "Payments" });
     expect(payments).toHaveValue("read");
     expect(screen.getByText(/Set by Sara/)).toBeInTheDocument();
+    expect(within(payments.closest("li")!).getByText("Custom")).toBeInTheDocument();
+    expect(within(screen.getByRole("combobox", { name: "Documents" }).closest("li")!).queryByText("Custom")).not.toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Documents" })).toHaveValue("");
+    const documentsOptions = within(screen.getByRole("combobox", { name: "Documents" })).getAllByRole("option").map((option) => option.textContent);
+    expect(documentsOptions).toEqual(["Edit", "No access", "View", "Manage (can give to others)"]);
+    expect(screen.getByText("Sees only candidates in the campaigns ticked below.")).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Audit log" })).toBeDisabled();
     expect(screen.getByText(/Also covers \(given by someone else\):/)).toHaveTextContent("Oman October");
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
@@ -153,10 +158,12 @@ describe("TeamAccessPage", () => {
 
     const picker = await screen.findByRole("combobox", { name: "Scope type" });
     expect(picker).toHaveValue("");
+    expect(within(picker).getAllByRole("option").map((option) => option.textContent)).toEqual(["Chosen campaigns", "All countries", "Chosen countries"]);
     fireEvent.click(screen.getByRole("checkbox", { name: "Qatar November (QA-1)" }));
     fireEvent.change(picker, { target: { value: "countries" } });
 
     expect(screen.getByText("Save first, then choose the countries or campaigns for the new scope type.")).toBeInTheDocument();
+    expect(screen.getByText("Sees only candidates in the countries ticked below.")).toBeInTheDocument();
     expect(screen.queryByRole("checkbox", { name: "Qatar November (QA-1)" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 

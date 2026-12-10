@@ -56,21 +56,23 @@ describe("AccessControlPage", () => {
     localStorage.clear();
   });
 
-  it("lists the tiers, keeping the developer tier fixed", async () => {
+  it("lists the roles, keeping the developer role locked, and explains rank and scope type", async () => {
     renderPage();
 
     const executiveRow = (await screen.findAllByText("Executive"))[0].closest("tr")!;
     expect(within(executiveRow).getByText("14")).toBeInTheDocument();
     expect(within(executiveRow).getByText("Chosen campaigns")).toBeInTheDocument();
-    expect(within(screen.getByText("Developer").closest("tr")!).getByText("Fixed")).toBeInTheDocument();
-    expect(within(screen.getByText("HR").closest("tr")!).getByText("Switched off")).toBeInTheDocument();
+    expect(within(screen.getByText("Developer").closest("tr")!).getByText("Locked")).toBeInTheDocument();
+    expect(within(screen.getByText("HR").closest("tr")!).getByText("Retired")).toBeInTheDocument();
+    const help = screen.getByRole("region", { name: "How roles work" });
+    expect(within(help).getByText(/sees candidates in the countries \(business units\)/)).toBeInTheDocument();
   });
 
-  it("adds a tier", async () => {
+  it("adds a role", async () => {
     client.createTier.mockResolvedValue(snapshot());
     renderPage();
 
-    fireEvent.click(await screen.findByRole("button", { name: "Add tier" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add role" }));
     const dialog = screen.getByRole("dialog");
     fireEvent.change(within(dialog).getByLabelText("Code"), { target: { value: "team_lead" } });
     fireEvent.change(within(dialog).getByLabelText("Name in English"), { target: { value: "Team lead" } });
@@ -88,10 +90,10 @@ describe("AccessControlPage", () => {
     client.updateTier.mockRejectedValue({ code: "VALIDATION", field: "tier.rank", message: "Another active tier already has this rank." });
     renderPage();
 
-    fireEvent.click(await screen.findByRole("button", { name: "Edit tier: Executive" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit role: Executive" }));
     const dialog = screen.getByRole("dialog");
     fireEvent.change(within(dialog).getByLabelText("Rank"), { target: { value: "60" } });
-    fireEvent.click(within(dialog).getByRole("checkbox", { name: "In use" }));
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: "Active (can be given to staff)" }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
 
     expect(await within(dialog).findByText("Another active tier already has this rank.")).toBeInTheDocument();
@@ -122,12 +124,24 @@ describe("AccessControlPage", () => {
     expect(saveDocuments).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Save: Developer tools" })).not.toBeInTheDocument();
 
-    const documentsLevels = screen.getByRole("group", { name: "Levels offered: Documents" });
+    const documentsLevels = screen.getByRole("group", { name: "Levels that can be given: Documents" });
     fireEvent.click(within(documentsLevels).getByRole("checkbox", { name: "Edit" }));
+    expect(screen.getByRole("switch", { name: "Enabled: Documents" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("switch", { name: "Enabled: Developer tools" })).toBeDisabled();
     fireEvent.click(within(documentsLevels).getByRole("checkbox", { name: "Edit and archive" }));
     fireEvent.click(saveDocuments);
 
     await waitFor(() => expect(client.updateModule).toHaveBeenCalledWith("documents", { allowedLevels: ["read", "delete", "manage"] }));
+  });
+
+  it("switches a part of the app off with its own switch", async () => {
+    client.updateModule.mockResolvedValue(snapshot());
+    renderPage("modules");
+
+    fireEvent.click(await screen.findByRole("switch", { name: "Enabled: Documents" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save: Documents" }));
+
+    await waitFor(() => expect(client.updateModule).toHaveBeenCalledWith("documents", { active: false }));
   });
 
   it("changes the rules, refusing a minimum outside 1 to 20", async () => {

@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Pencil, Plus } from 'lucide-react';
+import { Info, Pencil, Plus } from 'lucide-react';
 import { useLanguage } from '../../../../contexts/LanguageContext';
 import { Badge, Button, Card, DataTable, Dialog, DialogContent, DialogFooter, Input, Select, ValidationMessage } from '../../../../design-system';
 import { SCOPE_KIND_LABEL_KEYS, SCOPE_KINDS } from '../../../../../../shared/adminTeamAccess/labels';
+import type { TranslationKey } from '../../../../../../shared/i18n/translations';
 import type { ScopeKind } from '../../../../../../shared/adminTeamAccess/types';
 import { adminAccessControlClient, type AccessControlSnapshot, type AccessTier, type NewTierInput, type TierInput } from '../../../../lib/admin-access-control-client';
 import { accessControlErrorText, useAccessControlChange } from '../hooks/useAccessControl';
@@ -130,6 +131,39 @@ function TierDialog({ tier, open, onClose }: { tier?: AccessTier; open: boolean;
   );
 }
 
+const SCOPE_KIND_HELP_KEYS: Record<ScopeKind, TranslationKey> = {
+  all: 'adminAccessScopeKindAllHelp',
+  countries: 'adminAccessScopeKindCountriesHelp',
+  campaigns: 'adminAccessScopeKindCampaignsHelp',
+};
+
+/** What rank, scope type and status mean, beside the list. */
+function RolesHelp() {
+  const { t } = useLanguage();
+  return (
+    <section aria-labelledby="roles-help-title" className="rounded-xl border border-border bg-surface-sunken px-4 py-3 text-sm text-text-secondary">
+      <h2 id="roles-help-title" className="flex items-center gap-2 font-medium text-text-primary">
+        <Info className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+        {t('adminAccessControlRolesHelpTitle')}
+      </h2>
+      <ul className="mt-2 list-disc space-y-1 ps-5">
+        <li>{t('adminAccessControlRolesHelpRank')}</li>
+        <li>
+          {t('adminAccessControlRolesHelpScope')}
+          <ul className="mt-1 list-[circle] space-y-0.5 ps-5">
+            {SCOPE_KINDS.map((kind) => (
+              <li key={kind}>
+                <span className="font-medium text-text-primary">{t(SCOPE_KIND_LABEL_KEYS[kind])}</span> — {t(SCOPE_KIND_HELP_KEYS[kind])}
+              </li>
+            ))}
+          </ul>
+        </li>
+        <li>{t('adminAccessControlRolesHelpStatus')}</li>
+      </ul>
+    </section>
+  );
+}
+
 /** The staff tiers, highest first: names, rank, scope type and whether each is in use. */
 export function TiersSection({ snapshot }: { snapshot: AccessControlSnapshot }) {
   const { t } = useLanguage();
@@ -143,6 +177,7 @@ export function TiersSection({ snapshot }: { snapshot: AccessControlSnapshot }) 
           {t('adminAccessControlAddTier')}
         </Button>
       </div>
+      <RolesHelp />
       <Card noPadding>
         <DataTable
           rows={snapshot.tiers}

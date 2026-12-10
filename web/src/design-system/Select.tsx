@@ -16,7 +16,7 @@ export interface SelectOption {
   label: string;
 }
 
-export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'className' | 'id'> {
+export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'className' | 'id' | 'size'> {
   id?: string;
   /** Already-translated label text. */
   label?: string;
@@ -30,11 +30,13 @@ export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement
   errorMessage?: string;
   options: SelectOption[];
   trailingIcon?: ReactNode;
+  /** `sm` for dense rows such as a permission list or grid. */
+  fieldSize?: 'md' | 'sm';
 }
 
 /** Base select field: label, native `<select>`, helper text and validation message wired together with the right aria attributes. */
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
-  { id, label, requirementText, helperText, helperSize, errorMessage, options, trailingIcon, disabled, ...props },
+  { id, label, requirementText, helperText, helperSize, errorMessage, options, trailingIcon, disabled, fieldSize = 'md', ...props },
   ref
 ) {
   const generatedId = useId();
@@ -59,7 +61,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
           aria-invalid={hasError || undefined}
           aria-describedby={hasError ? errorId : helperText ? helperId : undefined}
           className={classNames(
-            'h-12 w-full appearance-none rounded-xl border bg-background px-4 text-base text-text-primary',
+            'w-full appearance-none border bg-background text-text-primary',
+            fieldSize === 'sm' ? 'h-9 rounded-lg px-3 text-sm' : 'h-12 rounded-xl px-4 text-base',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
             'disabled:cursor-not-allowed disabled:opacity-50',
             hasError ? 'border-danger' : 'border-border',

@@ -56,9 +56,9 @@ export function DefaultsSection({ snapshot }: { snapshot: AccessControlSnapshot 
       <Card noPadding>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[44rem] text-sm">
-            <thead className="bg-surface-subtle text-xs uppercase tracking-wide text-text-secondary">
+            <thead className="bg-surface-sunken text-xs uppercase tracking-wide text-text-secondary">
               <tr>
-                <th scope="col" className="sticky start-0 bg-surface-subtle px-4 py-3 text-start font-semibold">
+                <th scope="col" className="sticky start-0 bg-surface-sunken px-4 py-3 text-start font-semibold">
                   {t('adminAccessControlDefaultsColumnModule')}
                 </th>
                 {tiers.map((tier) => (
@@ -73,12 +73,13 @@ export function DefaultsSection({ snapshot }: { snapshot: AccessControlSnapshot 
                 const options = (['none', ...access.allowedLevels] as AccessLevel[]).map((level) => ({ value: level, label: t(ACCESS_LEVEL_LABEL_KEYS[level]) }));
                 return (
                   <tr key={access.code} className={access.active ? undefined : 'opacity-60'}>
-                    <th scope="row" className="sticky start-0 bg-surface px-4 py-2 text-start font-medium text-text-primary">
+                    <th scope="row" className="sticky start-0 bg-surface-raised px-4 py-2 text-start font-medium text-text-primary">
                       {access.name}
                     </th>
                     {tiers.map((tier) => (
-                      <td key={tier.code} className="min-w-52 px-3 py-2">
+                      <td key={tier.code} className="min-w-52 px-3 py-1.5">
                         <Select
+                          fieldSize="sm"
                           aria-label={`${tier.name}: ${access.name}`}
                           options={options}
                           value={draft[tier.code]?.[access.code] ?? 'none'}
