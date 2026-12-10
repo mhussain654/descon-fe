@@ -114,8 +114,8 @@ function MemberList({ selectedId, onSelect }: { selectedId?: string; onSelect: (
             phone: 'title',
             render: (member) => (
               <div>
-                <p className="font-medium text-text-primary">{member.name ?? member.email}</p>
-                {member.name ? <p className="text-xs text-text-secondary">{member.email}</p> : null}
+                <p className="break-words font-medium text-text-primary">{member.name ?? member.email}</p>
+                {member.name ? <p className="break-words text-xs text-text-secondary">{member.email}</p> : null}
               </div>
             ),
           },
@@ -255,8 +255,8 @@ function MemberAccess({ memberId }: { memberId: string }) {
           ];
           const personal = row.source === 'personal';
           return (
-            <div key={row.code} className="flex flex-wrap items-center justify-between gap-3 py-3">
-              <div className="min-w-0">
+            <div key={row.code} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+              <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-text-primary">{row.name}</p>
                 <p className="text-xs text-text-secondary">
                   {personal && row.setBy
@@ -264,7 +264,7 @@ function MemberAccess({ memberId }: { memberId: string }) {
                     : t('adminTeamAccessFromTier')}
                 </p>
               </div>
-              <div className="w-56">
+              <div className="w-full sm:w-56 sm:shrink-0">
                 <Select
                   aria-label={row.name}
                   options={options}
@@ -316,7 +316,7 @@ export function TeamAccessPage() {
           <p className="text-sm text-text-secondary">{t('adminTeamAccessIntro')}</p>
         </div>
       </div>
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid items-start gap-6 xl:grid-cols-2">
         <MemberList selectedId={memberId} onSelect={(id) => setSearchParams({ member: id })} />
         {memberId ? (
           <MemberAccess key={memberId} memberId={memberId} />
