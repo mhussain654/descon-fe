@@ -29,6 +29,7 @@ import {
   Sun,
   TrendingUp,
   User,
+  ShieldCheck,
   UserCog,
   Users,
   X,
@@ -301,6 +302,12 @@ function StaffShellContent({ children }: { children: ReactNode }) {
           labelKey: 'staffNavUsers',
           visible: hasPermission('manage_staff_users'),
           icon: UserCog,
+        },
+        {
+          href: '/admin/team-access',
+          labelKey: 'adminTeamAccessNav',
+          visible: hasPermission('view_team_access'),
+          icon: ShieldCheck,
         },
         {
           href: '/admin/training-settings',
