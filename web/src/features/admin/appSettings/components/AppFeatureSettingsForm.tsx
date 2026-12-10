@@ -8,7 +8,7 @@ import type { AdminAppSettings, AppFeatureSwitch } from '../../../../lib/admin-a
 import { VOUCHER_DUE_DAYS_RANGE, VOUCHER_GRACE_DAYS_RANGE } from '../../../../../../shared/adminAppSettings/types';
 import { useAppSettings } from '../hooks/useAppSettings';
 import { useUpdateAppSettings } from '../hooks/useUpdateAppSettings';
-import { CalendarClock, CreditCard, FileSearch, MessageSquare, PhoneCall, Save } from 'lucide-react';
+import { CalendarClock, CreditCard, FileSearch, MessageSquare, PhoneCall, Save, ShieldCheck } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
 
@@ -23,6 +23,7 @@ const SECTIONS: { titleKey: TranslationKey; icon: LucideIcon; switches: AppFeatu
   { titleKey: 'adminAppSettingsSmsSection', icon: MessageSquare, switches: ['progressSms'] },
   { titleKey: 'adminAppSettingsCallsSection', icon: PhoneCall, switches: ['automaticCalls', 'bulkCalls'] },
   { titleKey: 'adminAppSettingsDocumentsSection', icon: FileSearch, switches: ['documentOcr', 'documentIdentityCheck'] },
+  { titleKey: 'adminAppSettingsStaffAccessSection', icon: ShieldCheck, switches: ['accessScoping'] },
 ];
 
 function draftFrom(settings: AdminAppSettings): Draft {

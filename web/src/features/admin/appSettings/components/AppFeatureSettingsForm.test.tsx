@@ -34,7 +34,7 @@ async function renderForm() {
 }
 
 function settings(overrides: Record<string, unknown> = {}) {
-  const allOn = { cardPayment: true, voucherPayment: true, progressSms: true, automaticCalls: true, bulkCalls: true, documentOcr: true, documentIdentityCheck: true };
+  const allOn = { cardPayment: true, voucherPayment: true, progressSms: true, automaticCalls: true, bulkCalls: true, documentOcr: true, documentIdentityCheck: true, accessScoping: true };
   return {
     enabled: allOn,
     serverReady: { ...allOn, documentOcr: false },
@@ -78,6 +78,22 @@ describe("AppFeatureSettingsForm", () => {
         voucherDueDays: 15,
         voucherGraceDays: 2,
       })
+    );
+  });
+
+  it("turns limiting staff to their countries and campaigns off", async () => {
+    vi.mocked(adminAppSettingsClient.getAppSettings).mockResolvedValue(settings());
+    vi.mocked(adminAppSettingsClient.updateAppSettings).mockResolvedValue(settings());
+
+    await renderForm();
+    expect(await screen.findByText("Staff access")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("switch", { name: "Limit staff to their countries and campaigns" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(adminAppSettingsClient.updateAppSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ enabled: expect.objectContaining({ accessScoping: false }) })
+      )
     );
   });
 
