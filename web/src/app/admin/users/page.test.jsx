@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockStaffAuthClient, MOCK_STAFF_ACCOUNTS, MOCK_STAFF_PASSWORD } from "../../../../../shared/auth/staffAuthClient";
 import { LanguageProvider } from "../../../contexts/LanguageContext";
 import { StaffAuthProvider } from "../../../contexts/StaffAuthContext";
@@ -15,6 +15,7 @@ vi.mock("../../../lib/staff-directory-client", () => ({
     updateStaffName: vi.fn(),
     updateStaffRole: vi.fn(),
     updateStaffStatus: vi.fn(),
+    listAssignableRoles: vi.fn(),
   },
 }));
 
@@ -66,7 +67,39 @@ describe("StaffUsersPage", () => {
     vi.mocked(staffDirectoryClient.inviteStaff).mockReset();
     vi.mocked(staffDirectoryClient.updateStaffRole).mockReset();
     vi.mocked(staffDirectoryClient.updateStaffStatus).mockReset();
+    vi.mocked(staffDirectoryClient.listAssignableRoles).mockReset();
+    vi.mocked(staffDirectoryClient.listAssignableRoles).mockResolvedValue([]);
     sessionStorage.clear();
+  });
+
+  beforeEach(() => {
+    vi.mocked(staffDirectoryClient.listAssignableRoles).mockResolvedValue([]);
+  });
+
+  it("offers a tier a developer added, by its own name, and moves someone into it", async () => {
+    staffDirectoryClient.listAssignableRoles.mockResolvedValue([
+      { code: "super_user", name: "Super User", rank: 80 },
+      { code: "business_unit_admin", name: "Business Unit Admin", rank: 60 },
+      { code: "team_lead", name: "Team lead", rank: 50 },
+      { code: "executive", name: "Executive", rank: 40 },
+    ]);
+    staffDirectoryClient.listStaff.mockResolvedValue([
+      ...seedStaff(),
+      { id: "staff_lead_1", email: "lead@descon.com", role: "team_lead", status: "active", createdAt: "2026-07-01T00:00:00Z" },
+    ]);
+    staffDirectoryClient.updateStaffRole.mockResolvedValue({ ...seedStaff()[2], role: "team_lead" });
+    const client = await signInAs(ADMIN);
+    await renderUsersPage(client);
+
+    expect(await within(tableRowFor("lead@descon.com")).findByText("Team lead")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Team lead" })).toBeInTheDocument();
+
+    fireEvent.click(within(tableRowFor("finance@descon.com")).getByRole("button", { name: "Change role" }));
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "team_lead" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(screen.queryByText("Confirm role downgrade")).not.toBeInTheDocument();
+    await waitFor(() => expect(staffDirectoryClient.updateStaffRole).toHaveBeenCalledWith("staff_finance_1", "team_lead"));
   });
 
   it("lists the seeded staff with role and status", async () => {

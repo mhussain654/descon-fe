@@ -26,6 +26,7 @@ function access(overrides: Partial<TeamMemberAccess> = {}): TeamMemberAccess {
   return {
     member,
     editable: true,
+    scopeKind: { own: null, tier: "campaigns", editable: false },
     modules: [
       { code: "documents", name: "Documents", allowedLevels: ["read", "write", "manage"], tierLevel: "write", level: "write", source: "tier", editable: true },
       {
@@ -143,6 +144,31 @@ describe("TeamAccessPage", () => {
     expect(await screen.findByText("View only")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Qatar November (QA-1)" })).toBeDisabled();
+  });
+
+  it("lets a developer change the scope type, saving it alone", async () => {
+    vi.mocked(adminTeamAccessClient.getAccess).mockResolvedValue(access({ scopeKind: { own: null, tier: "campaigns", editable: true } }));
+    vi.mocked(adminTeamAccessClient.updateAccess).mockResolvedValue(access());
+    renderPage();
+
+    const picker = await screen.findByRole("combobox", { name: "Scope type" });
+    expect(picker).toHaveValue("");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Qatar November (QA-1)" }));
+    fireEvent.change(picker, { target: { value: "countries" } });
+
+    expect(screen.getByText("Save first, then choose the countries or campaigns for the new scope type.")).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "Qatar November (QA-1)" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(adminTeamAccessClient.updateAccess).toHaveBeenCalledWith("member-1", { scopeKind: "countries" }));
+  });
+
+  it("offers the scope type only to a developer", async () => {
+    vi.mocked(adminTeamAccessClient.getAccess).mockResolvedValue(access());
+    renderPage();
+
+    await screen.findByRole("combobox", { name: "Payments" });
+    expect(screen.queryByRole("combobox", { name: "Scope type" })).not.toBeInTheDocument();
   });
 
   it("explains a member outside the team", async () => {

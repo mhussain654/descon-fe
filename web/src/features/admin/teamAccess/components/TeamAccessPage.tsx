@@ -20,10 +20,12 @@ import { formatDate } from '../../../../../../shared/i18n/locale';
 import type { TranslationKey } from '../../../../../../shared/i18n/translations';
 import { staffActorLabel, staffRoleLabel } from '../../../../../../shared/staffActors/staffActor';
 import { TEAM_ACCESS_ERROR_KEYS } from '../../../../../../shared/adminTeamAccess/errorMessages';
+import { ACCESS_LEVEL_LABEL_KEYS, SCOPE_KIND_LABEL_KEYS, SCOPE_KINDS } from '../../../../../../shared/adminTeamAccess/labels';
 import { adminTeamAccessQueries } from '../../../../../../shared/queryKeys/adminTeamAccessQueries';
 import {
   adminTeamAccessClient,
   type AccessLevel,
+  type ScopeKind,
   type TeamAccessChange,
   type TeamAccessError,
   type TeamMember,
@@ -32,13 +34,7 @@ import {
 
 type Translate = (key: TranslationKey) => string;
 
-const LEVEL_LABEL_KEYS: Record<AccessLevel, TranslationKey> = {
-  none: 'adminTeamAccessLevelNone',
-  read: 'adminTeamAccessLevelRead',
-  write: 'adminTeamAccessLevelWrite',
-  delete: 'adminTeamAccessLevelDelete',
-  manage: 'adminTeamAccessLevelManage',
-};
+const LEVEL_LABEL_KEYS = ACCESS_LEVEL_LABEL_KEYS;
 
 /** '' means "the tier default"; anything else is a level set for this person. */
 type LevelDraft = Record<string, AccessLevel | ''>;
@@ -47,7 +43,10 @@ interface Draft {
   levels: LevelDraft;
   countryCodes: string[];
   campaignIds: string[];
+  /** '' follows the tier's kind. */
+  scopeKind: ScopeKind | '';
 }
+
 
 function errorText(error: TeamAccessError | null, t: Translate): string {
   if (!error) return t('somethingWentWrong');
@@ -59,6 +58,7 @@ function draftFrom(access: TeamMemberAccess): Draft {
     levels: Object.fromEntries(access.modules.map((row) => [row.code, row.source === 'personal' ? row.level : ''])),
     countryCodes: access.member.countries.map((country) => country.code),
     campaignIds: access.member.campaigns.map((campaign) => campaign.id),
+    scopeKind: access.scopeKind.own ?? '',
   };
 }
 
@@ -74,6 +74,11 @@ function changeFrom(access: TeamMemberAccess, initial: Draft, draft: Draft): Tea
     if (value !== initial.levels[code]) levels[code] = value === '' ? null : value;
   }
   if (Object.keys(levels).length > 0) change.levels = levels;
+  if (draft.scopeKind !== initial.scopeKind) {
+    // The countries or campaigns on offer belong to the old kind: choose them after saving.
+    change.scopeKind = draft.scopeKind === '' ? null : draft.scopeKind;
+    return change;
+  }
 
   const countryOptions = access.countryOptions.map((country) => country.code);
   if (!sameSet(draft.countryCodes, initial.countryCodes)) {
@@ -196,6 +201,24 @@ function ScopeChecklist({ access, draft, onChange }: { access: TeamMemberAccess;
   );
 }
 
+function ScopeKindPicker({ access, draft, onChange }: { access: TeamMemberAccess; draft: Draft; onChange: (draft: Draft) => void }) {
+  const { t } = useLanguage();
+  const options = [
+    { value: '', label: `${t('adminTeamAccessTierDefault')} (${t(SCOPE_KIND_LABEL_KEYS[access.scopeKind.tier])})` },
+    ...SCOPE_KINDS.map((kind) => ({ value: kind, label: t(SCOPE_KIND_LABEL_KEYS[kind]) })),
+  ];
+  return (
+    <div className="mb-4 sm:max-w-xs">
+      <Select
+        label={t('adminTeamAccessScopeKind')}
+        options={options}
+        value={draft.scopeKind}
+        onChange={(event) => onChange({ ...draft, scopeKind: event.target.value as ScopeKind | '' })}
+      />
+    </div>
+  );
+}
+
 function MemberAccess({ memberId }: { memberId: string }) {
   const { t, language } = useLanguage();
   const queryClient = useQueryClient();
@@ -243,7 +266,12 @@ function MemberAccess({ memberId }: { memberId: string }) {
         {access.editable ? null : <Badge tone="neutral">{t('adminTeamAccessReadOnly')}</Badge>}
       </div>
 
-      <ScopeChecklist access={access} draft={draft} onChange={setDraft} />
+      {access.scopeKind.editable ? <ScopeKindPicker access={access} draft={draft} onChange={setDraft} /> : null}
+      {draft.scopeKind === initial.scopeKind ? (
+        <ScopeChecklist access={access} draft={draft} onChange={setDraft} />
+      ) : (
+        <p className="text-sm text-text-secondary">{t('adminTeamAccessScopeKindChanged')}</p>
+      )}
 
       <h3 className="mt-6 text-sm font-semibold text-text-primary">{t('adminTeamAccessModules')}</h3>
       <div className="mt-2 divide-y divide-border">

@@ -227,4 +227,29 @@ describe('createStaffDirectoryClient (real)', () => {
       await expect(client.updateStaffStatus('does-not-exist', 'suspended')).rejects.toMatchObject({ status: 404 });
     });
   });
+
+  describe('listAssignableRoles', () => {
+    it('lists the tiers the caller may give, added tiers included, skipping malformed rows', async () => {
+      let url = '';
+      stubFetch(async (input) => {
+        url = String(input);
+        return jsonResponse(
+          successEnvelope([
+            { code: 'super_user', name: 'Super User', rank: 80, scope_kind: 'all' },
+            { code: 'team_lead', name: 'Team lead', scope_kind: 'countries' },
+            { code: 7, name: 'broken' },
+          ])
+        );
+      });
+      const { client } = buildClient();
+
+      const roles = await client.listAssignableRoles();
+
+      expect(url).toBe('http://example.test/api/v1/admin/staff_roles');
+      expect(roles).toEqual([
+        { code: 'super_user', name: 'Super User', rank: 80 },
+        { code: 'team_lead', name: 'Team lead', rank: 0 },
+      ]);
+    });
+  });
 });

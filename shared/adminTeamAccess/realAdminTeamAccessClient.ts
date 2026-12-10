@@ -47,6 +47,7 @@ interface ModuleResponse {
 interface AccessResponse {
   user: MemberResponse;
   editable: boolean;
+  scope_kind?: { own: string | null; tier: string; editable: boolean };
   modules: ModuleResponse[];
   options: { countries: TeamCountry[]; campaigns: TeamCampaign[] };
 }
@@ -62,6 +63,10 @@ function toLevel(value: string): AccessLevel {
   return (LEVELS as string[]).includes(value) ? (value as AccessLevel) : 'none';
 }
 
+function toScopeKind(value: unknown): ScopeKind | null {
+  return typeof value === 'string' && (SCOPE_KINDS as string[]).includes(value) ? (value as ScopeKind) : null;
+}
+
 function toMember(data: MemberResponse): TeamMember {
   return {
     id: data.id,
@@ -70,7 +75,7 @@ function toMember(data: MemberResponse): TeamMember {
     role: data.role,
     staffState: data.staff_state,
     active: data.active,
-    scopeKind: (SCOPE_KINDS as string[]).includes(data.scope_kind) ? (data.scope_kind as ScopeKind) : 'all',
+    scopeKind: toScopeKind(data.scope_kind) ?? 'all',
     countries: Array.isArray(data.countries) ? data.countries : [],
     campaigns: Array.isArray(data.campaigns) ? data.campaigns : [],
   };
@@ -94,6 +99,11 @@ function toAccess(data: AccessResponse): TeamMemberAccess {
   return {
     member: toMember(data.user),
     editable: data.editable === true,
+    scopeKind: {
+      own: toScopeKind(data.scope_kind?.own),
+      tier: toScopeKind(data.scope_kind?.tier) ?? 'all',
+      editable: data.scope_kind?.editable === true,
+    },
     modules: Array.isArray(data.modules) ? data.modules.map(toModule) : [],
     countryOptions: data.options?.countries ?? [],
     campaignOptions: data.options?.campaigns ?? [],
@@ -139,6 +149,7 @@ export function toChangeBody(change: TeamAccessChange): { access: Record<string,
   if (change.levels) access.levels = change.levels;
   if (change.countryCodes) access.country_codes = change.countryCodes;
   if (change.campaignIds) access.campaign_ids = change.campaignIds;
+  if (change.scopeKind !== undefined) access.scope_kind = change.scopeKind;
   return { access };
 }
 

@@ -48,10 +48,19 @@ export interface TeamModuleAccess {
   editable: boolean;
 }
 
+export interface TeamScopeKind {
+  /** The member's own kind; null when they follow their tier's. */
+  own: ScopeKind | null;
+  tier: ScopeKind;
+  /** Developers only. */
+  editable: boolean;
+}
+
 export interface TeamMemberAccess {
   member: TeamMember;
   /** Whether the viewer may change anything for this member. */
   editable: boolean;
+  scopeKind: TeamScopeKind;
   modules: TeamModuleAccess[];
   /** The countries or campaigns the viewer may give this member. */
   countryOptions: TeamCountry[];
@@ -64,6 +73,8 @@ export interface TeamAccessChange {
   /** The full set wanted from the viewer's options. */
   countryCodes?: string[];
   campaignIds?: string[];
+  /** Developers only: a kind of scope, or null for the tier's. Leave out to keep it. */
+  scopeKind?: ScopeKind | null;
 }
 
 export interface TeamMemberListPagination {

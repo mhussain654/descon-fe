@@ -8,9 +8,16 @@
 // descon-be/openapi.yaml) so tests against this mock exercise the same
 // error-handling code paths as production.
 import type { ApiError } from '../api-client';
-import { staffRoleRank } from '../auth/staffTypes';
-import type { StaffRole, StaffStatus } from '../auth/staffTypes';
-import type { StaffDirectoryClient, StaffDirectoryListParams, StaffDirectorySort, StaffInviteInput, StaffMember } from './types';
+import { STAFF_ROLE_RANK, staffRoleRank } from '../auth/staffTypes';
+import type { StaffStatus } from '../auth/staffTypes';
+import type { StaffDirectoryClient, StaffDirectoryListParams, StaffDirectorySort, StaffInviteInput, StaffMember, StaffRoleOption } from './types';
+
+/** What GET /admin/staff_roles answers a Super User with (English names). */
+const MOCK_ASSIGNABLE_ROLES: StaffRoleOption[] = [
+  { code: 'super_user', name: 'Super User', rank: STAFF_ROLE_RANK.super_user },
+  { code: 'business_unit_admin', name: 'Business Unit Admin', rank: STAFF_ROLE_RANK.business_unit_admin },
+  { code: 'executive', name: 'Executive', rank: STAFF_ROLE_RANK.executive },
+];
 
 /** Seed data. IDs/emails intentionally match shared/auth/staffAuthClient.ts's MOCK_STAFF_ACCOUNTS for the admin/hr/finance identities, so signing in as one of them and viewing the staff list shows a consistent, recognizable "this is you" row. */
 const INITIAL_STAFF: StaffMember[] = [
@@ -150,7 +157,12 @@ export function createMockStaffDirectoryClient(options: MockStaffDirectoryClient
       return updated;
     },
 
-    async updateStaffRole(staffId: string, role: StaffRole) {
+    async listAssignableRoles() {
+      await wait();
+      return MOCK_ASSIGNABLE_ROLES.map((role) => ({ ...role }));
+    },
+
+    async updateStaffRole(staffId: string, role: string) {
       await wait();
 
       const existing = staff.find((member) => member.id === staffId);

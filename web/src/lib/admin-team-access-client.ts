@@ -8,6 +8,7 @@ import { staffAuthClient } from './staff-auth-client';
 export type {
   AccessLevel,
   AdminTeamAccessClient,
+  ScopeKind,
   TeamAccessChange,
   TeamAccessError,
   TeamMember,

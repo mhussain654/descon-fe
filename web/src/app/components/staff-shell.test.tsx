@@ -155,6 +155,17 @@ describe('StaffShell sidebar navigation', () => {
     expect(await screen.findByRole('link', { name: 'Audit log' })).toHaveAttribute('href', '/admin/audit-log');
   });
 
+  it('shows Access control to a developer with manage_access_control, never to a Super User handed it', async () => {
+    await renderShellAs(DEVELOPER, ['/'], ['manage_access_control']);
+    expect(await screen.findByRole('link', { name: 'Access control' })).toHaveAttribute('href', '/admin/access-control');
+    cleanup();
+    sessionStorage.clear();
+
+    await renderShellAs(ADMIN, ['/'], ['manage_access_control']);
+    await screen.findAllByRole('link', { name: 'Candidates' });
+    expect(screen.queryByRole('link', { name: 'Access control' })).not.toBeInTheDocument();
+  });
+
   it('never renders any Administration-section link for a staff member with none of its permissions', async () => {
     await renderShellAs(FINANCE);
 

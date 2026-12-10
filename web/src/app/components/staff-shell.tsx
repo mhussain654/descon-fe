@@ -310,6 +310,13 @@ function StaffShellContent({ children }: { children: ReactNode }) {
           icon: ShieldCheck,
         },
         {
+          href: '/admin/access-control',
+          labelKey: 'adminAccessControlNav',
+          // The backend answers developer accounts only, whoever holds developer tools.
+          visible: hasPermission('manage_access_control') && session.role === 'developer',
+          icon: KeyRound,
+        },
+        {
           href: '/admin/training-settings',
           labelKey: 'staffNavTraining',
           visible: hasPermission('manage_training_settings'),

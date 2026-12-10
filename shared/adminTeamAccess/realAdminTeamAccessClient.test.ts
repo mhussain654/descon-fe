@@ -45,6 +45,7 @@ const member = {
 const accessPayload = {
   user: member,
   editable: true,
+  scope_kind: { own: 'countries', tier: 'campaigns', editable: true },
   modules: [
     {
       code: 'payments',
@@ -99,6 +100,7 @@ describe('createAdminTeamAccessClient', () => {
       editable: true,
     });
     expect(access.campaignOptions).toHaveLength(1);
+    expect(access.scopeKind).toEqual({ own: 'countries', tier: 'campaigns', editable: true });
   });
 
   it('sends only the parts of a change that are given, in backend field names', async () => {
@@ -115,6 +117,8 @@ describe('createAdminTeamAccessClient', () => {
     expect(method).toBe('PATCH');
     expect(body).toEqual({ access: { levels: { payments: 'write', documents: null }, campaign_ids: [] } });
     expect(toChangeBody({ countryCodes: ['qatar'] })).toEqual({ access: { country_codes: ['qatar'] } });
+    expect(toChangeBody({ scopeKind: null })).toEqual({ access: { scope_kind: null } });
+    expect(toChangeBody({ scopeKind: 'all' })).toEqual({ access: { scope_kind: 'all' } });
   });
 
   it('keeps the server’s message for a refused change', async () => {
