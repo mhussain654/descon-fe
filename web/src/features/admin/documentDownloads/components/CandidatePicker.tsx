@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { FileDown, FolderOpen, ShieldCheck, Users, type LucideIcon } from 'lucide-react';
-import { ORDERED_WORKFLOW_STAGE_CODES, workflowStageLabelKey } from '../../../../../../shared/adminCandidates/workflowStageLabels';
+import { workflowStageLabelKey } from '../../../../../../shared/adminCandidates/workflowStageLabels';
 import { formatFileSize } from '../../../../../../shared/candidateDocuments/formatting';
 import { formatNumber } from '../../../../../../shared/i18n/locale';
 import { interpolate } from '../../../../../../shared/i18n/interpolate';
@@ -22,7 +22,7 @@ import {
 } from '../../../../design-system';
 import type { CandidateSet, DocumentDownloadCandidate, DocumentDownloadFilters, DocumentSet, DocumentStatusFilter, SetTotals } from '../../../../lib/admin-document-downloads-client';
 import { QueryStateView } from '../../bulkCalls/components/QueryStateView';
-import { useRunningCampaign } from '../../campaigns/hooks/useCampaigns';
+import { useRunningCampaign, useCampaignStageCodes } from '../../campaigns/hooks/useCampaigns';
 import { useCrafts } from '../../candidates/hooks/useReferenceData';
 import { useDebouncedValue } from '../../documentReviews/hooks/useDebouncedValue';
 import { CountryFilterSelect } from '../../shared/CountryFilterSelect';
@@ -122,6 +122,7 @@ export function CandidatePicker({ onStarted }: { onStarted?: () => void }) {
   const search = useDebouncedValue(searchDraft.trim(), 400);
   const [choices, setChoices] = useState<Omit<DocumentDownloadFilters, 'search'>>({});
   const [page, setPage] = useState(1);
+  const stageCodes = useCampaignStageCodes(choices.stageCode);
   const [ticked, setTicked] = useState<Map<string, DocumentDownloadCandidate>>(new Map());
   const [started, setStarted] = useState<string | null>(null);
   const [lastSearch, setLastSearch] = useState(search);
@@ -291,7 +292,7 @@ export function CandidatePicker({ onStarted }: { onStarted?: () => void }) {
             onChange={(event) => choose({ stageCode: event.target.value || undefined })}
             options={[
               { value: '', label: t('adminDocumentDownloadsAllStages') },
-              ...ORDERED_WORKFLOW_STAGE_CODES.map((code) => ({ value: code, label: stageName(code) })),
+              ...stageCodes.map((code) => ({ value: code, label: stageName(code) })),
             ]}
           />
           <Select

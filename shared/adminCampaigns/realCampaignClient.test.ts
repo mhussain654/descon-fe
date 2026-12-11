@@ -81,6 +81,8 @@ describe('campaign client', () => {
   it('reads and saves the running campaign on the profile', async () => {
     respondWith(200, envelope({ id: 'staff-1', selected_campaign: campaignPayload }));
     expect((await buildClient().getRunningCampaign())?.code).toBe('2026-11-26-QATAR');
+    respondWith(200, envelope({ id: 'staff-1', selected_campaign: { ...campaignPayload, stage_codes: ['registered', 'qvc_appointment_booked'] } }));
+    expect((await buildClient().getRunningCampaign())?.stageCodes).toEqual(['registered', 'qvc_appointment_booked']);
 
     const seen = respondWith(200, envelope({ id: 'staff-1', selected_campaign: null }));
     expect(await buildClient().setRunningCampaign(null)).toBeNull();

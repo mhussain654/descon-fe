@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
+import { useCampaignStageCodes } from '../../campaigns/hooks/useCampaigns';
 import { Send } from 'lucide-react';
 import { APP_ANNOUNCEMENT_LIMITS } from '../../../../../../shared/adminAppNotifications/types';
-import { ORDERED_WORKFLOW_STAGE_CODES, workflowStageLabelKey } from '../../../../../../shared/adminCandidates/workflowStageLabels';
+import { workflowStageLabelKey } from '../../../../../../shared/adminCandidates/workflowStageLabels';
 import { formatNumber } from '../../../../../../shared/i18n/locale';
 import { interpolate } from '../../../../../../shared/i18n/interpolate';
 import type { TranslationKey } from '../../../../../../shared/i18n/translations';
@@ -34,6 +35,7 @@ export function SendMessageForm({ enabled, candidate }: { enabled: boolean; cand
   const [to, setTo] = useState<'all' | 'chosen'>('all');
   const [countryCode, setCountryCode] = useState<string>();
   const [stageCode, setStageCode] = useState('');
+  const stageCodes = useCampaignStageCodes(stageCode || undefined);
   const [chosen, setChosen] = useState<ChosenCandidate[]>([]);
   const [review, setReview] = useState<Review | null>(null);
   const [nobody, setNobody] = useState(false);
@@ -166,7 +168,7 @@ export function SendMessageForm({ enabled, candidate }: { enabled: boolean; cand
                   onChange={(event) => setStageCode(event.target.value)}
                   options={[
                     { value: '', label: t('adminBulkCallStagePlaceholder') },
-                    ...ORDERED_WORKFLOW_STAGE_CODES.map((code) => ({ value: code, label: stageName(code) })),
+                    ...stageCodes.map((code) => ({ value: code, label: stageName(code) })),
                   ]}
                 />
               </>

@@ -80,3 +80,18 @@ export function sortByWorkflowStageOrder<T>(items: readonly T[], codeOf: (item: 
   };
   return [...items].sort((a, b) => order(codeOf(a)) - order(codeOf(b)));
 }
+
+/**
+ * The stages a stage list or filter offers under the running campaign: its
+ * country's stages (`campaign.stageCodes`), else -- all campaigns, or a campaign
+ * with no country -- every current stage, in journey order. A code this build
+ * has no label for is left out. `selected` (a filter already applied) is kept,
+ * so switching campaign never hides what is picked.
+ */
+export function campaignStageCodes(campaign: { stageCodes?: readonly string[] } | null | undefined, selected?: string): string[] {
+  const known = (code: string) => !!workflowStageLabelKey(code) && !RETIRED_STAGE_CODES.includes(code);
+  const codes = campaign?.stageCodes
+    ? sortByWorkflowStageOrder(campaign.stageCodes.filter(known), (code) => code)
+    : ORDERED_WORKFLOW_STAGE_CODES.filter(known);
+  return selected && !codes.includes(selected) ? sortByWorkflowStageOrder([...codes, selected], (code) => code) : codes;
+}

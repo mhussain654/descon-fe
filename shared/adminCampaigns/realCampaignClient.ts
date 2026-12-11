@@ -14,6 +14,8 @@ interface CampaignResponse {
   active: boolean;
   created_at: string;
   candidate_count?: number;
+  /** On the profile's selected campaign only. */
+  stage_codes?: string[] | null;
 }
 
 interface ProfileResponse {
@@ -36,6 +38,7 @@ export function toCampaign(data: CampaignResponse): Campaign {
     active: data.active,
     createdAt: data.created_at,
     ...(typeof data.candidate_count === 'number' ? { candidateCount: data.candidate_count } : {}),
+    ...(Array.isArray(data.stage_codes) ? { stageCodes: data.stage_codes.filter((code) => typeof code === 'string') } : {}),
   };
 }
 

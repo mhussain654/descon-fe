@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useCampaignStageCodes } from '../../campaigns/hooks/useCampaigns';
 import type { RegisteredDateRange } from '../../../../../../shared/adminCandidates/registeredDates';
 import { CountryFilterSelect } from '../../shared/CountryFilterSelect';
 import { RegisteredDateRangeInputs } from '../../shared/RegisteredDateRangeInputs';
@@ -9,7 +10,7 @@ import { Badge, Button, Card, ConfirmDialog, DataTable, EmptyState, Input, Pagin
 import type { BulkCallBatch, BulkCallCalledFilter, BulkCallCandidateRow, BulkCallCandidatesQuery } from '../../../../lib/admin-bulk-calls-client';
 import { BULK_CALL_ERROR_KEYS } from '../../../../../../shared/adminBulkCalls/errorMessages';
 import { bulkCallOutcomeText, bulkCallStateLabel, bulkCallStateTone } from '../../../../../../shared/adminBulkCalls/labels';
-import { ORDERED_WORKFLOW_STAGE_CODES, workflowStageLabelKey } from '../../../../../../shared/adminCandidates/workflowStageLabels';
+import { workflowStageLabelKey } from '../../../../../../shared/adminCandidates/workflowStageLabels';
 import { formatDate, formatNumber } from '../../../../../../shared/i18n/locale';
 import { interpolate } from '../../../../../../shared/i18n/interpolate';
 import type { TranslationKey } from '../../../../../../shared/i18n/translations';
@@ -53,6 +54,7 @@ export function BulkCallPlanner() {
   const voices = useRobocallVoices();
   const start = useStartBulkCall();
   const [stageCode, setStageCode] = useState('');
+  const stageCodes = useCampaignStageCodes(stageCode || undefined);
   const [voiceId, setVoiceId] = useState('');
   const [called, setCalled] = useState<BulkCallCalledFilter>('not_called');
   const [calledBefore, setCalledBefore] = useState(pakistanToday);
@@ -134,7 +136,7 @@ export function BulkCallPlanner() {
             helperSize="xs"
             value={stageCode}
             onChange={(event) => setStageCode(event.target.value)}
-            options={[{ value: '', label: t('adminBulkCallStagePlaceholder') }, ...ORDERED_WORKFLOW_STAGE_CODES.map((code) => ({ value: code, label: stageName(code, t) }))]}
+            options={[{ value: '', label: t('adminBulkCallStagePlaceholder') }, ...stageCodes.map((code) => ({ value: code, label: stageName(code, t) }))]}
           />
           <Select
             label={t('adminBulkCallVoiceLabel')}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCampaignStageCodes } from '../../campaigns/hooks/useCampaigns';
 import { Link, useSearchParams } from 'react-router';
 import { Users } from 'lucide-react';
 import { useLanguage } from '../../../../contexts/LanguageContext';
@@ -31,12 +32,13 @@ import type { TranslationKey } from '../../../../../../shared/i18n/translations'
 import type { AdminCandidateBoardingPassFilter } from '../../../../../../shared/adminCandidates/types';
 import { interpolate } from '../../../../../../shared/i18n/interpolate';
 import { CategoryBarChart } from '../../reports/components/ReportCharts';
-import { CANDIDATE_LIST_STAGE_LABEL_KEYS, SELECTABLE_STAGE_CODES } from '../../../../../../shared/adminCandidates/workflowStageLabels';
+import { CANDIDATE_LIST_STAGE_LABEL_KEYS } from '../../../../../../shared/adminCandidates/workflowStageLabels';
 import { adminCandidateClient } from '../../../../lib/admin-candidates-client';
 import { useDebouncedUrlFilter } from '../../documentReviews/hooks/useDebouncedUrlFilter';
 import { ExportCsvButton } from '../../exports/ExportCsvButton';
 import { useCandidateList } from '../hooks/useCandidateList';
 import { CountryFilterSelect } from '../../shared/CountryFilterSelect';
+import { useCrafts } from '../hooks/useReferenceData';
 import type { SmsSender } from '../../../../../../shared/adminCandidateSms/types';
 import { RegisteredDateRangeInputs } from '../../shared/RegisteredDateRangeInputs';
 import { readCandidateListStateFromSearchParams, writeCandidateListStateToSearchParams } from '../candidateListUrlState';
@@ -92,10 +94,12 @@ export function CandidateListWorkspace() {
   const { hasPermission, signOut } = useStaffAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const { filters, sort, page } = readCandidateListStateFromSearchParams(searchParams);
+  const stageCodes = useCampaignStageCodes(filters.status);
 
   const query = useCandidateList(filters, sort, page);
   // Opens by itself when the URL already carries an advanced filter, so a shared link never hides one.
-  const [advancedOpen, setAdvancedOpen] = useState(Boolean(filters.boardingPass || filters.registrationNumber || filters.smsSender));
+  const [advancedOpen, setAdvancedOpen] = useState(Boolean(filters.craftCode || filters.boardingPass || filters.registrationNumber || filters.smsSender));
+  const crafts = useCrafts();
 
   // See DocumentReviewQueue.tsx's identical comment -- a confirmed-dead
   // session or a deactivated account must end the local session so
@@ -184,7 +188,7 @@ export function CandidateListWorkspace() {
           <div className="min-w-[170px]">
             <div className="font-medium text-text-primary">{row.assignment.project.name}</div>
             <div className="mt-0.5 text-xs text-text-tertiary">
-              {row.assignment.country.name} · {row.assignment.craft.name}
+              {row.assignment.country.name}
             </div>
           </div>
         ) : (
@@ -203,6 +207,12 @@ export function CandidateListWorkspace() {
         ) : (
           t('adminCampaignNone')
         ),
+    },
+    {
+      key: 'craft',
+      header: t('adminCandidateListColumnCraft'),
+      phone: 'hidden',
+      render: (row) => (row.assignment ? <span className="whitespace-nowrap">{row.assignment.craft.name}</span> : t('notAvailable')),
     },
     {
       key: 'stage',
@@ -272,13 +282,22 @@ export function CandidateListWorkspace() {
             onChange={(event) => updateFilters({ status: event.target.value || undefined })}
             options={[
               { value: '', label: t('adminCandidateListFilterAllStatuses') },
-              ...SELECTABLE_STAGE_CODES.map((code) => ({ value: code, label: stageLabel(code, t) })),
+              ...stageCodes.map((code) => ({ value: code, label: stageLabel(code, t) })),
             ]}
           />
           </div>
         </div>
         <div id="candidate-list-advanced-search" hidden={!advancedOpen} className="mt-4 border-t border-border pt-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <Select
+              label={t('adminCandidateListFilterCraftLabel')}
+              value={filters.craftCode ?? ''}
+              onChange={(event) => updateFilters({ craftCode: event.target.value || undefined })}
+              options={[
+                { value: '', label: t('adminCandidateListFilterAllCrafts') },
+                ...(crafts.data ?? []).map((craft) => ({ value: craft.code, label: craft.name })),
+              ]}
+            />
             <Input
               label={t('adminCandidateListFilterFileNumberLabel')}
               placeholder={t('adminCandidateListFilterFileNumberPlaceholder')}

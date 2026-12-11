@@ -93,7 +93,7 @@ async function renderPage({
   candidates = [candidate(), candidate({ id: "c2", fullName: "Bilal Raza", registrationNumber: undefined })],
   page = {} as Partial<DocumentDownloadCandidatePage>,
   history = [] as DocumentDownload[],
-  runningCampaign = null as { id: string } | null,
+  runningCampaign = null as { id: string; stageCodes?: string[] } | null,
   permissions = ["download_candidate_documents", "delete_candidate_document_zips"],
 } = {}) {
   vi.mocked(adminCampaignClient.getRunningCampaign).mockResolvedValue(runningCampaign as never);
@@ -141,6 +141,14 @@ describe("DocumentDownloadsPage", () => {
 
     expect(screen.queryByLabelText("Country")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Craft")).toBeInTheDocument();
+  });
+
+  it("offers only the running campaign's country stages", async () => {
+    await renderPage({ runningCampaign: { id: "camp-1", stageCodes: ["registered", "verified", "qvc_appointment_booked"] } });
+    await waitFor(() => expect(screen.getByRole("option", { name: "QVC Appointment Booked" })).toBeInTheDocument());
+
+    const stages = within(screen.getByLabelText("Stage")).getAllByRole("option").map((option) => option.getAttribute("value"));
+    expect(stages).toEqual(["", "registered", "verified", "qvc_appointment_booked"]);
   });
 
   it("filters by craft, stage and document status", async () => {

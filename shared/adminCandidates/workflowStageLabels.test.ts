@@ -1,4 +1,5 @@
 import {
+  campaignStageCodes,
   CANDIDATE_LIST_STAGE_LABEL_KEYS,
   ORDERED_WORKFLOW_STAGE_CODES,
   SELECTABLE_STAGE_CODES,
@@ -40,5 +41,25 @@ describe('workflow stage labels', () => {
 
     expect(sorted.map((item) => item.code)).toEqual(['registered', 'verified', 'mobilized', 'weird']);
     expect(input[0].code).toBe('mobilized');
+  });
+});
+
+describe('campaignStageCodes', () => {
+  it("offers only the campaign's country stages, in journey order, without unknown or retired codes", () => {
+    const campaign = { stageCodes: ['verified', 'registered', 'qvc_appointment_booked', 'campaign_nomination', 'no_such_stage'] };
+    expect(campaignStageCodes(campaign)).toEqual(['registered', 'verified', 'qvc_appointment_booked']);
+  });
+
+  it('offers every current stage under all campaigns or a campaign with no country', () => {
+    expect(campaignStageCodes(null)).toEqual(ORDERED_WORKFLOW_STAGE_CODES.filter((code) => code !== 'campaign_nomination'));
+    expect(campaignStageCodes({})).toEqual(campaignStageCodes(undefined));
+  });
+
+  it('keeps a stage already picked even when the campaign does not use it', () => {
+    expect(campaignStageCodes({ stageCodes: ['registered', 'verified'] }, 'gamca_medical_pending')).toEqual([
+      'registered',
+      'verified',
+      'gamca_medical_pending',
+    ]);
   });
 });

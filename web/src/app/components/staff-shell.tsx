@@ -33,6 +33,7 @@ import {
   UserCog,
   Users,
   X,
+  ArrowRightLeft,
   FolderDown,
 } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
@@ -234,6 +235,12 @@ function StaffShellContent({ children }: { children: ReactNode }) {
           labelKey: 'staffNavDocumentDownloads',
           visible: hasPermission('download_candidate_documents'),
           icon: FolderDown,
+        },
+        {
+          href: '/admin/bulk-stage-updates',
+          labelKey: 'staffNavBulkStageUpdates',
+          visible: hasPermission('bulk_update_workflow_stage') || hasPermission('view_bulk_stage_updates'),
+          icon: ArrowRightLeft,
         },
         {
           href: '/admin/mobilization',

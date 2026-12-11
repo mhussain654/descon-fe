@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useCampaignStageCodes } from '../../campaigns/hooks/useCampaigns';
 import { Link } from 'react-router';
 import { CheckCircle2, MessageSquare, Users } from 'lucide-react';
 import type { RegisteredDateRange } from '../../../../../../shared/adminCandidates/registeredDates';
@@ -9,7 +10,7 @@ import { Badge, Button, Card, ConfirmDialog, DataTable, EmptyState, Input, Pagin
 import type { BulkSmsBatch, BulkSmsCandidateRow, BulkSmsCandidatesQuery, BulkSmsSentFilter, BulkSmsTemplate } from '../../../../lib/admin-bulk-sms-client';
 import { BULK_SMS_ERROR_KEYS } from '../../../../../../shared/adminBulkSms/errorMessages';
 import { smsMessageLabel, smsVariableLabelKey } from '../../../../../../shared/adminCandidateSms/messageLabels';
-import { ORDERED_WORKFLOW_STAGE_CODES, workflowStageLabelKey } from '../../../../../../shared/adminCandidates/workflowStageLabels';
+import { workflowStageLabelKey } from '../../../../../../shared/adminCandidates/workflowStageLabels';
 import { formatDate, formatNumber } from '../../../../../../shared/i18n/locale';
 import { interpolate } from '../../../../../../shared/i18n/interpolate';
 import type { TranslationKey } from '../../../../../../shared/i18n/translations';
@@ -67,6 +68,7 @@ export function BulkSmsPlanner() {
   const start = useStartBulkSms();
   const [messageCode, setMessageCode] = useState('');
   const [stageCode, setStageCode] = useState('');
+  const stageCodes = useCampaignStageCodes(stageCode || undefined);
   const [sent, setSent] = useState<BulkSmsSentFilter>('not_sent');
   const [sentBefore, setSentBefore] = useState(pakistanToday);
   const [searchDraft, setSearchDraft] = useState('');
@@ -151,7 +153,7 @@ export function BulkSmsPlanner() {
               helperSize="xs"
               value={stageCode}
               onChange={(event) => setStageCode(event.target.value)}
-              options={[{ value: '', label: t('adminBulkCallStagePlaceholder') }, ...ORDERED_WORKFLOW_STAGE_CODES.map((code) => ({ value: code, label: stageName(code, t) }))]}
+              options={[{ value: '', label: t('adminBulkCallStagePlaceholder') }, ...stageCodes.map((code) => ({ value: code, label: stageName(code, t) }))]}
             />
             <Select
               label={t('adminBulkCallShowLabel')}
