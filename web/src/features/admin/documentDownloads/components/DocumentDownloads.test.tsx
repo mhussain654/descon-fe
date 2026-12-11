@@ -60,6 +60,7 @@ function candidatePage(candidates: DocumentDownloadCandidate[], overrides: Parti
       verified: { candidateCount: candidates.length, fileCount: 6, byteSize: 10 * MB },
     },
     limits: { maxCandidates: 200, maxParts: 10, secondsPerFile: 0.5, bytesPerSecond: 2 * MB, keptForHours: 48 },
+    documentTypes: [],
     ...overrides,
   };
 }
@@ -74,6 +75,7 @@ function download(overrides: Partial<DocumentDownload> = {}): DocumentDownload {
     partNumber: 1,
     partCount: 1,
     filterCodes: ["craft_code", "document_status"],
+    documentTypes: [],
     requestedBy: { id: "u1", role: "developer", name: "Adil" },
     candidateCount: 20,
     processedCount: 20,
@@ -157,6 +159,47 @@ describe("DocumentDownloadsPage", () => {
     fireEvent.change(screen.getByLabelText("Documents"), { target: { value: "without_documents" } });
     await waitFor(() => expect(client.listCandidates).toHaveBeenLastCalledWith(expect.objectContaining({ documentStatus: "without_documents" }), 1));
     expect(screen.getByRole("option", { name: "Has documents" })).toBeInTheDocument();
+  });
+
+  it("narrows the ZIP to document types chosen from the server's list", async () => {
+    client.create.mockResolvedValue([download({ status: "queued" })]);
+    const documentTypes = [
+      { code: "passport", name: "Passport" },
+      { code: "ppc", name: "PPC" },
+      { code: "signature", name: "Signature" },
+    ];
+    await renderPage({ page: { documentTypes } });
+    const field = screen.getByRole("button", { name: "Document types" });
+    expect(field).toHaveTextContent("All document types");
+
+    fireEvent.click(field);
+    fireEvent.change(screen.getByPlaceholderText("Search document types"), { target: { value: "pp" } });
+    expect(screen.getByRole("checkbox", { name: "PPC" })).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "Passport" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "PPC" }));
+    fireEvent.change(screen.getByPlaceholderText("Search document types"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Passport" }));
+
+    expect(field).toHaveTextContent("Passport, PPC");
+    // The sizes shown follow the chosen types.
+    await waitFor(() => expect(client.listCandidates).toHaveBeenLastCalledWith({ documentTypeCodes: ["ppc", "passport"], search: undefined }, 1));
+
+    fireEvent.click(screen.getByRole("button", { name: "Prepare ZIP – all documents" }));
+    await waitFor(() =>
+      expect(client.create).toHaveBeenCalledWith(expect.objectContaining({ documentSet: "all", filters: { documentTypeCodes: ["ppc", "passport"], search: undefined } }))
+    );
+  });
+
+  it("goes back to every document type when the choice is cleared", async () => {
+    await renderPage({ page: { documentTypes: [{ code: "passport", name: "Passport" }] } });
+    fireEvent.click(screen.getByRole("button", { name: "Document types" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Passport" }));
+    await waitFor(() => expect(client.listCandidates).toHaveBeenLastCalledWith(expect.objectContaining({ documentTypeCodes: ["passport"] }), 1));
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear, include all types" }));
+
+    await waitFor(() => expect(client.listCandidates).toHaveBeenLastCalledWith({ documentTypeCodes: undefined, search: undefined }, 1));
+    expect(screen.getByRole("button", { name: "Document types" })).toHaveTextContent("All document types");
   });
 
   it("asks for a ZIP of the ticked candidates", async () => {
@@ -326,6 +369,20 @@ describe("DocumentDownloadsPage", () => {
 
     expect(await screen.findByText("No candidates match")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Prepare ZIP – all documents" })).not.toBeInTheDocument();
+  });
+
+  it("names the document types a ZIP holds, and nothing when it holds every type", async () => {
+    await renderPage({
+      history: [
+        download({ id: "d1", groupId: "d1", documentTypes: [{ code: "passport", name: "Passport" }, { code: "ppc", name: "PPC" }] }),
+        download({ id: "d2", groupId: "d2" }),
+      ],
+    });
+    openDownloads();
+    const history = within(await screen.findByRole("region", { name: "Download history" }));
+
+    expect(history.getAllByText(/Only Passport, PPC/).length).toBeGreaterThan(0);
+    expect(history.queryAllByText(/Only /)).toHaveLength(history.getAllByText(/Only Passport, PPC/).length);
   });
 
   it("shows each ZIP's progress and expiry on one line, with just the candidate count", async () => {

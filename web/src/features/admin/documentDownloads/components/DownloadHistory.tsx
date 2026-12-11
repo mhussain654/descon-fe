@@ -106,6 +106,9 @@ export function DownloadHistory() {
 
   const requester = (row: DocumentDownload) => (row.requestedBy ? staffActorLabel(row.requestedBy, t) : t('notAvailable'));
   const documentSet = (row: DocumentDownload) => t(row.documentSet === 'verified' ? 'adminDocumentDownloadsSetVerified' : 'adminDocumentDownloadsSetAll');
+  /** The document types chosen, or nothing when the ZIP holds every type. */
+  const documentTypes = (row: DocumentDownload) =>
+    row.documentTypes.length ? interpolate(t('adminDocumentDownloadsOnlyTypes'), { types: row.documentTypes.map((type) => type.name).join(', ') }) : null;
 
   /** The heading above a split request's first part: what was asked for, how far it is, and Download all. */
   const requestHeader = (row: DocumentDownload, index: number) => {
@@ -115,6 +118,7 @@ export function DownloadHistory() {
     const ready = parts.filter((part) => part.status === 'ready').length;
     const details = [
       documentSet(row),
+      documentTypes(row),
       row.candidateSet === 'everyone' ? t('adminDocumentDownloadsEmptyFolders') : null,
       complete ? interpolate(t('adminDocumentDownloadsRequestCandidates'), { count: number(parts.reduce((total, part) => total + part.candidateCount, 0)) }) : null,
       interpolate(t('adminDocumentDownloadsRequestFiles'), { count: number(row.partCount) }),
@@ -216,7 +220,9 @@ export function DownloadHistory() {
           <>
             <span className="whitespace-nowrap">{when(row.createdAt)}</span>
             <span className="mt-0.5 hidden whitespace-normal text-xs text-text-secondary sm:block">
-              {[requester(row), documentSet(row), row.candidateSet === 'everyone' ? t('adminDocumentDownloadsEmptyFolders') : null].filter(Boolean).join(' · ')}
+              {[requester(row), documentSet(row), documentTypes(row), row.candidateSet === 'everyone' ? t('adminDocumentDownloadsEmptyFolders') : null]
+                .filter(Boolean)
+                .join(' · ')}
             </span>
           </>
         ),
@@ -242,6 +248,7 @@ export function DownloadHistory() {
         row.partCount > 1 ? null : (
           <div className="whitespace-normal">
             <p>{documentSet(row)}</p>
+            {row.documentTypes.length ? <p className="text-xs text-text-secondary">{documentTypes(row)}</p> : null}
             {row.candidateSet === 'everyone' ? <p className="text-xs text-text-secondary">{t('adminDocumentDownloadsEmptyFolders')}</p> : null}
           </div>
         ),

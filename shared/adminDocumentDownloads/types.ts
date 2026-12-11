@@ -24,6 +24,14 @@ export interface DocumentDownloadFilters {
   countryCode?: string;
   craftCode?: string;
   documentStatus?: DocumentStatusFilter;
+  /** Document type codes a ZIP holds, for every candidate chosen; none (or empty) means every type. */
+  documentTypeCodes?: string[];
+}
+
+/** A document type to choose from, by its code; `name` in the request's language. */
+export interface DocumentTypeOption {
+  code: string;
+  name: string;
 }
 
 export interface FileTotals {
@@ -61,6 +69,8 @@ export interface DocumentDownloadCandidatePage {
   /** `secondsPerFile` and `bytesPerSecond` give the time estimate: it follows what goes in the ZIP, not the number of candidates. */
   /** A ZIP holds `maxCandidates`; a longer list comes as parts, at most `maxParts`. */
   limits: { maxCandidates: number; maxParts: number; secondsPerFile: number; bytesPerSecond: number; keptForHours: number };
+  /** Every document type, by name: the choices for `documentTypeCodes`. */
+  documentTypes: DocumentTypeOption[];
 }
 
 export interface DocumentDownload {
@@ -75,6 +85,8 @@ export interface DocumentDownload {
   partCount: number;
   /** Names of the filters used (`chosen` for ticked candidates), never their values. */
   filterCodes: string[];
+  /** The document types this ZIP holds; empty means every type. */
+  documentTypes: DocumentTypeOption[];
   requestedBy?: StaffActorRef;
   candidateCount: number;
   processedCount: number;
@@ -92,7 +104,7 @@ export interface DocumentDownloadPage {
   totalPages: number;
 }
 
-/** Everyone `filters` match, or only the ticked ones among them (`candidateIds`). The craft filter also names the ZIP. */
+/** Everyone `filters` match, or only the ticked ones among them (`candidateIds`). The craft filter also names the ZIP; `filters.documentTypeCodes` narrows what goes in it. */
 export interface CreateDocumentDownloadInput {
   documentSet: DocumentSet;
   candidateSet: CandidateSet;

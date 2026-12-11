@@ -15,6 +15,7 @@ import type {
   DocumentDownloadFilters,
   DocumentDownloadStatus,
   DocumentSizes,
+  DocumentTypeOption,
   FileTotals,
   SetTotals,
 } from './types';
@@ -43,6 +44,7 @@ export interface DownloadResponse {
   part_number?: number;
   part_count?: number;
   filter_codes: string[];
+  document_types?: { code: string; name: string }[];
   requested_by: { id: string; role: string; name: string | null } | null;
   candidate_count: number;
   processed_count: number;
@@ -71,6 +73,8 @@ const totals = (value?: Totals): FileTotals => ({ fileCount: value?.file_count ?
 const sizes = (value?: Sizes): DocumentSizes => ({ all: totals(value?.all), verified: totals(value?.verified) });
 const setTotals = (value?: Totals): SetTotals => ({ candidateCount: value?.candidate_count ?? 0, ...totals(value) });
 const reference = (value: Reference) => (value ? { code: value.code, name: value.name } : undefined);
+const documentTypes = (value: unknown): DocumentTypeOption[] =>
+  Array.isArray(value) ? value.map((type: { code: string; name: string }) => ({ code: type.code, name: type.name })) : [];
 
 function toCandidate(data: CandidateResponse): DocumentDownloadCandidate {
   return {
@@ -95,6 +99,7 @@ export function toDocumentDownload(data: DownloadResponse): DocumentDownload {
     partNumber: data.part_number ?? 1,
     partCount: data.part_count ?? 1,
     filterCodes: Array.isArray(data.filter_codes) ? data.filter_codes : [],
+    documentTypes: documentTypes(data.document_types),
     requestedBy: toStaffActorRef(data.requested_by),
     candidateCount: data.candidate_count,
     processedCount: data.processed_count,
@@ -107,7 +112,7 @@ export function toDocumentDownload(data: DownloadResponse): DocumentDownload {
   };
 }
 
-/** The candidate list's own search and filter parameters, plus `document_status`. */
+/** The candidate list's own search and filter parameters, plus `document_status` and the document types to count. */
 export function filterQuery(filters: DocumentDownloadFilters): string[] {
   const parts: [string, string | undefined][] = [
     ['search', filters.search?.trim() || undefined],
@@ -116,7 +121,8 @@ export function filterQuery(filters: DocumentDownloadFilters): string[] {
     ['filter[craft_code]', filters.craftCode],
     ['filter[document_status]', filters.documentStatus],
   ];
-  return parts.filter(([, value]) => value).map(([name, value]) => `${name}=${encodeURIComponent(value as string)}`);
+  const types = (filters.documentTypeCodes ?? []).map((code): [string, string] => ['document_type_codes[]', code]);
+  return [...parts, ...types].filter(([, value]) => value).map(([name, value]) => `${name}=${encodeURIComponent(value as string)}`);
 }
 
 function createBody({ documentSet, candidateSet, candidateIds, filters = {} }: CreateDocumentDownloadInput) {
@@ -131,6 +137,7 @@ function createBody({ documentSet, candidateSet, candidateIds, filters = {} }: C
       document_set: documentSet,
       candidate_set: candidateSet,
       ...(candidateIds ? { candidate_ids: candidateIds } : {}),
+      ...(filters.documentTypeCodes?.length ? { document_type_codes: filters.documentTypeCodes } : {}),
       ...(filters.search?.trim() ? { search: filters.search.trim() } : {}),
       ...(Object.keys(filter).length ? { filter } : {}),
     },
@@ -193,6 +200,7 @@ export function createAdminDocumentDownloadsClient(options: RealAdminDocumentDow
         pagination?: Pagination;
         totals?: Sizes & { candidate_count?: number };
         limits?: { max_candidates?: number; max_parts?: number; seconds_per_file?: number; bytes_per_second?: number; kept_for_hours?: number };
+        document_types?: { code: string; name: string }[];
       };
       return {
         candidates: Array.isArray(envelope.data) ? envelope.data.map(toCandidate) : [],
@@ -206,6 +214,7 @@ export function createAdminDocumentDownloadsClient(options: RealAdminDocumentDow
           bytesPerSecond: meta.limits?.bytes_per_second ?? 2 * 1024 * 1024,
           keptForHours: meta.limits?.kept_for_hours ?? 48,
         },
+        documentTypes: documentTypes(meta.document_types),
       };
     },
 
