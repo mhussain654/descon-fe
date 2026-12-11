@@ -42,6 +42,7 @@
 			},
 			"ios": {
 				"appleTeamId": "MU8B4YG98W",
+				"ascAppId": "6846185476",
 				"ascApiKeyPath": "./credentials/ios/AuthKey_TQJPGUPL85.p8",
 				"ascApiKeyIssuerId": "936f0c71-2fc4-4b46-9de2-b3777573a33f",
 				"ascApiKeyId": "TQJPGUPL85"
