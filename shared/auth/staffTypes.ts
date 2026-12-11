@@ -5,41 +5,51 @@
 //
 // Role values and the `StaffSession`/error shapes below come directly from
 // descon-be's openapi.yaml (`UserProfile`, `SessionPayload`) and
-// `app/models/user.rb`'s `STAFF_ROLE_CODES` -- not invented here.
+// `app/models/role.rb`'s `SYSTEM_ROLES` -- not invented here.
 
 import type { TranslationKey } from '../i18n/translations';
 
-/** `developer` is set only from the Rails console -- never offered when inviting or changing a role. */
-export type StaffRole = 'admin' | 'hr' | 'mps' | 'finance' | 'management' | 'developer';
+/**
+ * The system staff tiers (descon-be `Role::SYSTEM_ROLES`), highest first. A
+ * developer may add tiers in the backend, so a session or staff row can carry
+ * a role code this build does not know: it is shown as "Staff" (see
+ * staffRoleLabel) and never makes a response invalid. `developer` is set only
+ * from the Rails console -- never offered when inviting or changing a role.
+ */
+export type StaffRole = 'developer' | 'super_user' | 'business_unit_admin' | 'executive';
+
+/** The tiers that may be given from the Users page, highest first. */
+export const ASSIGNABLE_STAFF_ROLES: readonly StaffRole[] = ['super_user', 'business_unit_admin', 'executive'];
 
 export type StaffStatus = 'active' | 'invited' | 'suspended';
 
-/** The one place every screen showing a role's display name (StaffShell's nav/account menu, StaffProfile, the users admin table) gets its label key from -- previously redefined identically in each of them. */
+/** The one place every screen showing a role's display name gets its label key from. */
 export const STAFF_ROLE_LABEL_KEYS: Record<StaffRole, TranslationKey> = {
-  admin: 'staffAdminRoleAdmin',
-  hr: 'staffAdminRoleHr',
-  mps: 'staffAdminRoleMps',
-  finance: 'staffAdminRoleFinance',
-  management: 'staffAdminRoleManagement',
   developer: 'staffAdminRoleDeveloper',
+  super_user: 'staffAdminRoleSuperUser',
+  business_unit_admin: 'staffAdminRoleBusinessUnitAdmin',
+  executive: 'staffAdminRoleExecutive',
 };
 
 /**
- * Relative privilege ranking, used only to decide whether a role *change*
- * counts as a downgrade (requires confirmation -- MPS-F203) or an upgrade
- * (doesn't). The backend only special-cases `admin` (see `User#admin?`);
- * the other four are peer functional roles with no defined hierarchy among
- * them, so they share the same rank -- moving between any two of them is
- * never treated as a downgrade, only losing `admin` is.
+ * The backend's role ranks (`roles.rank`), used only to decide whether a role
+ * *change* counts as a downgrade (requires confirmation -- MPS-F203). A role
+ * this build does not know ranks 0.
  */
 export const STAFF_ROLE_RANK: Record<StaffRole, number> = {
-  admin: 1,
-  hr: 0,
-  mps: 0,
-  finance: 0,
-  management: 0,
-  developer: 2,
+  developer: 100,
+  super_user: 80,
+  business_unit_admin: 60,
+  executive: 40,
 };
+
+export function isKnownStaffRole(role: string): role is StaffRole {
+  return Object.prototype.hasOwnProperty.call(STAFF_ROLE_LABEL_KEYS, role);
+}
+
+export function staffRoleRank(role: string): number {
+  return isKnownStaffRole(role) ? STAFF_ROLE_RANK[role] : 0;
+}
 
 /**
  * Safe identity/session information for UI consumption. Deliberately
@@ -55,7 +65,8 @@ export interface StaffSession {
   name?: string | null;
   email: string;
   photoUrl?: string | null;
-  role: StaffRole;
+  /** A role code: one of StaffRole, or a tier a developer added. */
+  role: string;
   /** Effective permission codes for this session (see staffPermissions.ts for how these are currently derived, pending real backend support). */
   permissions: string[];
   /** ISO 8601 timestamp. */
@@ -110,6 +121,12 @@ export interface StaffAuthClient {
    */
   restoreSession(): Promise<StaffSession | null>;
   signOut(): Promise<void>;
+  /**
+   * Calls `listener` when another tab of this browser signs out, after
+   * forgetting this tab's own access token; returns the unsubscribe. Clients
+   * with no shared browser sign-in (the mock) leave it out.
+   */
+  onSignedOutElsewhere?(listener: () => void): () => void;
   /**
    * Runs a bearer-authenticated call through this client's managed session:
    * attaches the current access token, and on a 401 performs one shared

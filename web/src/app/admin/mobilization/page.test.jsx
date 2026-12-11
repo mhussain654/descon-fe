@@ -13,7 +13,7 @@ vi.mock("../../../lib/admin-candidates-client", () => ({
   adminCandidateClient: { listMobilizations: vi.fn() },
 }));
 
-const ADMIN = MOCK_STAFF_ACCOUNTS.find((a) => a.role === "admin");
+const ADMIN = MOCK_STAFF_ACCOUNTS.find((a) => a.email === "admin@descon.com");
 
 async function signedInClient() {
   const client = createMockStaffAuthClient({ delayMs: 0 });

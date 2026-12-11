@@ -40,9 +40,9 @@ vi.mock("../../../../lib/admin-qvc-appointment-setting-client", () => ({
   },
 }));
 
-const MPS = MOCK_STAFF_ACCOUNTS.find((a) => a.role === "mps")!;
-const MANAGEMENT = MOCK_STAFF_ACCOUNTS.find((a) => a.role === "management")!;
-const HR = MOCK_STAFF_ACCOUNTS.find((a) => a.role === "hr")!;
+const MPS = MOCK_STAFF_ACCOUNTS.find((a) => a.email === "mps@descon.com")!;
+const MANAGEMENT = MOCK_STAFF_ACCOUNTS.find((a) => a.email === "management@descon.com")!;
+const HR = MOCK_STAFF_ACCOUNTS.find((a) => a.email === "hr@descon.com")!;
 
 async function signInAs(account: { email: string }) {
   const client = createMockStaffAuthClient({ delayMs: 0 });
@@ -87,7 +87,7 @@ function qvcAttempt(overrides: Record<string, unknown> = {}) {
     outcomeRecordedAt: null,
     status: "scheduled" as const,
     internalNote: null,
-    scheduledBy: { id: "staff-1", role: "mps", name: null },
+    scheduledBy: { id: "staff-1", role: "business_unit_admin", name: null },
     outcomeRecordedBy: null,
     ...overrides,
   };
@@ -111,7 +111,7 @@ function visaDecision(overrides: Record<string, unknown> = {}) {
     rejectionReasonCode: null,
     visaCopyAttached: true,
     createdAt: "2026-09-10T09:00:00Z",
-    recordedBy: { id: "staff-1", role: "mps", name: null },
+    recordedBy: { id: "staff-1", role: "business_unit_admin", name: null },
     ...overrides,
   };
 }
@@ -139,7 +139,7 @@ function flightDetailRecord(overrides: Record<string, unknown> = {}) {
     boardingPassUploadedAt: null,
     boardingPassCheck: null,
     boardingPassRejection: null,
-    recordedBy: { id: "staff-1", role: "mps", name: null },
+    recordedBy: { id: "staff-1", role: "business_unit_admin", name: null },
     mobilizedRecordedBy: null,
     ...overrides,
   };
@@ -264,7 +264,7 @@ function historyItem(overrides: Record<string, unknown> = {}) {
     occurredAt: "2026-08-29T09:00:00Z",
     reasonCode: null,
     details: null,
-    actor: { id: "staff-1", role: "mps", name: null },
+    actor: { id: "staff-1", role: "business_unit_admin", name: null },
     ...overrides,
   };
 }
@@ -290,7 +290,7 @@ function transitionResult(overrides: Record<string, unknown> = {}) {
       toStage: { code: "documents_shared_with_qatar_bu", name: "Documents Shared with Qatar BU", position: 8 },
       occurredAt: "2026-08-30T09:00:00Z",
       reasonCode: "qatar_bu_shared",
-      actor: { id: "staff-2", role: "mps", name: null },
+      actor: { id: "staff-2", role: "business_unit_admin", name: null },
     }),
     ...overrides,
   };
@@ -750,7 +750,7 @@ describe("WorkflowPanel", () => {
       renderPanel(client);
 
       await screen.findByText("Documents Shared with Qatar BU");
-      const actorMentions = await screen.findAllByText(/MPS/);
+      const actorMentions = await screen.findAllByText(/Business Unit Admin/);
       expect(actorMentions.length).toBeGreaterThan(0);
       expect(screen.queryByText("staff-1")).not.toBeInTheDocument();
     });

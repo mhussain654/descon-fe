@@ -25,7 +25,7 @@ describe('staffAuthClient (web)', () => {
               token_type: 'Bearer',
               expires_in: 900,
               session: { id: 'session-1' },
-              user: { id: 'staff-1', email: 'admin@descon.com', role: 'admin' },
+              user: { id: 'staff-1', email: 'admin@descon.com', role: 'super_user' },
             })
           ),
           { status: 201, headers: { 'Content-Type': 'application/json' } }
@@ -36,7 +36,7 @@ describe('staffAuthClient (web)', () => {
           successEnvelope({
             id: 'staff-1',
             email: 'admin@descon.com',
-            role: 'admin',
+            role: 'super_user',
             permissions: ['manage_staff_users', 'manage_candidate_documents'],
           })
         ),

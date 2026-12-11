@@ -5,23 +5,26 @@
 //   DELETE /api/v1/auth/logout
 //   GET    /api/v1/users/profile
 //
-// Token storage: the backend issues bearer tokens in the JSON response body
-// (SessionPayload), not an httpOnly cookie -- there is no cookie mechanism
-// available from this contract, so AGENTS.md's cookie preference doesn't
-// apply here; its fallback governs instead ("If bearer tokens are required,
-// follow the approved storage plan"). Within that constraint, exposure is
-// minimized: the access token (the credential actually used to call
-// protected endpoints) lives in memory only, in this module's closure, and
+// Token storage (OWASP session management; IETF "OAuth 2.0 for
+// Browser-Based Apps"): the access token -- the credential that calls
+// protected endpoints -- lives in memory only, in this module's closure, and
 // is never returned to a caller (not even via StaffSession -- see
-// staffTypes.ts) -- an XSS payload reading storage, or React state, can't
-// get it. Only the refresh token is persisted, in `sessionStorage`
-// (tab/session-scoped, cleared on tab close, matching the storage layer
-// MPS-F202 already established for staff sessions), because "authentication
-// survives an allowed application reload" is otherwise unachievable with a
-// bearer-token contract and no cookie support. The refresh token rotates on
-// every use (the backend detects reuse of a stale one -- AGENTS.md: "Rotate
-// refresh tokens and detect refresh-token reuse"), which bounds the value of
-// a stolen one to a single use before rotation invalidates it.
+// staffTypes.ts). The refresh token never reaches JavaScript at all: the
+// backend sets it as an HttpOnly, SameSite=Strict cookie limited to
+// /api/v1/auth, so every tab of the browser shares one sign-in and an
+// injected script has nothing long-lived to steal. It rotates on every use
+// and the backend detects reuse of a stale one.
+//
+// Tabs share that one cookie, so they must not refresh at the same moment
+// (the second would present a token the first just replaced). Refreshes take
+// a browser-wide Web Lock; where Web Locks are missing, the backend's short
+// grace window answers 409 `refresh_token_superseded` and this client retries
+// once with the cookie the browser now holds.
+//
+// A small localStorage flag says "this browser has a staff sign-in" -- no
+// secret, just a hint -- so a tab with no sign-in skips the refresh call on
+// load, and every other tab hears (via the `storage` event) the moment one
+// tab signs out.
 //
 // Permissions: `/users/profile` is the authoritative source (UserProfile:
 // `{id, email, role, permissions}`) -- login and refresh only issue tokens
@@ -33,14 +36,12 @@ import type {
   StaffAuthClient,
   StaffAuthError,
   StaffAuthErrorCode,
-  StaffRole,
   StaffSession,
   StaffSignInCredentials,
 } from './staffTypes';
 
 interface SessionPayload {
   access_token: string;
-  refresh_token: string;
   token_type: string;
   expires_in: number;
   message?: string;
@@ -53,16 +54,49 @@ interface UserProfilePayload {
   name?: string | null;
   email: string;
   photo_url?: string | null;
-  role: StaffRole;
+  role: string;
   permissions: string[];
 }
 
-const REFRESH_TOKEN_STORE_KEY = 'descon.staffRefreshToken';
+/** Not a credential: only whether this browser holds a staff sign-in cookie worth trying. */
+export const STAFF_SIGNED_IN_FLAG_KEY = 'descon.staffSignedIn';
+const REFRESH_LOCK_NAME = 'descon.staffRefresh';
+const SUPERSEDED_RETRY_DELAY_MS = 300;
+/** The refresh cookie only travels when asked for, including to an API on another origin in development. */
+const WITH_COOKIE = { credentials: 'include' as const };
 
-const STAFF_ROLES: readonly StaffRole[] = ['admin', 'hr', 'mps', 'finance', 'management', 'developer'];
+function readSignedInFlag(): boolean {
+  if (typeof localStorage === 'undefined') return false;
+  try {
+    return localStorage.getItem(STAFF_SIGNED_IN_FLAG_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
-function isStaffRole(value: unknown): value is StaffRole {
-  return typeof value === 'string' && (STAFF_ROLES as readonly string[]).includes(value);
+function writeSignedInFlag(signedIn: boolean): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    if (signedIn) localStorage.setItem(STAFF_SIGNED_IN_FLAG_KEY, '1');
+    else localStorage.removeItem(STAFF_SIGNED_IN_FLAG_KEY);
+  } catch {
+    // Best effort: without the flag a new tab just asks the server.
+  }
+}
+
+/** Runs `task` while no other tab of this browser is refreshing; directly where Web Locks are unavailable. */
+async function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+  return locks ? await locks.request(REFRESH_LOCK_NAME, task) : task();
+}
+
+function isSuperseded(error: unknown): boolean {
+  return !!error && typeof error === 'object' && (error as ApiError).serverCode === 'refresh_token_superseded';
+}
+
+/** Any role code: a developer may add tiers the build does not know (they read as "Staff"). */
+function isStaffRoleCode(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-z0-9_]+$/.test(value);
 }
 
 /** Runtime-validates the profile response instead of trusting an unchecked cast -- a malformed body must fail safely, never produce a StaffSession with a bogus role or permissions. */
@@ -74,7 +108,7 @@ function isValidUserProfile(value: unknown): value is UserProfilePayload {
     (v.name === undefined || typeof v.name === 'string' || v.name === null) &&
     typeof v.email === 'string' &&
     (v.photo_url === undefined || typeof v.photo_url === 'string' || v.photo_url === null) &&
-    isStaffRole(v.role) &&
+    isStaffRoleCode(v.role) &&
     Array.isArray(v.permissions) &&
     v.permissions.every((permission) => typeof permission === 'string')
   );
@@ -151,26 +185,6 @@ export function createStaffAuthClient({ apiClient }: RealStaffAuthClientOptions)
   // a newer authentication attempt").
   let epoch = 0;
 
-  function readRefreshToken(): string | null {
-    if (typeof sessionStorage === 'undefined') return null;
-    try {
-      return sessionStorage.getItem(REFRESH_TOKEN_STORE_KEY);
-    } catch {
-      return null;
-    }
-  }
-
-  function writeRefreshToken(token: string | null): void {
-    if (typeof sessionStorage === 'undefined') return;
-    try {
-      if (token) sessionStorage.setItem(REFRESH_TOKEN_STORE_KEY, token);
-      else sessionStorage.removeItem(REFRESH_TOKEN_STORE_KEY);
-    } catch {
-      // Best effort -- a failed storage write just means a reload won't
-      // recover the session, not a security or data-loss concern.
-    }
-  }
-
   /** The authoritative source for role/permissions -- never derived from a token or cached client-side. A 401 here always means "this access token doesn't work", never "wrong password" (that's a login-only concept the generic serverCode map would otherwise misapply). */
   async function fetchProfile(token: string, expiresAt: string): Promise<StaffSession> {
     let data: unknown;
@@ -205,27 +219,32 @@ export function createStaffAuthClient({ apiClient }: RealStaffAuthClientOptions)
   function refresh(): Promise<StaffSession> {
     if (refreshInFlight) return refreshInFlight;
 
-    const refreshToken = readRefreshToken();
-    if (!refreshToken) {
-      return Promise.reject({ code: 'SESSION_EXPIRED' } satisfies StaffAuthError);
-    }
-
     const requestEpoch = epoch;
     refreshInFlight = (async () => {
       let data: SessionPayload | undefined;
       try {
-        data = await apiClient.post<SessionPayload>('/auth/refresh', { auth: { refresh_token: refreshToken } });
+        data = await withRefreshLock(async () => {
+          try {
+            return await apiClient.post<SessionPayload>('/auth/refresh', undefined, WITH_COOKIE);
+          } catch (error) {
+            // Another tab replaced the cookie in the same moment: the browser now holds
+            // the new one, so one retry succeeds.
+            if (!isSuperseded(error)) throw error;
+            await new Promise((resolve) => setTimeout(resolve, SUPERSEDED_RETRY_DELAY_MS));
+            return apiClient.post<SessionPayload>('/auth/refresh', undefined, WITH_COOKIE);
+          }
+        });
       } catch (error) {
         const mapped = toStaffAuthError(error);
-        // The refresh token itself being invalid/expired/revoked is true
-        // regardless of who asked, so always clear it. A transient
-        // network/offline failure must leave storage untouched -- the
-        // session is still valid, we just couldn't confirm it right now
-        // (AGENTS.md/ticket: "A temporary connection failure must not
-        // permanently destroy a valid session").
+        // The refresh cookie itself being invalid/expired/revoked is true
+        // regardless of who asked (the server has already cleared it), so
+        // drop the signed-in flag too. A transient network/offline failure
+        // must leave it alone -- the session is still valid, we just
+        // couldn't confirm it right now (AGENTS.md/ticket: "A temporary
+        // connection failure must not permanently destroy a valid session").
         if (mapped.code === 'SESSION_EXPIRED') {
           accessToken = null;
-          writeRefreshToken(null);
+          writeSignedInFlag(false);
         }
         throw mapped;
       }
@@ -240,15 +259,11 @@ export function createStaffAuthClient({ apiClient }: RealStaffAuthClientOptions)
         throw { code: 'UNKNOWN' } satisfies StaffAuthError;
       }
 
-      // Commit the rotated tokens *before* fetching the profile: the old
-      // refresh token is already dead server-side the moment this response
-      // arrives, regardless of what happens next, so it must never be left
-      // stranded in storage while a slower profile call is still pending
-      // (ticket: "persist the newly rotated refresh token before making a
-      // profile request, so a temporary profile/network failure does not
-      // leave the old, already-rotated token in storage").
+      // The browser already holds the rotated cookie; keep the new access
+      // token before the slower profile call, so a failure there does not
+      // strand this tab without one.
       accessToken = data.access_token;
-      writeRefreshToken(data.refresh_token);
+      writeSignedInFlag(true);
 
       const expiresAt = new Date(Date.now() + data.expires_in * 1000).toISOString();
       const session = await fetchProfile(data.access_token, expiresAt);
@@ -367,7 +382,7 @@ export function createStaffAuthClient({ apiClient }: RealStaffAuthClientOptions)
 
       let data: SessionPayload | undefined;
       try {
-        data = await apiClient.post<SessionPayload>('/auth/login', { auth: { email, password } });
+        data = await apiClient.post<SessionPayload>('/auth/login', { auth: { email, password } }, WITH_COOKIE);
       } catch (error) {
         throw toStaffAuthError(error);
       }
@@ -380,7 +395,7 @@ export function createStaffAuthClient({ apiClient }: RealStaffAuthClientOptions)
       }
 
       accessToken = data.access_token;
-      writeRefreshToken(data.refresh_token);
+      writeSignedInFlag(true);
 
       const expiresAt = new Date(Date.now() + data.expires_in * 1000).toISOString();
       const session = await fetchProfile(data.access_token, expiresAt);
@@ -392,8 +407,7 @@ export function createStaffAuthClient({ apiClient }: RealStaffAuthClientOptions)
     },
 
     async restoreSession() {
-      const refreshToken = readRefreshToken();
-      if (!refreshToken) return null;
+      if (!readSignedInFlag()) return null;
       try {
         return await refresh();
       } catch (error) {
@@ -414,7 +428,7 @@ export function createStaffAuthClient({ apiClient }: RealStaffAuthClientOptions)
         // an expired/missing token still ends in the same local result.
         if (tokenToRevoke) {
           try {
-            await apiClient.del('/auth/logout', { headers: { Authorization: `Bearer ${tokenToRevoke}` } });
+            await apiClient.del('/auth/logout', { headers: { Authorization: `Bearer ${tokenToRevoke}` }, ...WITH_COOKIE });
           } catch {
             // Best effort -- the goal (ending up signed out locally) is
             // achieved regardless of whether the server round-trip
@@ -422,12 +436,25 @@ export function createStaffAuthClient({ apiClient }: RealStaffAuthClientOptions)
           }
         }
         accessToken = null;
-        writeRefreshToken(null);
+        // Every other tab hears this through the `storage` event (onSignedOutElsewhere).
+        writeSignedInFlag(false);
       })();
 
       return signOutInFlight.finally(() => {
         signOutInFlight = null;
       });
+    },
+
+    onSignedOutElsewhere(listener: () => void) {
+      if (typeof window === 'undefined') return () => undefined;
+      const onStorage = (event: StorageEvent) => {
+        if (event.key !== STAFF_SIGNED_IN_FLAG_KEY || event.newValue === '1') return;
+        epoch += 1; // nothing in flight here may revive the session another tab ended
+        accessToken = null;
+        listener();
+      };
+      window.addEventListener('storage', onStorage);
+      return () => window.removeEventListener('storage', onStorage);
     },
 
     authenticatedRequest,

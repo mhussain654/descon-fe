@@ -12,8 +12,8 @@ vi.mock('../../../../lib/admin-management-dashboard-client', () => ({
   adminManagementDashboardClient: { getDashboard: vi.fn() },
 }));
 
-const MANAGEMENT = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'management')!;
-const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'hr')!;
+const MANAGEMENT = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'management@descon.com')!;
+const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'hr@descon.com')!;
 
 function summary() {
   return {

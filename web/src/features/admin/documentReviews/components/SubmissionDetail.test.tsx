@@ -23,7 +23,7 @@ vi.mock('../../../../lib/admin-document-reviews-client', () => ({
   },
 }));
 
-const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'admin')!;
+const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'admin@descon.com')!;
 
 function submissionDocument(overrides: Record<string, unknown> = {}) {
   const document = {

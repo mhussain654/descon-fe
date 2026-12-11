@@ -28,7 +28,7 @@ function client() {
 const payload = {
   id: 'bank-1', status: 'rejected', account_title: 'Ahmed Ali', account_number: 'PK36SCBL0000001123456702', bank_name: 'Meezan Bank',
   proof: { file_name: 'cheque.pdf', content_type: 'application/pdf', file_size: 2048 }, submitted_at: '2026-11-05T07:00:00Z',
-  rejection_reason: 'The IBAN does not match the cheque.', reviewed_at: '2026-11-05T08:00:00Z', reviewed_by: { id: 'u-1', role: 'finance', name: null },
+  rejection_reason: 'The IBAN does not match the cheque.', reviewed_at: '2026-11-05T08:00:00Z', reviewed_by: { id: 'u-1', role: 'executive', name: null },
 };
 
 describe('createAdminBankDetailsClient (real)', () => {
@@ -53,7 +53,7 @@ describe('createAdminBankDetailsClient (real)', () => {
     expect(seenUrl).toBe('http://example.test/api/v1/admin/candidates/candidate-1/bank_details/rejection');
     expect(JSON.parse(String(seenInit.body))).toEqual({ rejection: { reason: 'The IBAN does not match the cheque.' } });
     expect((seenInit.headers as Record<string, string>)['Idempotency-Key']).toBe('key-1');
-    expect(result).toMatchObject({ status: 'rejected', rejectionReason: 'The IBAN does not match the cheque.', reviewedBy: { role: 'finance' } });
+    expect(result).toMatchObject({ status: 'rejected', rejectionReason: 'The IBAN does not match the cheque.', reviewedBy: { role: 'executive' } });
   });
 
   it('maps a missing reason to a field error', async () => {

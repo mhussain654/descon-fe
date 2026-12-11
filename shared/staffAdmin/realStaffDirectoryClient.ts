@@ -3,6 +3,7 @@
 //   GET   /api/v1/users
 //   POST  /api/v1/users
 //   PATCH /api/v1/users/{id}
+//   GET   /api/v1/admin/staff_roles
 //
 // Authentication goes through StaffAuthClient.authenticatedDataRequest, not
 // authenticatedRequest -- this domain's own error shapes (a 422
@@ -11,8 +12,8 @@
 // intact, matching realAdminPaymentsClient.ts's identical rationale.
 import type { ApiClient, ApiError } from '../api-client';
 import type { StaffAuthClient } from '../auth/staffTypes';
-import type { StaffRole, StaffStatus } from '../auth/staffTypes';
-import type { StaffDirectoryClient, StaffDirectoryListParams, StaffInviteInput, StaffMember } from './types';
+import type { StaffStatus } from '../auth/staffTypes';
+import type { StaffDirectoryClient, StaffDirectoryListParams, StaffInviteInput, StaffMember, StaffRoleOption } from './types';
 
 interface StaffMemberResponse {
   id: string;
@@ -36,7 +37,7 @@ function toStaffMember(data: StaffMemberResponse): StaffMember {
     id: data.id,
     name: typeof data.name === 'string' && data.name.trim() !== '' ? data.name : null,
     email: data.email,
-    role: data.role as StaffRole,
+    role: data.role,
     status: data.staff_state as StaffStatus,
     createdAt: data.created_at,
   };
@@ -127,7 +128,18 @@ export function createStaffDirectoryClient(options: RealStaffDirectoryClientOpti
       return toStaffMember(data.user);
     },
 
-    async updateStaffRole(staffId: string, role: StaffRole): Promise<StaffMember> {
+    async listAssignableRoles(): Promise<StaffRoleOption[]> {
+      const data = await authedRequest((token) =>
+        apiClient.get<{ code: string; name: string; rank: number }[]>('/admin/staff_roles', {
+          headers: { Authorization: `Bearer ${token}`, 'X-Locale': getLocale() },
+        })
+      );
+      return (Array.isArray(data) ? data : [])
+        .filter((role) => typeof role?.code === 'string' && typeof role.name === 'string')
+        .map((role) => ({ code: role.code, name: role.name, rank: typeof role.rank === 'number' ? role.rank : 0 }));
+    },
+
+    async updateStaffRole(staffId: string, role: string): Promise<StaffMember> {
       const data = await authedRequest((token) =>
         apiClient.patch<{ user: StaffMemberResponse; message: string }>(
           `/users/${encodeURIComponent(staffId)}`,

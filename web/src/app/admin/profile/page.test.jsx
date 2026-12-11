@@ -11,7 +11,7 @@ import { LanguageProvider } from "../../../contexts/LanguageContext";
 import { StaffAuthProvider } from "../../../contexts/StaffAuthContext";
 import AdminProfilePage from "./page";
 
-const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "admin");
+const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "admin@descon.com");
 
 async function signInAs(account) {
   const client = createMockStaffAuthClient({ delayMs: 0 });

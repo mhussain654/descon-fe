@@ -1,4 +1,4 @@
-import { STAFF_ROLE_LABEL_KEYS, type StaffRole } from '../auth/staffTypes';
+import { STAFF_ROLE_LABEL_KEYS, isKnownStaffRole } from '../auth/staffTypes';
 import type { TranslationKey } from '../i18n/translations';
 
 /**
@@ -27,13 +27,9 @@ export function toStaffActorRef(raw: unknown): StaffActorRef | undefined {
   return { id: value.id, role: typeof value.role === 'string' ? value.role : '', name: staffActorName(raw) };
 }
 
-function isStaffRole(role: string): role is StaffRole {
-  return Object.prototype.hasOwnProperty.call(STAFF_ROLE_LABEL_KEYS, role);
-}
-
 /** The translated label for a staff role code; a role this build does not know reads "Staff". */
 export function staffRoleLabel(role: string, t: (key: TranslationKey) => string): string {
-  return isStaffRole(role) ? t(STAFF_ROLE_LABEL_KEYS[role]) : t('adminReviewerRoleUnknown');
+  return isKnownStaffRole(role) ? t(STAFF_ROLE_LABEL_KEYS[role]) : t('adminReviewerRoleUnknown');
 }
 
 /** "Adil (Developer)", or just "Developer" for an account with no name yet. */

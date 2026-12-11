@@ -121,29 +121,6 @@ describe('reference data client', () => {
     await expect(buildClient().updateLookup('crafts', 'welder', { nameEn: 'a', nameUr: 'b' }, 't')).rejects.toMatchObject({ code: 'STALE' });
   });
 
-  it('reads and saves the role permissions matrix', async () => {
-    const matrix = {
-      roles: [{ code: 'hr', name: 'HR', locked: false, own_role: false }],
-      permissions: [{ code: 'view_job_logs', name: 'View job logs', developer_only: true }],
-      grants: { hr: [] },
-    };
-    const seen = respondWith(200, envelope(matrix));
-    const client = buildClient();
-
-    expect(await client.getRolePermissions()).toEqual({
-      roles: [{ code: 'hr', name: 'HR', locked: false, ownRole: false }],
-      permissions: [{ code: 'view_job_logs', name: 'View job logs', developerOnly: true }],
-      grants: { hr: [] },
-    });
-    await client.setRolePermissions('hr', ['view_candidates']);
-
-    expect(seen[1]).toMatchObject({
-      method: 'PATCH',
-      url: 'http://example.test/api/v1/admin/role_permissions/hr',
-      body: { role_permission: { permission_codes: ['view_candidates'] } },
-    });
-  });
-
   it('reads the checklist and edits a row', async () => {
     const row = {
       id: 12,

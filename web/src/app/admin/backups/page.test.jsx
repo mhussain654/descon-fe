@@ -22,8 +22,8 @@ vi.mock("../../../lib/admin-system-backups-client", () => ({
 // Only `admin`'s mock account carries manage_backups (see
 // shared/auth/staffAuthClient.ts) -- backups are infra-sensitive, not even
 // management/mps see them.
-const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "admin");
-const MANAGEMENT = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "management");
+const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "admin@descon.com");
+const MANAGEMENT = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "management@descon.com");
 
 async function signInAs(account) {
   const client = createMockStaffAuthClient({ delayMs: 0 });

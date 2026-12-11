@@ -12,7 +12,7 @@ vi.mock("../../../../lib/admin-ai-call-operational-settings-client", () => ({
 }));
 
 const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "developer")!;
-const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "hr" && !account.locked && !account.suspended)!;
+const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "hr@descon.com" && !account.locked && !account.suspended)!;
 
 async function signInAs(account: { email: string }) {
   const client = createMockStaffAuthClient({ delayMs: 0 });

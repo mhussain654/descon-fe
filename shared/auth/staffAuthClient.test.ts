@@ -9,8 +9,8 @@ import {
   MOCK_STAFF_PASSWORD,
 } from './staffAuthClient';
 
-const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'admin')!;
-const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'hr' && !account.locked && !account.suspended)!;
+const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'admin@descon.com')!;
+const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'hr@descon.com' && !account.locked && !account.suspended)!;
 const LOCKED = MOCK_STAFF_ACCOUNTS.find((account) => account.locked)!;
 const SUSPENDED = MOCK_STAFF_ACCOUNTS.find((account) => account.suspended)!;
 
@@ -31,7 +31,7 @@ describe('createMockStaffAuthClient', () => {
     const client = createMockStaffAuthClient({ delayMs: 0 });
     const session = await client.signIn({ email: ADMIN.email, password: MOCK_STAFF_PASSWORD });
     expect(session.staffId).toBe(ADMIN.staffId);
-    expect(session.role).toBe('admin');
+    expect(session.role).toBe('super_user');
     expect(session).not.toHaveProperty('accessToken');
     expect(session).not.toHaveProperty('refreshToken');
     expect(new Date(session.expiresAt).getTime()).toBeGreaterThan(Date.now());

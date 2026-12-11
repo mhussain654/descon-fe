@@ -11,8 +11,8 @@ vi.mock("../../../../lib/admin-workflow-stage-call-scripts-client", () => ({
   adminWorkflowStageCallScriptsClient: { listWorkflowStageCallScripts: vi.fn(), updateWorkflowStageCallScript: vi.fn() },
 }));
 
-const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "hr" && !account.locked && !account.suspended)!;
-const FINANCE = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "finance")!;
+const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "hr@descon.com" && !account.locked && !account.suspended)!;
+const FINANCE = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "finance@descon.com")!;
 
 async function signInAs(account: { email: string }) {
   const client = createMockStaffAuthClient({ delayMs: 0 });

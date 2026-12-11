@@ -24,8 +24,8 @@ vi.mock("../../../../../lib/candidate-import-client", () => ({
   },
 }));
 
-const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "hr" && !account.locked && !account.suspended);
-const FINANCE = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "finance");
+const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "hr@descon.com" && !account.locked && !account.suspended);
+const FINANCE = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "finance@descon.com");
 
 async function signInAs(account) {
   const client = createMockStaffAuthClient({ delayMs: 0 });

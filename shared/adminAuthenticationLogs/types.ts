@@ -9,7 +9,7 @@
 // Read-only: how many sign-in codes (OTPs) each candidate was sent, how many
 // times they signed in and when they last used the app, and the same sign-in
 // activity for staff accounts. Web-only.
-import type { StaffRole, StaffStatus } from '../auth/staffTypes';
+import type { StaffStatus } from '../auth/staffTypes';
 import type { CsvExportFile } from '../staffExports/downloadStaffCsv';
 
 /** Signed in to the app now, signed in once but not now, or never. */
@@ -54,7 +54,8 @@ export interface CandidateSignIn {
 export interface StaffSignIn {
   id: string;
   email: string;
-  role: StaffRole;
+  /** A role code: one of StaffRole, or a tier a developer added. */
+  role: string;
   staffState: StaffStatus;
   locked: boolean;
   /** Wrong passwords since the last successful sign-in (also cleared when a lock ends). */

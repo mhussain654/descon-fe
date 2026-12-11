@@ -21,8 +21,8 @@ const VOICES = [
   { id: "voice-3", nameEn: "Old call", voiceId: "100", active: false, updatedAt: "2026-10-20T09:00:00Z" },
 ];
 
-const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "hr" && !account.locked && !account.suspended)!;
-const FINANCE = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "finance")!;
+const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "hr@descon.com" && !account.locked && !account.suspended)!;
+const FINANCE = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "finance@descon.com")!;
 
 async function signInAs(account: { email: string }) {
   const client = createMockStaffAuthClient({ delayMs: 0 });
@@ -52,7 +52,7 @@ function call(overrides: Record<string, unknown> = {}) {
     voice: { voiceId: "538", nameEn: "Upload documents", nameUr: undefined },
     languageCode: "en",
     status: "completed" as const,
-    triggeredBy: { id: "staff-1", role: "hr", name: null },
+    triggeredBy: { id: "staff-1", role: "executive", name: null },
     outcome: "answered" as const,
     outcomeReason: "resolved",
     verificationStatus: "not_applicable" as const,
@@ -238,7 +238,7 @@ describe("CandidateAiCallsCard", () => {
     expect(screen.getByText("Resolved on the call")).toBeInTheDocument();
     expect(screen.getByText(/Answered:/)).toBeInTheDocument();
     expect(screen.getByText(/Completed:/)).toBeInTheDocument();
-    expect(screen.getByText(/Triggered by: HR/)).toBeInTheDocument();
+    expect(screen.getByText(/Triggered by: Executive/)).toBeInTheDocument();
   });
 
   it("makes a callback-required outcome visually prominent, including its reason", async () => {

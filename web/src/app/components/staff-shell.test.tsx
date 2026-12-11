@@ -8,11 +8,11 @@ import { StaffAuthProvider } from '../../contexts/StaffAuthContext';
 import { StaffShell } from './staff-shell';
 import tailwindConfig from '../../../tailwind.config.js';
 
-const FINANCE = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'finance' && !account.locked && !account.suspended)!;
-const MANAGEMENT = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'management')!;
-const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'hr' && !account.locked && !account.suspended)!;
-const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'admin')!;
-const MPS = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'mps')!;
+const FINANCE = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'finance@descon.com' && !account.locked && !account.suspended)!;
+const MANAGEMENT = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'management@descon.com')!;
+const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'hr@descon.com' && !account.locked && !account.suspended)!;
+const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'admin@descon.com')!;
+const MPS = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'mps@descon.com')!;
 const DEVELOPER = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'developer')!;
 
 beforeEach(() => {
@@ -153,6 +153,17 @@ describe('StaffShell sidebar navigation', () => {
     await renderShellAs(DEVELOPER);
 
     expect(await screen.findByRole('link', { name: 'Audit log' })).toHaveAttribute('href', '/admin/audit-log');
+  });
+
+  it('shows Access control to a developer with manage_access_control, never to a Super User handed it', async () => {
+    await renderShellAs(DEVELOPER, ['/'], ['manage_access_control']);
+    expect(await screen.findByRole('link', { name: 'Access control' })).toHaveAttribute('href', '/admin/access-control');
+    cleanup();
+    sessionStorage.clear();
+
+    await renderShellAs(ADMIN, ['/'], ['manage_access_control']);
+    await screen.findAllByRole('link', { name: 'Candidates' });
+    expect(screen.queryByRole('link', { name: 'Access control' })).not.toBeInTheDocument();
   });
 
   it('never renders any Administration-section link for a staff member with none of its permissions', async () => {
@@ -352,7 +363,7 @@ describe('StaffShell account menu', () => {
 
     expect(await screen.findByRole('link', { name: 'Profile' })).toHaveAttribute('href', '/admin/profile');
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
-    expect(screen.getByText('Admin')).toBeInTheDocument();
+    expect(screen.getByText('Super User')).toBeInTheDocument();
   });
 
   it('closes the account menu again on a second click of its own toggle', async () => {

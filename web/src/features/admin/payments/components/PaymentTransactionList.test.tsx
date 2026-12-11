@@ -26,9 +26,9 @@ vi.mock('../../../../lib/admin-payments-client', () => ({
   },
 }));
 
-const FINANCE = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'finance' && !account.locked && !account.suspended)!;
-const MANAGEMENT = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'management')!;
-const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'hr')!;
+const FINANCE = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'finance@descon.com' && !account.locked && !account.suspended)!;
+const MANAGEMENT = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'management@descon.com')!;
+const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'hr@descon.com')!;
 
 async function signedInClient(account: typeof FINANCE) {
   const client = createMockStaffAuthClient({ delayMs: 0 });

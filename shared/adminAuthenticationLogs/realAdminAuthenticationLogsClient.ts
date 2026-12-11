@@ -4,7 +4,7 @@
 // Same shape as realAdminJobLogsClient.ts: authenticatedDataRequest so a 400
 // or 404 reaches the caller intact.
 import type { ApiClient, ApiError } from '../api-client';
-import type { StaffAuthClient, StaffAuthError, StaffRole, StaffStatus } from '../auth/staffTypes';
+import type { StaffAuthClient, StaffAuthError, StaffStatus } from '../auth/staffTypes';
 import { downloadStaffCsv } from '../staffExports/downloadStaffCsv';
 import type {
   AdminAuthenticationLogsClient,
@@ -51,7 +51,7 @@ interface CandidateDetailResponse extends CandidateResponse {
 interface StaffResponse {
   id: string;
   email: string;
-  role: StaffRole;
+  role: string;
   staff_state: StaffStatus;
   locked: boolean;
   failed_attempts: number;

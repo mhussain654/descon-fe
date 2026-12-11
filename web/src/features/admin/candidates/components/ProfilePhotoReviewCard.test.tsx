@@ -11,8 +11,8 @@ vi.mock("../../../../lib/admin-candidates-client", () => ({
   adminCandidateClient: { getCandidate: vi.fn(), decideProfilePhoto: vi.fn() },
 }));
 
-const HR = MOCK_STAFF_ACCOUNTS.find((a) => a.role === "hr")!;
-const FINANCE = MOCK_STAFF_ACCOUNTS.find((a) => a.role === "finance")!;
+const HR = MOCK_STAFF_ACCOUNTS.find((a) => a.email === "hr@descon.com")!;
+const FINANCE = MOCK_STAFF_ACCOUNTS.find((a) => a.email === "finance@descon.com")!;
 const PHOTO_PATH = "/rails/active_storage/blobs/proxy/abc/profile-photo.jpg";
 
 function candidate(profilePhoto: unknown) {

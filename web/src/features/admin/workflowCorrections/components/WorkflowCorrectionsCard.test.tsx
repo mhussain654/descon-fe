@@ -18,7 +18,7 @@ vi.mock('../../../../lib/admin-workflow-corrections-client', () => ({
   },
 }));
 
-const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'admin')!;
+const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'admin@descon.com')!;
 
 function corrections(overrides: Partial<WorkflowCorrections> = {}): WorkflowCorrections {
   return {

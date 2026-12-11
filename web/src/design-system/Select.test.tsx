@@ -37,4 +37,10 @@ describe('Select', () => {
     render(<Select label="Role" options={ROLE_OPTIONS} disabled />);
     expect(screen.getByLabelText('Role')).toBeDisabled();
   });
+
+  it('renders a shorter field for dense rows when fieldSize is sm', () => {
+    render(<Select label="Role" options={ROLE_OPTIONS} fieldSize="sm" />);
+    expect(screen.getByLabelText('Role')).toHaveClass('h-9', 'text-sm');
+    expect(screen.getByLabelText('Role')).not.toHaveClass('h-12');
+  });
 });

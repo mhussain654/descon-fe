@@ -22,8 +22,8 @@ vi.mock("../../../lib/admin-communications-client", () => ({
 // neither view_communications nor manage_communications (see
 // shared/auth/staffAuthClient.ts) -- exactly the kind of gating test
 // AdminAuditLogPage's own test uses HR for.
-const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "hr" && !account.locked && !account.suspended);
-const FINANCE = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "finance");
+const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "hr@descon.com" && !account.locked && !account.suspended);
+const FINANCE = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "finance@descon.com");
 
 async function signInAs(account) {
   const client = createMockStaffAuthClient({ delayMs: 0 });

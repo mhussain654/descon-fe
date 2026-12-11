@@ -7,8 +7,8 @@ import { LanguageProvider } from "../../../../contexts/LanguageContext";
 import { StaffAuthProvider } from "../../../../contexts/StaffAuthContext";
 import type { BulkCallBatch, BulkCallCandidatesResult, RobocallVoice } from "../../../../lib/admin-bulk-calls-client";
 
-export const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "admin")!;
-export const FINANCE = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "finance")!;
+export const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "admin@descon.com")!;
+export const FINANCE = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "finance@descon.com")!;
 
 /** Signs in a mock staff account; `extraPermissions` adds permissions the mock account does not carry (the real backend grants them per role). */
 export async function signInAs(account: { email: string }, extraPermissions: string[] = []) {
@@ -69,7 +69,7 @@ export function batch(overrides: Partial<BulkCallBatch> = {}): BulkCallBatch {
     requestedLimit: 200,
     selectedCount: 200,
     counts: { queued: 150, placed: 40, skipped: 7, failed: 3 },
-    createdBy: { id: "staff-1", role: "admin" },
+    createdBy: { id: "staff-1", role: "super_user" },
     createdAt: "2026-10-18T09:00:00Z",
     ...overrides,
   };

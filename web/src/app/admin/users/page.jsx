@@ -25,14 +25,13 @@ import {
   ValidationMessage,
   toast,
 } from "../../../design-system";
-import { STAFF_ROLE_LABEL_KEYS, STAFF_ROLE_RANK } from "../../../../../shared/auth/staffTypes";
+import { ASSIGNABLE_STAFF_ROLES, STAFF_ROLE_LABEL_KEYS, STAFF_ROLE_RANK, staffRoleRank } from "../../../../../shared/auth/staffTypes";
+import { staffRoleLabel } from "../../../../../shared/staffActors/staffActor";
 import { staffDirectoryClient } from "../../../lib/staff-directory-client";
 import { ShieldCheck, UserCheck, UserPlus, Users } from "lucide-react";
 import { ListSortSelect } from "../../../features/admin/shared/ListFilterHeader";
 
-const ROLES = ["admin", "hr", "mps", "finance", "management"];
 const STATUSES = ["active", "invited", "suspended"];
-const ROLE_LABEL_KEYS = STAFF_ROLE_LABEL_KEYS;
 const STATUS_LABEL_KEYS = {
   active: "staffAdminStatusActive",
   invited: "staffAdminStatusInvited",
@@ -69,8 +68,29 @@ export default function StaffUsersPage() {
   );
 }
 
+/**
+ * The tiers the signed-in staff member may give, from the backend (a tier a developer added comes
+ * with its own name); the built-in tiers until that answers, or if it fails.
+ */
+function useAssignableRoles(t, language) {
+  const rolesQuery = useQuery({
+    queryKey: [STAFF_DIRECTORY_QUERY_KEY, "roles", language],
+    queryFn: () => staffDirectoryClient.listAssignableRoles(),
+  });
+  return useMemo(
+    () =>
+      rolesQuery.data?.length
+        ? rolesQuery.data
+        : ASSIGNABLE_STAFF_ROLES.map((code) => ({ code, name: t(STAFF_ROLE_LABEL_KEYS[code]), rank: STAFF_ROLE_RANK[code] })),
+    [rolesQuery.data, t]
+  );
+}
+
 function StaffUsersContent() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const roles = useAssignableRoles(t, language);
+  const roleName = (code) => roles.find((role) => role.code === code)?.name ?? staffRoleLabel(code, t);
+  const roleRank = (code) => roles.find((role) => role.code === code)?.rank ?? staffRoleRank(code);
   const { session } = useStaffAuth();
   const queryClient = useQueryClient();
 
@@ -81,7 +101,7 @@ function StaffUsersContent() {
 
   const [inviteOpen, setInviteOpen] = useState(false);
   const [roleDialogMember, setRoleDialogMember] = useState(null);
-  const [roleDialogValue, setRoleDialogValue] = useState("hr");
+  const [roleDialogValue, setRoleDialogValue] = useState("executive");
   const [pendingDowngrade, setPendingDowngrade] = useState(null);
   const [suspendTarget, setSuspendTarget] = useState(null);
   const [nameDialogMember, setNameDialogMember] = useState(null);
@@ -146,7 +166,7 @@ function StaffUsersContent() {
       setRoleDialogMember(null);
       return;
     }
-    const isDowngrade = STAFF_ROLE_RANK[roleDialogValue] < STAFF_ROLE_RANK[roleDialogMember.role];
+    const isDowngrade = roleRank(roleDialogValue) < roleRank(roleDialogMember.role);
     if (isDowngrade) {
       // Hand off to the downgrade confirmation dialog rather than stacking
       // it on top of this one -- only one dialog is open at a time.
@@ -194,7 +214,7 @@ function StaffUsersContent() {
     {
       key: "role",
       header: t("staffAdminTableRole"),
-      render: (member) => <Badge tone="neutral">{t(ROLE_LABEL_KEYS[member.role])}</Badge>,
+      render: (member) => <Badge tone="neutral">{roleName(member.role)}</Badge>,
     },
     {
       key: "status",
@@ -260,6 +280,7 @@ function StaffUsersContent() {
               isSubmitting={inviteMutation.isPending}
               error={inviteError}
               canCreateDirectly={session?.role === "developer"}
+              roles={roles}
               t={t}
             />
           </div>
@@ -271,7 +292,7 @@ function StaffUsersContent() {
           <StatTile icon={<Users />} label={t("staffAdminMetricTotal")} value={staff.length} className="border-border border-t-4 border-t-brand bg-brand-subtle/45 text-brand" />
           <StatTile icon={<UserCheck />} label={t("staffAdminMetricActive")} value={staff.filter((member) => member.status === "active").length} className="border-border border-t-4 border-t-success bg-success-subtle/55 text-success-emphasis" />
           <StatTile icon={<UserPlus />} label={t("staffAdminMetricInvited")} value={staff.filter((member) => member.status === "invited").length} className="border-border border-t-4 border-t-info bg-info-subtle/55 text-info-emphasis" />
-          <StatTile icon={<ShieldCheck />} label={t("staffAdminMetricAdmins")} value={staff.filter((member) => member.role === "admin").length} className="border-border border-t-4 border-t-warning bg-warning-subtle/55 text-warning-emphasis" />
+          <StatTile icon={<ShieldCheck />} label={t("staffAdminMetricAdmins")} value={staff.filter((member) => member.role === "super_user").length} className="border-border border-t-4 border-t-warning bg-warning-subtle/55 text-warning-emphasis" />
         </div>
       ) : null}
 
@@ -302,9 +323,9 @@ function StaffUsersContent() {
             <FilterChip selected={roleFilter === null} onClick={() => setRoleFilter(null)}>
               {t("staffAdminFilterAllRoles")}
             </FilterChip>
-            {ROLES.map((role) => (
-              <FilterChip key={role} selected={roleFilter === role} onClick={() => setRoleFilter(role)}>
-                {t(ROLE_LABEL_KEYS[role])}
+            {roles.map((role) => (
+              <FilterChip key={role.code} selected={roleFilter === role.code} onClick={() => setRoleFilter(role.code)}>
+                {role.name}
               </FilterChip>
             ))}
             <FilterChip selected={statusFilter === null} onClick={() => setStatusFilter(null)}>
@@ -359,6 +380,7 @@ function StaffUsersContent() {
         onSave={saveRoleChange}
         isSubmitting={roleMutation.isPending}
         error={roleError}
+        roles={roles}
         t={t}
       />
 
@@ -411,10 +433,10 @@ const MIN_PASSWORD_LENGTH = 12;
  * Invite a staff member by email, or -- developers only -- create the account straight away with a
  * password (no invitation email; the account is active and can sign in at once).
  */
-function InviteDialog({ open, onOpenChange, onInvite, isSubmitting, error, canCreateDirectly, t }) {
+function InviteDialog({ open, onOpenChange, onInvite, isSubmitting, error, canCreateDirectly, roles, t }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState("hr");
+  const [role, setRole] = useState("executive");
   const [direct, setDirect] = useState(false);
   const [password, setPassword] = useState("");
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
@@ -423,7 +445,7 @@ function InviteDialog({ open, onOpenChange, onInvite, isSubmitting, error, canCr
   const reset = () => {
     setName("");
     setEmail("");
-    setRole("hr");
+    setRole("executive");
     setDirect(false);
     setPassword("");
     setPasswordConfirmation("");
@@ -484,7 +506,7 @@ function InviteDialog({ open, onOpenChange, onInvite, isSubmitting, error, canCr
             label={t("staffAdminRoleLabel")}
             value={role}
             onChange={(event) => setRole(event.target.value)}
-            options={ROLES.map((value) => ({ value, label: t(ROLE_LABEL_KEYS[value]) }))}
+            options={roles.map((option) => ({ value: option.code, label: option.name }))}
             disabled={isSubmitting}
           />
           {canCreateDirectly ? (
@@ -591,7 +613,7 @@ function NameDialog({ member, onOpenChange, onSave, isSubmitting, error, t }) {
   );
 }
 
-function RoleDialog({ member, value, onValueChange, onOpenChange, onSave, isSubmitting, error, t }) {
+function RoleDialog({ member, value, onValueChange, onOpenChange, onSave, isSubmitting, error, roles, t }) {
   return (
     <Dialog open={!!member} onOpenChange={onOpenChange}>
       <DialogContent
@@ -605,7 +627,7 @@ function RoleDialog({ member, value, onValueChange, onOpenChange, onSave, isSubm
               label={t("staffAdminRoleLabel")}
               value={value}
               onChange={(event) => onValueChange(event.target.value)}
-              options={ROLES.map((role) => ({ value: role, label: t(ROLE_LABEL_KEYS[role]) }))}
+              options={roles.map((role) => ({ value: role.code, label: role.name }))}
               disabled={isSubmitting}
             />
             {error ? <ValidationMessage tone="error">{error.message}</ValidationMessage> : null}

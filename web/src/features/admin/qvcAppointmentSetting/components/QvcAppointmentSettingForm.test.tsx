@@ -11,8 +11,8 @@ vi.mock("../../../../lib/admin-qvc-appointment-setting-client", () => ({
   adminQvcAppointmentSettingClient: { getQvcAppointmentSetting: vi.fn(), updateQvcAppointmentSetting: vi.fn() },
 }));
 
-const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "admin")!;
-const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "hr" && !account.locked && !account.suspended)!;
+const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "admin@descon.com")!;
+const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "hr@descon.com" && !account.locked && !account.suspended)!;
 
 async function signInAs(account: { email: string }) {
   const client = createMockStaffAuthClient({ delayMs: 0 });

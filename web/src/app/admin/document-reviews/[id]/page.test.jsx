@@ -28,8 +28,8 @@ vi.mock("../../../../lib/admin-document-reviews-client", () => ({
   },
 }));
 
-const ADMIN = MOCK_STAFF_ACCOUNTS.find((a) => a.role === "admin");
-const FINANCE = MOCK_STAFF_ACCOUNTS.find((a) => a.role === "finance");
+const ADMIN = MOCK_STAFF_ACCOUNTS.find((a) => a.email === "admin@descon.com");
+const FINANCE = MOCK_STAFF_ACCOUNTS.find((a) => a.email === "finance@descon.com");
 
 async function signInAs(account) {
   const client = createMockStaffAuthClient({ delayMs: 0 });
@@ -165,7 +165,7 @@ describe("DocumentReviewDetailPage", () => {
               status: "rejected",
               verifiedAt: "2026-08-21T09:00:00Z",
               rejectionReason: "Document is unreadable.",
-              reviewer: { id: "staff-public-id-1", role: "admin", name: null },
+              reviewer: { id: "staff-public-id-1", role: "super_user", name: null },
             }),
           ],
         })
@@ -175,7 +175,7 @@ describe("DocumentReviewDetailPage", () => {
 
       expect(await screen.findByText("Document is unreadable.")).toBeInTheDocument();
       expect(screen.getByText("Reviewed by")).toBeInTheDocument();
-      expect(screen.getByText("Admin", { selector: "dd" })).toBeInTheDocument();
+      expect(screen.getByText("Super User", { selector: "dd" })).toBeInTheDocument();
       expect(screen.queryByText("staff-public-id-1")).not.toBeInTheDocument();
     });
 
@@ -186,7 +186,7 @@ describe("DocumentReviewDetailPage", () => {
             passportDocument({
               status: "verified",
               verifiedAt: "2026-08-21T09:00:00Z",
-              reviewer: { id: "staff-public-id-2", role: "hr", name: null },
+              reviewer: { id: "staff-public-id-2", role: "executive", name: null },
             }),
           ],
         })
@@ -195,7 +195,7 @@ describe("DocumentReviewDetailPage", () => {
       renderAt("/admin/document-reviews/submission-1", client);
 
       expect(await screen.findByText("Approved by")).toBeInTheDocument();
-      expect(screen.getByText("HR")).toBeInTheDocument();
+      expect(screen.getByText("Executive")).toBeInTheDocument();
       expect(screen.queryByText("Reviewed by")).not.toBeInTheDocument();
     });
 
@@ -588,7 +588,7 @@ describe("DocumentReviewDetailPage", () => {
         .mockResolvedValue(
           submissionDetail({
             review: { pendingReview: 0, verified: 1, rejected: 0, requiredTotal: 1, reviewState: "verified" },
-            documents: [passportDocument({ status: "verified", verifiedAt: "2026-08-21T09:00:00Z", reviewer: { id: "staff-1", role: "admin", name: null } })],
+            documents: [passportDocument({ status: "verified", verifiedAt: "2026-08-21T09:00:00Z", reviewer: { id: "staff-1", role: "super_user", name: null } })],
           })
         );
       let resolveVerify;
@@ -605,7 +605,7 @@ describe("DocumentReviewDetailPage", () => {
       expect(screen.getByText("Pending review")).toBeInTheDocument();
 
       resolveVerify({
-        document: passportDocument({ status: "verified", verifiedAt: "2026-08-21T09:00:00Z", reviewer: { id: "staff-1", role: "admin", name: null } }),
+        document: passportDocument({ status: "verified", verifiedAt: "2026-08-21T09:00:00Z", reviewer: { id: "staff-1", role: "super_user", name: null } }),
         submission: { id: "submission-1", review: { pendingReview: 0, verified: 1, rejected: 0, requiredTotal: 1, reviewState: "verified" } },
       });
 

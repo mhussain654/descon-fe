@@ -4,6 +4,7 @@
 // descon-be. Do not add a field here that the backend doesn't actually
 // return; do not guess from the prototype.
 
+import type { StaffRole } from '../auth/staffTypes';
 import type { CandidateDocumentFile } from '../candidateDocuments/types';
 
 /** The four review states the backend can report today (Admin::DocumentReviewQueueParams::REVIEW_STATES). */
@@ -55,7 +56,7 @@ export interface DocumentReviewQueueItem {
 }
 
 /** Known staff role codes (User::STAFF_ROLE_CODES). 'unknown' is the safe fallback for a future role this build doesn't recognize yet -- never rendered as a raw code. */
-export type ReviewerRole = 'admin' | 'hr' | 'mps' | 'finance' | 'management' | 'developer';
+export type ReviewerRole = StaffRole;
 export type ReviewerDisplayRole = ReviewerRole | 'unknown';
 
 /** Who approved or rejected a document: their role (translated client-side) and name (null for an account nobody has named yet). Never their email. */

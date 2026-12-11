@@ -7,6 +7,8 @@
 // candidate_qvc_attempts_controller.rb (merged PR #24, MPS-504/MPS-506). Do
 // not add a field here the backend doesn't actually return.
 
+import type { StaffRole } from '../auth/staffTypes';
+
 export type WorkflowStageStatus = 'completed' | 'current' | 'pending';
 
 export type WorkflowActionType =
@@ -110,8 +112,8 @@ export interface AllowedWorkflowTransitions {
   medicalReportStatus: MedicalReportStatus | null;
 }
 
-/** Known staff role codes (User::STAFF_ROLE_CODES), reusing the exact same vocabulary as shared/adminDocumentReviews/types.ts's ReviewerRole -- this is the same role enum, not a parallel one. */
-export type WorkflowActorRole = 'admin' | 'hr' | 'mps' | 'finance' | 'management' | 'developer';
+/** Known staff role codes (StaffRole), the same vocabulary as shared/adminDocumentReviews/types.ts's ReviewerRole. */
+export type WorkflowActorRole = StaffRole;
 export type WorkflowActorDisplayRole = WorkflowActorRole | 'unknown';
 
 /** Who did it: role (translated client-side) and name (null for an account nobody has named yet). Never their email. */

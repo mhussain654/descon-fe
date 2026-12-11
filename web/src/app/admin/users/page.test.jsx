@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockStaffAuthClient, MOCK_STAFF_ACCOUNTS, MOCK_STAFF_PASSWORD } from "../../../../../shared/auth/staffAuthClient";
 import { LanguageProvider } from "../../../contexts/LanguageContext";
 import { StaffAuthProvider } from "../../../contexts/StaffAuthContext";
@@ -15,21 +15,22 @@ vi.mock("../../../lib/staff-directory-client", () => ({
     updateStaffName: vi.fn(),
     updateStaffRole: vi.fn(),
     updateStaffStatus: vi.fn(),
+    listAssignableRoles: vi.fn(),
   },
 }));
 
-const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "admin");
+const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "admin@descon.com");
 const DEVELOPER = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "developer");
-const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "hr" && !account.locked && !account.suspended);
+const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "hr@descon.com" && !account.locked && !account.suspended);
 
 /** Real-backend-shaped fixtures (Users::SummarySerializer): id/email/role/staff_state/active/created_at, no name -- matches shared/staffAdmin/types.ts exactly. */
 function seedStaff() {
   return [
-    { id: "staff_admin_1", email: "admin@descon.com", role: "admin", status: "active", createdAt: "2026-06-01T00:00:00Z" },
-    { id: "staff_hr_1", name: "Bilal Ahmed", email: "hr@descon.com", role: "hr", status: "active", createdAt: "2026-06-05T00:00:00Z" },
-    { id: "staff_finance_1", email: "finance@descon.com", role: "finance", status: "active", createdAt: "2026-06-10T00:00:00Z" },
-    { id: "staff_invited_1", email: "hamza.haroon@descon.com", role: "hr", status: "invited", createdAt: "2026-08-30T00:00:00Z" },
-    { id: "staff_suspended_1", email: "zara.zaidi@descon.com", role: "finance", status: "suspended", createdAt: "2026-05-01T00:00:00Z" },
+    { id: "staff_admin_1", email: "admin@descon.com", role: "super_user", status: "active", createdAt: "2026-06-01T00:00:00Z" },
+    { id: "staff_hr_1", name: "Bilal Ahmed", email: "hr@descon.com", role: "executive", status: "active", createdAt: "2026-06-05T00:00:00Z" },
+    { id: "staff_finance_1", email: "finance@descon.com", role: "executive", status: "active", createdAt: "2026-06-10T00:00:00Z" },
+    { id: "staff_invited_1", email: "hamza.haroon@descon.com", role: "executive", status: "invited", createdAt: "2026-08-30T00:00:00Z" },
+    { id: "staff_suspended_1", email: "zara.zaidi@descon.com", role: "executive", status: "suspended", createdAt: "2026-05-01T00:00:00Z" },
   ];
 }
 
@@ -66,7 +67,39 @@ describe("StaffUsersPage", () => {
     vi.mocked(staffDirectoryClient.inviteStaff).mockReset();
     vi.mocked(staffDirectoryClient.updateStaffRole).mockReset();
     vi.mocked(staffDirectoryClient.updateStaffStatus).mockReset();
+    vi.mocked(staffDirectoryClient.listAssignableRoles).mockReset();
+    vi.mocked(staffDirectoryClient.listAssignableRoles).mockResolvedValue([]);
     sessionStorage.clear();
+  });
+
+  beforeEach(() => {
+    vi.mocked(staffDirectoryClient.listAssignableRoles).mockResolvedValue([]);
+  });
+
+  it("offers a tier a developer added, by its own name, and moves someone into it", async () => {
+    staffDirectoryClient.listAssignableRoles.mockResolvedValue([
+      { code: "super_user", name: "Super User", rank: 80 },
+      { code: "business_unit_admin", name: "Business Unit Admin", rank: 60 },
+      { code: "team_lead", name: "Team lead", rank: 50 },
+      { code: "executive", name: "Executive", rank: 40 },
+    ]);
+    staffDirectoryClient.listStaff.mockResolvedValue([
+      ...seedStaff(),
+      { id: "staff_lead_1", email: "lead@descon.com", role: "team_lead", status: "active", createdAt: "2026-07-01T00:00:00Z" },
+    ]);
+    staffDirectoryClient.updateStaffRole.mockResolvedValue({ ...seedStaff()[2], role: "team_lead" });
+    const client = await signInAs(ADMIN);
+    await renderUsersPage(client);
+
+    expect(await within(tableRowFor("lead@descon.com")).findByText("Team lead")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Team lead" })).toBeInTheDocument();
+
+    fireEvent.click(within(tableRowFor("finance@descon.com")).getByRole("button", { name: "Change role" }));
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "team_lead" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(screen.queryByText("Confirm role downgrade")).not.toBeInTheDocument();
+    await waitFor(() => expect(staffDirectoryClient.updateStaffRole).toHaveBeenCalledWith("staff_finance_1", "team_lead"));
   });
 
   it("lists the seeded staff with role and status", async () => {
@@ -114,14 +147,14 @@ describe("StaffUsersPage", () => {
   });
 
   it("redirects an admin-*role* staff member who lacks the manage_staff_users *permission* -- role alone never grants access", async () => {
-    // A hand-rolled fake, not the mock (which always pairs role:'admin'
+    // A hand-rolled fake, not the mock (which always pairs role:'super_user'
     // with manage_staff_users) -- this is the only way to prove the guard
     // checks the backend-issued permission, not the role string.
     const adminWithoutPermission = {
       signIn: async () => ({
         staffId: "staff-odd",
         email: "admin-without-permission@descon.com",
-        role: "admin",
+        role: "super_user",
         permissions: [],
         expiresAt: new Date(Date.now() + 60_000).toISOString(),
       }),
@@ -172,7 +205,7 @@ describe("StaffUsersPage", () => {
       id: "staff_new_1",
       name: "New Person",
       email: "new.person@descon.com",
-      role: "hr",
+      role: "executive",
       status: "invited",
       createdAt: new Date().toISOString(),
     };
@@ -191,14 +224,14 @@ describe("StaffUsersPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send invite" }));
 
     await waitFor(() => expect(screen.getByText("new.person@descon.com")).toBeInTheDocument());
-    expect(staffDirectoryClient.inviteStaff).toHaveBeenCalledWith({ name: "New Person", email: "new.person@descon.com", role: "hr" });
+    expect(staffDirectoryClient.inviteStaff).toHaveBeenCalledWith({ name: "New Person", email: "new.person@descon.com", role: "executive" });
     expect(screen.getByText("New Person")).toBeInTheDocument();
     // The invite dialog itself closed on success.
     expect(screen.queryByText("Invite staff member")).not.toBeInTheDocument();
   });
 
   it("lets a developer create an account directly with a password, and never offers it to an admin", async () => {
-    const created = { id: "staff_new_2", name: "Direct Person", email: "direct@descon.com", role: "hr", status: "active", createdAt: new Date().toISOString() };
+    const created = { id: "staff_new_2", name: "Direct Person", email: "direct@descon.com", role: "executive", status: "active", createdAt: new Date().toISOString() };
     staffDirectoryClient.listStaff.mockResolvedValue(seedStaff());
     staffDirectoryClient.inviteStaff.mockResolvedValue(created);
 
@@ -229,7 +262,7 @@ describe("StaffUsersPage", () => {
       expect(staffDirectoryClient.inviteStaff).toHaveBeenCalledWith({
         name: "Direct Person",
         email: "direct@descon.com",
-        role: "hr",
+        role: "executive",
         password: "Direct-Account-9",
         passwordConfirmation: "Direct-Account-9",
       })
@@ -305,7 +338,7 @@ describe("StaffUsersPage", () => {
     staffDirectoryClient.updateStaffStatus.mockResolvedValue({
       id: "staff_invited_1",
       email: "hamza.haroon@descon.com",
-      role: "hr",
+      role: "executive",
       status: "suspended",
       createdAt: "2026-08-30T00:00:00Z",
     });
@@ -332,7 +365,7 @@ describe("StaffUsersPage", () => {
     await renderUsersPage(client);
 
     fireEvent.click(within(tableRowFor("hr@descon.com")).getByRole("button", { name: "Change role" }));
-    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "hr" } });
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "executive" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(staffDirectoryClient.updateStaffRole).not.toHaveBeenCalled();
@@ -344,7 +377,7 @@ describe("StaffUsersPage", () => {
     staffDirectoryClient.updateStaffRole.mockResolvedValue({
       id: "staff_finance_1",
       email: "finance@descon.com",
-      role: "admin",
+      role: "super_user",
       status: "active",
       createdAt: "2026-06-10T00:00:00Z",
     });
@@ -352,12 +385,12 @@ describe("StaffUsersPage", () => {
     await renderUsersPage(client);
 
     fireEvent.click(within(tableRowFor("finance@descon.com")).getByRole("button", { name: "Change role" }));
-    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "admin" } });
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "super_user" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(screen.queryByText("Confirm role downgrade")).not.toBeInTheDocument();
     await waitFor(() => {
-      expect(staffDirectoryClient.updateStaffRole).toHaveBeenCalledWith("staff_finance_1", "admin");
+      expect(staffDirectoryClient.updateStaffRole).toHaveBeenCalledWith("staff_finance_1", "super_user");
     });
   });
 
@@ -367,7 +400,7 @@ describe("StaffUsersPage", () => {
     // finance to admin (an upgrade, immediate, no confirmation), then demote
     // them back, which *is* a genuine downgrade. The signed-in admin's own
     // row hides actions entirely, so it can't be used for either step.
-    const financeAsAdmin = { id: "staff_finance_1", email: "finance@descon.com", role: "admin", status: "active", createdAt: "2026-06-10T00:00:00Z" };
+    const financeAsAdmin = { id: "staff_finance_1", email: "finance@descon.com", role: "super_user", status: "active", createdAt: "2026-06-10T00:00:00Z" };
     staffDirectoryClient.listStaff
       .mockResolvedValueOnce(seedStaff())
       .mockResolvedValue(seedStaff().map((member) => (member.id === "staff_finance_1" ? financeAsAdmin : member)));
@@ -377,14 +410,14 @@ describe("StaffUsersPage", () => {
     await renderUsersPage(client);
 
     fireEvent.click(within(tableRowFor("finance@descon.com")).getByRole("button", { name: "Change role" }));
-    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "admin" } });
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "super_user" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    await waitFor(() => expect(staffDirectoryClient.updateStaffRole).toHaveBeenCalledWith("staff_finance_1", "admin"));
-    await waitFor(() => expect(within(tableRowFor("finance@descon.com")).getByText("Admin")).toBeInTheDocument());
+    await waitFor(() => expect(staffDirectoryClient.updateStaffRole).toHaveBeenCalledWith("staff_finance_1", "super_user"));
+    await waitFor(() => expect(within(tableRowFor("finance@descon.com")).getByText("Super User")).toBeInTheDocument());
 
     fireEvent.click(within(tableRowFor("finance@descon.com")).getByRole("button", { name: "Change role" }));
-    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "hr" } });
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "executive" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(screen.getByText("Confirm role downgrade")).toBeInTheDocument();
@@ -393,7 +426,7 @@ describe("StaffUsersPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
     await waitFor(() => {
-      expect(staffDirectoryClient.updateStaffRole).toHaveBeenCalledWith("staff_finance_1", "hr");
+      expect(staffDirectoryClient.updateStaffRole).toHaveBeenCalledWith("staff_finance_1", "executive");
     });
     expect(screen.queryByText("Confirm role downgrade")).not.toBeInTheDocument();
   });

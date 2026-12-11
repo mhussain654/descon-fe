@@ -2,7 +2,6 @@
 // descon-be's openapi.yaml. Web-only.
 //   Countries/projects/crafts: GET ?include_retired=true, POST, PATCH /{code},
 //     POST /{code}/retirement, POST /{code}/restoration, DELETE /{code}
-//   Role permissions:          GET /admin/role_permissions, PATCH /admin/role_permissions/{role_code}
 //   Document checklists:       GET/POST /admin/document_requirements, PATCH /admin/document_requirements/{id}
 //   Workflow stages:           GET /admin/workflow_stages, PATCH /admin/workflow_stages/{code}
 //   Mobilization processes:    GET /admin/mobilization_processes (read-only)
@@ -45,15 +44,6 @@ export interface ReferenceDataError {
   code: ReferenceDataErrorCode;
   message?: string;
   field?: string;
-}
-
-export interface RolePermissionsMatrix {
-  /** `locked`: the developer role, which always has every permission. `ownRole`: the signed-in staff member's own role, which they cannot change. */
-  roles: Array<{ code: string; name: string; locked: boolean; ownRole: boolean }>;
-  /** `developerOnly`: the developer role's by default; it can still be given to any role. */
-  permissions: Array<{ code: string; name: string; developerOnly: boolean }>;
-  /** role code -> granted permission codes */
-  grants: Record<string, string[]>;
 }
 
 export type RequirementLevel = 'required' | 'optional' | 'not_applicable';
@@ -172,8 +162,6 @@ export interface ReferenceDataClient {
   retireLookup(kind: LookupKind, code: string): Promise<LookupRecord>;
   restoreLookup(kind: LookupKind, code: string): Promise<LookupRecord>;
   deleteLookup(kind: LookupKind, code: string): Promise<void>;
-  getRolePermissions(): Promise<RolePermissionsMatrix>;
-  setRolePermissions(roleCode: string, permissionCodes: string[]): Promise<RolePermissionsMatrix>;
   getChecklist(): Promise<ChecklistData>;
   createRequirement(input: ChecklistRequirementCreateInput): Promise<ChecklistRequirement>;
   updateRequirement(id: string, input: ChecklistRequirementInput, expectedUpdatedAt: string): Promise<ChecklistRequirement>;

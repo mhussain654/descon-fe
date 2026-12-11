@@ -18,7 +18,7 @@ vi.mock("../../../lib/admin-job-logs-client", () => ({
 
 // Only the developer mock account carries view_job_logs (shared/auth/staffAuthClient.ts).
 const DEVELOPER = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "developer");
-const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "admin");
+const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "admin@descon.com");
 
 const JOB_CLASSES = ["CandidateSms::DeliveryJob", "Payments::IssueFeeVoucherJob"];
 

@@ -27,7 +27,7 @@ vi.mock('../../../../lib/candidate-import-client', () => ({
 window.URL.createObjectURL = vi.fn(() => 'blob:mock-error-export-url');
 window.URL.revokeObjectURL = vi.fn();
 
-const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.role === 'hr' && !account.locked && !account.suspended)!;
+const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'hr@descon.com' && !account.locked && !account.suspended)!;
 
 async function signedInClient() {
   const client = createMockStaffAuthClient({ delayMs: 0 });
@@ -64,7 +64,7 @@ function batchPayload(overrides: Record<string, unknown> = {}) {
     skippedRows: 0,
     committedRows: 2,
     importedRows: 2,
-    importedBy: { id: 'staff-1', role: 'hr', name: 'Sana' },
+    importedBy: { id: 'staff-1', role: 'executive', name: 'Sana' },
     errorCode: null,
     expiresAt: null,
     processedAt: '2026-08-26T09:35:00Z',
@@ -95,7 +95,7 @@ describe('CandidateImportDetail', () => {
     expect(screen.getByText('Imported')).toBeInTheDocument();
     expect(screen.getAllByText('2').length).toBeGreaterThan(0);
     expect(screen.getByText('Imported by')).toBeInTheDocument();
-    expect(screen.getByText('Sana (HR)')).toBeInTheDocument();
+    expect(screen.getByText('Sana (Executive)')).toBeInTheDocument();
     expect(candidateImportClient.getImportBatch).toHaveBeenCalledWith('import-1');
   });
 

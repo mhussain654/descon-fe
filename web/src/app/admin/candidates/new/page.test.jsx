@@ -19,8 +19,8 @@ vi.mock("../../../../lib/admin-candidates-client", () => ({
   },
 }));
 
-const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "hr");
-const MPS = MOCK_STAFF_ACCOUNTS.find((account) => account.role === "mps");
+const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "hr@descon.com");
+const MPS = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "mps@descon.com");
 
 async function renderAs(account) {
   const client = createMockStaffAuthClient({ delayMs: 0 });

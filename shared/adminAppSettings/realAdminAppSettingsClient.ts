@@ -35,6 +35,7 @@ const SWITCH_FIELDS: Record<AppFeatureSwitch, string> = {
   bulkCalls: 'bulk_calls',
   documentOcr: 'document_ocr',
   documentIdentityCheck: 'document_identity_check',
+  accessScoping: 'access_scoping',
 };
 
 type AdminAppSettingsResponse = Record<string, unknown> & {
