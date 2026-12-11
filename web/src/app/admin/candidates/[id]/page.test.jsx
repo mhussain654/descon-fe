@@ -12,6 +12,7 @@ import { adminCandidateAiCallsClient } from "../../../../lib/admin-candidate-ai-
 import { adminBulkCallsClient } from "../../../../lib/admin-bulk-calls-client";
 import { adminAuthenticationLogsClient } from "../../../../lib/admin-authentication-logs-client";
 import { adminCandidateOtpsClient } from "../../../../lib/admin-candidate-otps-client";
+import { adminUploadedDocumentsClient } from "../../../../lib/admin-uploaded-documents-client";
 import CandidateDetailsPage from "./page";
 
 // Document verification's own role-gating (previously tested against this
@@ -213,11 +214,14 @@ describe("CandidateDetailsPage", () => {
     expect(screen.queryByRole("tab", { name: "AI calls" })).not.toBeInTheDocument();
   });
 
-  it("shows a developer what the candidate uploaded, submitted or not, on the Documents tab", async () => {
+  it("shows a developer what the candidate uploaded but has not submitted yet, on the Documents tab", async () => {
+    vi.mocked(adminUploadedDocumentsClient.listUploadedDocuments).mockResolvedValueOnce([
+      { id: "doc-1", documentType: { code: "passport", name: "Passport" }, status: "uploaded", submitted: false, uploadedAt: null, files: [] },
+    ]);
     await renderPage(DEVELOPER);
     fireEvent.click(await screen.findByRole("tab", { name: "Documents" }));
 
-    expect(await screen.findByText("Uploaded documents")).toBeInTheDocument();
+    expect(await screen.findByText("Uploaded, not submitted yet")).toBeInTheDocument();
   });
 
   it("keeps uploaded documents from staff who are not developers", async () => {
@@ -225,7 +229,7 @@ describe("CandidateDetailsPage", () => {
     fireEvent.click(await screen.findByRole("tab", { name: "Documents" }));
 
     expect(await screen.findByText("No document submissions yet.")).toBeInTheDocument();
-    expect(screen.queryByText("Uploaded documents")).not.toBeInTheDocument();
+    expect(screen.queryByText("Uploaded, not submitted yet")).not.toBeInTheDocument();
   });
 
   it("shows a developer the candidate's sign-ins and OTPs on the Sign-ins tab", async () => {
