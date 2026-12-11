@@ -7,7 +7,19 @@ import { formatNumber } from '../../../../../../shared/i18n/locale';
 import { interpolate } from '../../../../../../shared/i18n/interpolate';
 import type { TranslationKey } from '../../../../../../shared/i18n/translations';
 import { useLanguage } from '../../../../contexts/LanguageContext';
-import { Button, Card, DataTable, EmptyState, Input, Pagination, Select, toast, ValidationMessage, type DataTableColumn } from '../../../../design-system';
+import {
+  Button,
+  Card,
+  DataTable,
+  EmptyState,
+  Input,
+  MultiSelect,
+  Pagination,
+  Select,
+  toast,
+  ValidationMessage,
+  type DataTableColumn,
+} from '../../../../design-system';
 import type { CandidateSet, DocumentDownloadCandidate, DocumentDownloadFilters, DocumentSet, DocumentStatusFilter, SetTotals } from '../../../../lib/admin-document-downloads-client';
 import { QueryStateView } from '../../bulkCalls/components/QueryStateView';
 import { useRunningCampaign } from '../../campaigns/hooks/useCampaigns';
@@ -98,6 +110,8 @@ function addSizes(rows: DocumentDownloadCandidate[]): Record<DocumentSet, SetTot
  * or everyone with empty folders for the rest. Past the server's per-ZIP limit
  * the server splits the list into parts, one ZIP each; the page says how many.
  * A started request calls `onStarted`, which takes the page to the Downloads tab.
+ * The Document types choice (the server's list; none chosen means every type)
+ * narrows what goes in the ZIP for everyone chosen, and the sizes shown with it.
  */
 export function CandidatePicker({ onStarted }: { onStarted?: () => void }) {
   const { t, language } = useLanguage();
@@ -129,6 +143,11 @@ export function CandidatePicker({ onStarted }: { onStarted?: () => void }) {
   const choose = (patch: Omit<DocumentDownloadFilters, 'search'>) => {
     setChoices((current) => ({ ...current, ...patch }));
     setPage(1);
+    setTicked(new Map());
+  };
+  // The list stays the same, but the ticked rows' sizes no longer match, so ticks are cleared.
+  const chooseTypes = (documentTypeCodes: string[]) => {
+    setChoices((current) => ({ ...current, documentTypeCodes: documentTypeCodes.length ? documentTypeCodes : undefined }));
     setTicked(new Map());
   };
   const toggle = (row: DocumentDownloadCandidate) =>
@@ -280,6 +299,19 @@ export function CandidatePicker({ onStarted }: { onStarted?: () => void }) {
             value={choices.documentStatus ?? ''}
             onChange={(event) => choose({ documentStatus: (event.target.value || undefined) as DocumentStatusFilter | undefined })}
             options={STATUS_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) }))}
+          />
+          <MultiSelect
+            label={t('adminDocumentDownloadsTypesLabel')}
+            options={(data?.documentTypes ?? []).map((type) => ({ value: type.code, label: type.name }))}
+            value={choices.documentTypeCodes ?? []}
+            onChange={chooseTypes}
+            placeholder={t('adminDocumentDownloadsAllTypes')}
+            countLabel={(selected) => interpolate(t('adminDocumentDownloadsTypesSelected'), { count: number(selected) })}
+            searchPlaceholder={t('adminDocumentDownloadsTypesSearch')}
+            noMatchText={t('adminDocumentDownloadsTypesNoMatch')}
+            emptyText={t('adminDocumentDownloadsTypesEmpty')}
+            clearLabel={t('adminDocumentDownloadsTypesClear')}
+            helperText={t('adminDocumentDownloadsTypesHint')}
           />
         </div>
       </Card>

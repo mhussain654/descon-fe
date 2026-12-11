@@ -63,13 +63,18 @@ describe('admin document downloads client', () => {
           verified: { candidate_count: 60, file_count: 500, byte_size: 7000 },
         },
         limits: { max_candidates: 200, max_parts: 10, seconds_per_file: 0.5, bytes_per_second: 2097152, kept_for_hours: 48 },
+        document_types: [{ code: 'passport', name: 'Passport' }, { code: 'pcc', name: 'PCC' }],
       }
     );
 
-    const page = await client.listCandidates({ search: ' Ahmed ', craftCode: 'mason', documentStatus: 'pending' }, 2);
+    const page = await client.listCandidates(
+      { search: ' Ahmed ', craftCode: 'mason', documentStatus: 'pending', documentTypeCodes: ['passport', 'pcc'] },
+      2
+    );
 
     expect(calls[0].path).toBe(
-      '/admin/document_downloads/candidates?search=Ahmed&filter[craft_code]=mason&filter[document_status]=pending&page[number]=2&page[size]=50'
+      '/admin/document_downloads/candidates?search=Ahmed&filter[craft_code]=mason&filter[document_status]=pending' +
+        '&document_type_codes[]=passport&document_type_codes[]=pcc&page[number]=2&page[size]=50'
     );
     expect(calls[0].options?.headers).toEqual({ Authorization: 'Bearer token', 'X-Locale': 'ur' });
     expect(page).toEqual({
@@ -93,6 +98,10 @@ describe('admin document downloads client', () => {
         verified: { candidateCount: 60, fileCount: 500, byteSize: 7000 },
       },
       limits: { maxCandidates: 200, maxParts: 10, secondsPerFile: 0.5, bytesPerSecond: 2097152, keptForHours: 48 },
+      documentTypes: [
+        { code: 'passport', name: 'Passport' },
+        { code: 'pcc', name: 'PCC' },
+      ],
     });
   });
 
@@ -119,7 +128,11 @@ describe('admin document downloads client', () => {
       requestedBy: { id: 'u-1', role: 'developer', name: 'Adil' },
       byteSize: undefined,
       expiresAt: undefined,
+      documentTypes: [],
     });
+    expect(toDocumentDownload({ ...DOWNLOAD, document_types: [{ code: 'gamca_medical', name: 'Gamca medical' }] }).documentTypes).toEqual([
+      { code: 'gamca_medical', name: 'Gamca medical' },
+    ]);
     expect(toDocumentDownload({ ...DOWNLOAD, status: 'unheard_of', document_set: 'odd' })).toMatchObject({ status: 'failed', documentSet: 'all' });
     expect(toDocumentDownload(DOWNLOAD).groupId).toBe('d-1');
     expect(toDocumentDownload({ ...DOWNLOAD, candidate_set: 'everyone', group_id: 'g-1', part_number: 2, part_count: 3 })).toMatchObject({
@@ -162,16 +175,24 @@ describe('admin document downloads client', () => {
     await client.create({
       documentSet: 'verified',
       candidateSet: 'with_documents',
-      filters: { search: ' 35202 ', stageCode: 'verified', countryCode: 'qatar', craftCode: 'mason', documentStatus: 'verified' },
+      filters: {
+        search: ' 35202 ',
+        stageCode: 'verified',
+        countryCode: 'qatar',
+        craftCode: 'mason',
+        documentStatus: 'verified',
+        documentTypeCodes: ['passport', 'signature'],
+      },
       idempotencyKey: 'key-2',
     });
-    await client.create({ documentSet: 'all', candidateSet: 'with_documents', filters: { search: '  ' }, idempotencyKey: 'key-3' });
+    await client.create({ documentSet: 'all', candidateSet: 'with_documents', filters: { search: '  ', documentTypeCodes: [] }, idempotencyKey: 'key-3' });
 
     expect(calls.map((call) => call.body)).toEqual([
       {
         document_download: {
           document_set: 'verified',
           candidate_set: 'with_documents',
+          document_type_codes: ['passport', 'signature'],
           search: '35202',
           filter: { status: 'verified', country_code: 'qatar', craft_code: 'mason', document_status: 'verified' },
         },
