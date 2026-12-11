@@ -24,14 +24,18 @@ const rememberAnswer = () =>
     // Worst case the pop-up is shown once more.
   });
 
+/** The platform the server sends this phone's pushes through. */
+const devicePlatform = () => (Platform.OS === 'ios' ? 'ios' : 'android');
+
 /**
- * Whether asking can still bring up Android's question. The library also says
- * "cannot ask again" for a question the candidate closed without answering,
- * which Android will show again.
+ * Whether asking can still bring up the phone's question. On Android the
+ * library also says "cannot ask again" for a question the candidate closed
+ * without answering, which Android will show again. An iPhone asks only once,
+ * so there the library's answer is final.
  */
 async function canStillAsk({ canAskAgain }: { canAskAgain: boolean }) {
   if (canAskAgain) return true;
-  if (Number(Platform.Version) < FIRST_ASKING_ANDROID) return false;
+  if (Platform.OS !== 'android' || Number(Platform.Version) < FIRST_ASKING_ANDROID) return false;
   return !(await AsyncStorage.getItem(PUSH_ANSWERED_KEY));
 }
 
@@ -40,13 +44,14 @@ async function canStillAsk({ canAskAgain }: { canAskAgain: boolean }) {
  * have notifications switched on, again if the language changes.
  *
  * Until notifications are allowed, our explanation is shown each time the app is
- * opened: Allow goes on to Android's own question, Not now waits for the next
+ * opened: Allow goes on to the phone's own question, Not now waits for the next
  * opening. After two refusals of its question Android stops asking, and then
- * neither is shown; closing the question unanswered is not a refusal. When the server has switched the explanation off, Android
+ * neither is shown; closing the question unanswered is not a refusal. An iPhone
+ * stops asking after the first refusal. When the server has switched the explanation off, Android
  * is asked straight away, once. A candidate who later allows notifications in
  * the phone's settings is picked up on their next return to the app.
  *
- * A failure (offline, no Google Play services) is silent and tried again on
+ * A failure (offline, no Google Play services, no Apple push service) is silent and tried again on
  * the next return to the app: the same news is in the app's notification list.
  */
 export function usePushRegistration(push: PushModule) {
@@ -65,7 +70,12 @@ export function usePushRegistration(push: PushModule) {
 
   const send = useCallback(
     async (token: string) => {
-      await candidateNotificationsClient.registerPushDevice(await getAccessToken(), token, language === 'ur' ? 'ur' : 'en');
+      await candidateNotificationsClient.registerPushDevice(
+        await getAccessToken(),
+        token,
+        devicePlatform(),
+        language === 'ur' ? 'ur' : 'en'
+      );
       registeredLanguage.current = language;
     },
     [getAccessToken, language]
@@ -105,11 +115,13 @@ export function usePushRegistration(push: PushModule) {
   const register = useCallback(async () => {
     if (registeredLanguage.current === language) return;
     try {
-      // Android shows its permission question only once a channel exists.
-      await push.setNotificationChannelAsync(CHANNEL_ID, {
-        name: channelName,
-        importance: push.AndroidImportance.HIGH,
-      });
+      // Android shows its permission question only once a channel exists. iPhones have no channels.
+      if (Platform.OS === 'android') {
+        await push.setNotificationChannelAsync(CHANNEL_ID, {
+          name: channelName,
+          importance: push.AndroidImportance.HIGH,
+        });
+      }
       const permission = await push.getPermissionsAsync();
       if (permission.granted) {
         // Turning them off later in the phone's settings is then the candidate's choice.

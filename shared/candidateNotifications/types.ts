@@ -44,6 +44,6 @@ export interface CandidateNotificationsClient {
   list(accessToken: string): Promise<CandidateNotificationList>;
   markRead(accessToken: string, id: string): Promise<void>;
   markAllRead(accessToken: string): Promise<void>;
-  /** Tells the server where to send this phone's push notifications (Android only), and in which language. */
-  registerPushDevice(accessToken: string, token: string, locale: 'en' | 'ur'): Promise<void>;
+  /** Tells the server where to send this phone's push notifications, through which platform and in which language. */
+  registerPushDevice(accessToken: string, token: string, platform: 'android' | 'ios', locale: 'en' | 'ur'): Promise<void>;
 }

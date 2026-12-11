@@ -122,7 +122,7 @@ describe('push registration', () => {
   it('sends the phone to the server when notifications are already allowed', async () => {
     render(ui());
 
-    await waitFor(() => expect(registerPushDevice).toHaveBeenCalledWith('access-token', 'device-token', 'en'));
+    await waitFor(() => expect(registerPushDevice).toHaveBeenCalledWith('access-token', 'device-token', 'android', 'en'));
     expect(push.setNotificationChannelAsync).toHaveBeenCalledWith('default', {
       name: 'notificationsTitle',
       importance: 4,
@@ -139,7 +139,7 @@ describe('push registration', () => {
     await settle();
 
     expect(registerPushDevice).toHaveBeenCalledTimes(2);
-    expect(registerPushDevice).toHaveBeenLastCalledWith('access-token', 'device-token', 'ur');
+    expect(registerPushDevice).toHaveBeenLastCalledWith('access-token', 'device-token', 'android', 'ur');
   });
 
   it('words the pop-up as the server says, in the app’s language', async () => {
@@ -192,7 +192,7 @@ describe('push registration', () => {
 
     fireEvent.press(screen.getByText('pushPermissionAllow'));
 
-    await waitFor(() => expect(registerPushDevice).toHaveBeenCalledWith('access-token', 'device-token', 'en'));
+    await waitFor(() => expect(registerPushDevice).toHaveBeenCalledWith('access-token', 'device-token', 'android', 'en'));
     expect(screen.queryByText('pushPermissionBody')).toBeNull();
   });
 
@@ -348,7 +348,7 @@ describe('push registration', () => {
 
     await act(async () => replaced({ type: 'android', data: 'new-token' }));
 
-    expect(registerPushDevice).toHaveBeenLastCalledWith('access-token', 'new-token', 'en');
+    expect(registerPushDevice).toHaveBeenLastCalledWith('access-token', 'new-token', 'android', 'en');
   });
 
   it.each([
@@ -373,8 +373,38 @@ describe('push registration', () => {
     expect(push.clearLastNotificationResponse).toHaveBeenCalled();
   });
 
-  it('does nothing on iOS', async () => {
-    Platform.OS = 'ios';
+  describe('on an iPhone', () => {
+    beforeEach(() => {
+      Platform.OS = 'ios';
+      androidVersion('17.4' as never);
+      push.getDevicePushTokenAsync.mockResolvedValue({ type: 'ios', data: 'apple-token' } as never);
+    });
+
+    it('registers its Apple token as an iPhone, without an Android channel', async () => {
+      render(ui());
+
+      await waitFor(() => expect(registerPushDevice).toHaveBeenCalledWith('access-token', 'apple-token', 'ios', 'en'));
+      expect(push.setNotificationChannelAsync).not.toHaveBeenCalled();
+    });
+
+    it('shows the pop-up until the candidate answers the iPhone’s question', async () => {
+      push.getPermissionsAsync.mockResolvedValue(permission(false, true));
+      render(ui());
+
+      expect(await screen.findByText('pushPermissionBody')).toBeTruthy();
+    });
+
+    it('shows nothing once the iPhone’s question was refused, as iOS asks only once', async () => {
+      push.getPermissionsAsync.mockResolvedValue(permission(false, false));
+      render(ui());
+      await settle();
+
+      expect(screen.queryByText('pushPermissionBody')).toBeNull();
+    });
+  });
+
+  it('does nothing on the web', async () => {
+    Platform.OS = 'web';
     render(ui());
     await settle();
 
