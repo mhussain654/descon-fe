@@ -13,7 +13,7 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.mps.connect",
+      "bundleIdentifier": "com.descon.mpsconnect",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }

@@ -1,7 +1,12 @@
 # iOS release (App Store)
 
-The candidate app ships to iPhones from the same Expo project as Android
-(bundle ID `com.mps.connect`). iPhone only: `supportsTablet` is false.
+The candidate app ships to iPhones from the same Expo project as Android.
+iPhone only: `supportsTablet` is false.
+
+The iPhone bundle ID is `com.descon.mpsconnect`, not Android's
+`com.mps.connect`: Apple reports `com.mps.connect` as unavailable (held by
+another Apple account or previously used), and bundle IDs are unique across
+all Apple developers. Candidates never see either ID.
 
 ## Build in the cloud, not locally
 
@@ -27,7 +32,7 @@ The `production` submit profile uses the App Store Connect API key (team key
 "EAS Submit", App Manager). Its `.p8` file is not in git: put it at
 `mobile/credentials/ios/AuthKey_TQJPGUPL85.p8` (the folder and `*.p8` are
 git-ignored). Create the app record in App Store Connect (Apps, New App, bundle
-ID `com.mps.connect`) before the first upload: the API key cannot create apps.
+ID `com.descon.mpsconnect`) before the first upload: the API key cannot create apps.
 
 Internal testers in TestFlight get each build without App Review. The App
 Store release itself is sent for review from App Store Connect.
