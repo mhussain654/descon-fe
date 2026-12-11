@@ -38,12 +38,10 @@ queries. The standard here is:
   documents this exact reasoning in a code comment ("Small phones,
   landscape orientation and larger font scales can push this content
   taller than the viewport").
-- `supportsTablet: true` is set in `mobile/app.json` for iOS, but no
-  screen has an iPad-specific layout — content simply reflows via
-  `flexWrap`/`flex: 1`. This is acceptable for the current screen set
-  (none has dense enough content to need a two-pane tablet layout) but
-  should be revisited if a future screen (e.g. a staff-facing mobile
-  screen, if ever built) needs one.
+- `supportsTablet: false` in `mobile/app.json`: the iOS app is iPhone
+  only (an iPad runs it in iPhone mode). No screen has an iPad-specific
+  layout, and listing for iPad would make App Store review require iPad
+  screenshots and an iPad review pass. Revisit if candidates need iPads.
 
 ---
 

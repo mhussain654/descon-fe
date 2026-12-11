@@ -39,6 +39,12 @@
 				"track": "internal",
 				"releaseStatus": "draft",
 				"changesNotSentForReview": false
+			},
+			"ios": {
+				"appleTeamId": "MU8B4YG98W",
+				"ascApiKeyPath": "./credentials/ios/AuthKey_TQJPGUPL85.p8",
+				"ascApiKeyIssuerId": "936f0c71-2fc4-4b46-9de2-b3777573a33f",
+				"ascApiKeyId": "TQJPGUPL85"
 			}
 		},
 		"internal": {

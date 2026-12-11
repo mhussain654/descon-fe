@@ -12,8 +12,8 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "com.mps.connect",
+      "supportsTablet": false,
+      "bundleIdentifier": "com.descon.mpsconnect",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
