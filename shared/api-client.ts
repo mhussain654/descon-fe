@@ -72,6 +72,8 @@ export interface RequestOptions {
   /** Caller-owned cancellation, e.g. tied to component unmount or a stale request. Distinguished from our own timeout in the resulting ApiError. */
   signal?: AbortSignal;
   timeoutMs?: number;
+  /** `include` for the staff sign-in calls, whose refresh token travels in an HttpOnly cookie even when the API is on another origin (local development). */
+  credentials?: RequestCredentials;
 }
 
 const DEFAULT_TIMEOUT_MS = 15000;
@@ -237,6 +239,7 @@ export function createApiClient(config: ApiClientConfig) {
         },
         body: body !== undefined ? (isFormData ? (body as FormData) : JSON.stringify(body)) : undefined,
         signal: controller.signal,
+        ...(opts.credentials ? { credentials: opts.credentials } : {}),
       });
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {

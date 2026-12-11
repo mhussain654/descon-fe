@@ -12,14 +12,21 @@ function stubFetch(impl: typeof fetch) {
 
 // This file lives under shared/, so it also runs under mobile's Jest suite
 // (its config roots include ../shared) even though staff auth is web-only --
-// and React Native's test environment has no `sessionStorage` global at all.
-// Persistence-dependent assertions are guarded/skipped accordingly, same
-// pattern as staffAuthClient.test.ts.
-const hasSessionStorage = typeof sessionStorage !== 'undefined';
+// and React Native's test environment has no `localStorage` global at all.
+// Flag-dependent assertions are guarded/skipped accordingly, same pattern as
+// staffAuthClient.test.ts. The refresh token itself is an HttpOnly cookie the
+// browser keeps, so no test can (or should) see it.
+const hasLocalStorage = typeof localStorage !== 'undefined';
+const SIGNED_IN_FLAG = 'descon.staffSignedIn';
+
+/** What a tab finds when this browser already holds a staff sign-in cookie. */
+function markSignedIn() {
+  localStorage.setItem(SIGNED_IN_FLAG, '1');
+}
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
-  if (hasSessionStorage) sessionStorage.clear();
+  if (hasLocalStorage) localStorage.clear();
 });
 
 function jsonResponse(body: unknown, init: ResponseInit = {}) {
@@ -42,7 +49,6 @@ function errorEnvelope(errors: Array<{ code: string; message: string; field?: st
 function sessionPayload(overrides: Record<string, unknown> = {}) {
   return {
     access_token: 'access-1',
-    refresh_token: 'refresh-1',
     token_type: 'Bearer',
     expires_in: 900,
     message: 'Login succeeded.',
@@ -194,16 +200,19 @@ describe('createStaffAuthClient (real)', () => {
       await expect(client.signIn({ email: 'a@b.com', password: 'x' })).rejects.toEqual({ code: 'OFFLINE' });
     });
 
-    (hasSessionStorage ? it : it.skip)('persists only the refresh token, keeping the access token out of storage entirely', async () => {
-      stubHappyPathFetch();
+    (hasLocalStorage ? it : it.skip)('stores no token anywhere -- only the signed-in flag -- and asks for the refresh cookie', async () => {
+      const calls = stubHappyPathFetch();
       const client = buildClient();
       await client.signIn({ email: 'admin@descon.com', password: 'Passw0rd!' });
 
-      expect(sessionStorage.getItem('descon.staffRefreshToken')).toBe('refresh-1');
-      const allStoredValues = Array.from({ length: sessionStorage.length }, (_, i) =>
-        sessionStorage.getItem(sessionStorage.key(i) as string)
+      expect(localStorage.getItem(SIGNED_IN_FLAG)).toBe('1');
+      const allStoredValues = Array.from({ length: localStorage.length }, (_, i) =>
+        localStorage.getItem(localStorage.key(i) as string)
       );
-      expect(allStoredValues.some((value) => value?.includes('access-1'))).toBe(false);
+      expect(allStoredValues).toEqual(['1']);
+      if (typeof sessionStorage !== 'undefined') expect(sessionStorage.length).toBe(0);
+      const [, loginInit] = calls.find(([url]) => url.includes('/auth/login'))!;
+      expect(loginInit.credentials).toBe('include');
     });
 
     describe('unexpected sign-in failures', () => {
@@ -290,15 +299,17 @@ describe('createStaffAuthClient (real)', () => {
   });
 
   describe('restoreSession', () => {
-    it('resolves null when no refresh token was ever persisted', async () => {
+    it('resolves null without calling the server when this browser holds no sign-in', async () => {
+      const calls = stubHappyPathFetch();
       const client = buildClient();
       await expect(client.restoreSession()).resolves.toBeNull();
+      expect(calls).toHaveLength(0);
     });
 
-    (hasSessionStorage ? it : it.skip)('refreshes, fetches the profile, and returns an identity session (no tokens) when a refresh token is persisted', async () => {
-      sessionStorage.setItem('descon.staffRefreshToken', 'stored-refresh');
+    (hasLocalStorage ? it : it.skip)('refreshes, fetches the profile, and returns an identity session (no tokens) when a refresh token is persisted', async () => {
+      markSignedIn();
       const calls = stubHappyPathFetch({
-        refresh: () => jsonResponse(successEnvelope(sessionPayload({ refresh_token: 'rotated-refresh' }))),
+        refresh: () => jsonResponse(successEnvelope(sessionPayload())),
       });
 
       const client = buildClient();
@@ -309,12 +320,13 @@ describe('createStaffAuthClient (real)', () => {
       expect(session).not.toHaveProperty('refreshToken');
       const [refreshUrl, refreshInit] = calls.find(([url]) => url.includes('/auth/refresh'))!;
       expect(refreshUrl).toBe('http://example.test/api/v1/auth/refresh');
-      expect(JSON.parse(refreshInit.body as string)).toEqual({ auth: { refresh_token: 'stored-refresh' } });
-      expect(sessionStorage.getItem('descon.staffRefreshToken')).toBe('rotated-refresh');
+      expect(refreshInit.body).toBeUndefined();
+      expect(refreshInit.credentials).toBe('include');
+      expect(localStorage.getItem(SIGNED_IN_FLAG)).toBe('1');
     });
 
-    (hasSessionStorage ? it : it.skip)('resolves null and clears storage when the refresh token is invalid or the session was revoked', async () => {
-      sessionStorage.setItem('descon.staffRefreshToken', 'stale-refresh');
+    (hasLocalStorage ? it : it.skip)('resolves null and clears storage when the refresh token is invalid or the session was revoked', async () => {
+      markSignedIn();
       stubFetch(async () =>
         jsonResponse(errorEnvelope([{ code: 'invalid_refresh_token', message: 'Invalid or expired refresh token.' }]), {
           status: 401,
@@ -322,11 +334,11 @@ describe('createStaffAuthClient (real)', () => {
       );
       const client = buildClient();
       await expect(client.restoreSession()).resolves.toBeNull();
-      expect(sessionStorage.getItem('descon.staffRefreshToken')).toBeNull();
+      expect(localStorage.getItem(SIGNED_IN_FLAG)).toBeNull();
     });
 
-    (hasSessionStorage ? it : it.skip)('resolves null for a revoked session (session_revoked)', async () => {
-      sessionStorage.setItem('descon.staffRefreshToken', 'stale-refresh');
+    (hasLocalStorage ? it : it.skip)('resolves null for a revoked session (session_revoked)', async () => {
+      markSignedIn();
       stubFetch(async () =>
         jsonResponse(errorEnvelope([{ code: 'session_revoked', message: 'Session revoked.' }]), { status: 401 })
       );
@@ -334,34 +346,34 @@ describe('createStaffAuthClient (real)', () => {
       await expect(client.restoreSession()).resolves.toBeNull();
     });
 
-    (hasSessionStorage ? it : it.skip)('rejects (does not silently claim "no session") on a genuine network failure during the refresh call, and preserves the refresh token', async () => {
-      sessionStorage.setItem('descon.staffRefreshToken', 'stored-refresh');
+    (hasLocalStorage ? it : it.skip)('rejects (does not silently claim "no session") on a genuine network failure during the refresh call, and preserves the refresh token', async () => {
+      markSignedIn();
       stubFetch(async () => {
         throw new TypeError('Failed to fetch');
       });
       const client = buildClient();
       await expect(client.restoreSession()).rejects.toEqual({ code: 'NETWORK_ERROR' });
-      expect(sessionStorage.getItem('descon.staffRefreshToken')).toBe('stored-refresh');
+      expect(localStorage.getItem(SIGNED_IN_FLAG)).toBe('1');
     });
 
-    (hasSessionStorage ? it : it.skip)('preserves the refresh token across an offline failure too', async () => {
-      sessionStorage.setItem('descon.staffRefreshToken', 'stored-refresh');
+    (hasLocalStorage ? it : it.skip)('preserves the refresh token across an offline failure too', async () => {
+      markSignedIn();
       stubFetch(async () => {
         throw new TypeError('Failed to fetch');
       });
       const apiClient = createApiClient({ baseUrl: 'http://example.test/api/v1', isOnline: () => false });
       const client = createStaffAuthClient({ apiClient });
       await expect(client.restoreSession()).rejects.toEqual({ code: 'OFFLINE' });
-      expect(sessionStorage.getItem('descon.staffRefreshToken')).toBe('stored-refresh');
+      expect(localStorage.getItem(SIGNED_IN_FLAG)).toBe('1');
     });
 
-    (hasSessionStorage ? it : it.skip)(
+    (hasLocalStorage ? it : it.skip)(
       'a transient profile failure after a successful refresh does not lose the newly rotated refresh token, and does not resolve with stale/partial permissions',
       async () => {
-        sessionStorage.setItem('descon.staffRefreshToken', 'old-refresh');
+        markSignedIn();
         stubFetch(async (url) => {
           if (String(url).includes('/auth/refresh')) {
-            return jsonResponse(successEnvelope(sessionPayload({ refresh_token: 'rotated-refresh' })));
+            return jsonResponse(successEnvelope(sessionPayload()));
           }
           if (String(url).includes('/users/profile')) {
             throw new TypeError('Failed to fetch');
@@ -375,12 +387,12 @@ describe('createStaffAuthClient (real)', () => {
         // The rotation from the (successful) refresh call must be kept --
         // the old refresh token is already dead server-side regardless of
         // the profile call's outcome.
-        expect(sessionStorage.getItem('descon.staffRefreshToken')).toBe('rotated-refresh');
+        expect(localStorage.getItem(SIGNED_IN_FLAG)).toBe('1');
       }
     );
 
-    (hasSessionStorage ? it : it.skip)('rejects safely when the refresh succeeds but the profile response is malformed', async () => {
-      sessionStorage.setItem('descon.staffRefreshToken', 'stored-refresh');
+    (hasLocalStorage ? it : it.skip)('rejects safely when the refresh succeeds but the profile response is malformed', async () => {
+      markSignedIn();
       stubFetch(async (url) => {
         if (String(url).includes('/auth/refresh')) return jsonResponse(successEnvelope(sessionPayload()));
         if (String(url).includes('/users/profile')) {
@@ -394,8 +406,8 @@ describe('createStaffAuthClient (real)', () => {
   });
 
   describe('concurrent refresh coordination', () => {
-    (hasSessionStorage ? it : it.skip)('shares one refresh operation (and one profile fetch) across concurrent restoreSession calls', async () => {
-      sessionStorage.setItem('descon.staffRefreshToken', 'stored-refresh');
+    (hasLocalStorage ? it : it.skip)('shares one refresh operation (and one profile fetch) across concurrent restoreSession calls', async () => {
+      markSignedIn();
       let refreshCallCount = 0;
       let profileCallCount = 0;
       stubFetch(async (url) => {
@@ -423,8 +435,8 @@ describe('createStaffAuthClient (real)', () => {
       expect(second).toEqual(third);
     });
 
-    (hasSessionStorage ? it : it.skip)('a later, non-concurrent refresh runs fresh rather than reusing a settled promise', async () => {
-      sessionStorage.setItem('descon.staffRefreshToken', 'stored-refresh');
+    (hasLocalStorage ? it : it.skip)('a later, non-concurrent refresh runs fresh rather than reusing a settled promise', async () => {
+      markSignedIn();
       let refreshCallCount = 0;
       stubFetch(async (url) => {
         if (String(url).includes('/auth/refresh')) {
@@ -443,6 +455,65 @@ describe('createStaffAuthClient (real)', () => {
     });
   });
 
+  describe('sharing one sign-in across tabs', () => {
+    (hasLocalStorage ? it : it.skip)('retries once when another tab renewed the cookie in the same moment', async () => {
+      markSignedIn();
+      let refreshCalls = 0;
+      stubHappyPathFetch({
+        refresh: () => {
+          refreshCalls += 1;
+          return refreshCalls === 1
+            ? jsonResponse(errorEnvelope([{ code: 'refresh_token_superseded', message: 'Try again.' }]), { status: 409 })
+            : jsonResponse(successEnvelope(sessionPayload()));
+        },
+      });
+
+      const session = await buildClient().restoreSession();
+
+      expect(session?.staffId).toBe('staff-1');
+      expect(refreshCalls).toBe(2);
+      expect(localStorage.getItem(SIGNED_IN_FLAG)).toBe('1');
+    });
+
+    (hasLocalStorage ? it : it.skip)('forgets its own token and tells the app when another tab signs out', async () => {
+      const calls = stubHappyPathFetch({
+        // The other tab's sign-out already dropped the shared cookie.
+        refresh: () =>
+          jsonResponse(errorEnvelope([{ code: 'invalid_refresh_token', message: 'Invalid or expired refresh token.' }]), {
+            status: 401,
+          }),
+      });
+      const client = buildClient();
+      await client.signIn({ email: 'admin@descon.com', password: 'Passw0rd!' });
+      let heard = 0;
+      const unsubscribe = client.onSignedOutElsewhere!(() => {
+        heard += 1;
+      });
+
+      localStorage.removeItem(SIGNED_IN_FLAG);
+      window.dispatchEvent(new StorageEvent('storage', { key: SIGNED_IN_FLAG, oldValue: '1', newValue: null }));
+
+      expect(heard).toBe(1);
+      calls.length = 0;
+      await expect(client.authenticatedRequest(async (token) => token)).rejects.toEqual({ code: 'SESSION_EXPIRED' });
+      // The old access token was forgotten: the only call was the refresh the server refused.
+      expect(calls.map(([url]) => url)).toEqual(['http://example.test/api/v1/auth/refresh']);
+      unsubscribe();
+    });
+
+    (hasLocalStorage ? it : it.skip)('ignores another tab signing in', async () => {
+      let heard = 0;
+      const unsubscribe = buildClient().onSignedOutElsewhere!(() => {
+        heard += 1;
+      });
+
+      window.dispatchEvent(new StorageEvent('storage', { key: SIGNED_IN_FLAG, oldValue: null, newValue: '1' }));
+
+      expect(heard).toBe(0);
+      unsubscribe();
+    });
+  });
+
   describe('signOut', () => {
     it('calls DELETE /auth/logout with the current access token as a Bearer header', async () => {
       const calls = stubHappyPathFetch();
@@ -458,7 +529,7 @@ describe('createStaffAuthClient (real)', () => {
       expect((init.headers as Record<string, string>).Authorization).toBe('Bearer access-1');
     });
 
-    (hasSessionStorage ? it : it.skip)('clears the persisted refresh token even when the server call fails', async () => {
+    (hasLocalStorage ? it : it.skip)('clears the persisted refresh token even when the server call fails', async () => {
       stubHappyPathFetch({
         logout: () => jsonResponse(errorEnvelope([{ code: 'unauthorized', message: 'Invalid token.' }]), { status: 401 }),
       });
@@ -466,7 +537,7 @@ describe('createStaffAuthClient (real)', () => {
       const client = buildClient();
       await client.signIn({ email: 'admin@descon.com', password: 'Passw0rd!' });
       await expect(client.signOut()).resolves.toBeUndefined();
-      expect(sessionStorage.getItem('descon.staffRefreshToken')).toBeNull();
+      expect(localStorage.getItem(SIGNED_IN_FLAG)).toBeNull();
     });
 
     it('deduplicates concurrent signOut calls into a single logout request', async () => {
@@ -503,8 +574,8 @@ describe('createStaffAuthClient (real)', () => {
       expect(seenTokens).toEqual(['access-1']);
     });
 
-    (hasSessionStorage ? it : it.skip)('refreshes and retries exactly once on a 401, sharing one refresh across concurrent 401s', async () => {
-      sessionStorage.setItem('descon.staffRefreshToken', 'stored-refresh');
+    (hasLocalStorage ? it : it.skip)('refreshes and retries exactly once on a 401, sharing one refresh across concurrent 401s', async () => {
+      markSignedIn();
       let refreshCallCount = 0;
       stubFetch(async (url) => {
         if (String(url).includes('/auth/refresh')) {
@@ -534,8 +605,8 @@ describe('createStaffAuthClient (real)', () => {
       expect(refreshCallCount).toBe(1);
     });
 
-    (hasSessionStorage ? it : it.skip)('does not loop -- a second 401 after the one retry is surfaced, not refreshed again', async () => {
-      sessionStorage.setItem('descon.staffRefreshToken', 'stored-refresh');
+    (hasLocalStorage ? it : it.skip)('does not loop -- a second 401 after the one retry is surfaced, not refreshed again', async () => {
+      markSignedIn();
       let refreshCallCount = 0;
       stubFetch(async (url) => {
         if (String(url).includes('/auth/login')) return jsonResponse(successEnvelope(sessionPayload()), { status: 201 });
@@ -578,7 +649,7 @@ describe('createStaffAuthClient (real)', () => {
       await expect(client.authenticatedRequest(forbidden)).rejects.toEqual({ code: 'FORBIDDEN' });
     });
 
-    (hasSessionStorage ? it : it.skip)('a network failure during the refresh triggered by a 401 preserves the session (does not clear the refresh token)', async () => {
+    (hasLocalStorage ? it : it.skip)('a network failure during the refresh triggered by a 401 preserves the session (does not clear the refresh token)', async () => {
       stubHappyPathFetch({
         refresh: () => {
           throw new TypeError('Failed to fetch');
@@ -587,8 +658,7 @@ describe('createStaffAuthClient (real)', () => {
 
       const client = buildClient();
       await client.signIn({ email: 'admin@descon.com', password: 'Passw0rd!' });
-      const refreshTokenAfterSignIn = sessionStorage.getItem('descon.staffRefreshToken');
-      expect(refreshTokenAfterSignIn).toEqual(expect.any(String));
+      expect(localStorage.getItem(SIGNED_IN_FLAG)).toBe('1');
 
       const unauthorized = async () => {
         const error: { status: number; code: string } = { status: 401, code: 'HTTP_4XX' };
@@ -596,7 +666,7 @@ describe('createStaffAuthClient (real)', () => {
       };
 
       await expect(client.authenticatedRequest(unauthorized)).rejects.toEqual({ code: 'NETWORK_ERROR' });
-      expect(sessionStorage.getItem('descon.staffRefreshToken')).toBe(refreshTokenAfterSignIn);
+      expect(localStorage.getItem(SIGNED_IN_FLAG)).toBe('1');
     });
   });
 
@@ -616,8 +686,8 @@ describe('createStaffAuthClient (real)', () => {
       expect(seenTokens).toEqual(['access-1']);
     });
 
-    (hasSessionStorage ? it : it.skip)('refreshes and retries exactly once on a 401', async () => {
-      sessionStorage.setItem('descon.staffRefreshToken', 'stored-refresh');
+    (hasLocalStorage ? it : it.skip)('refreshes and retries exactly once on a 401', async () => {
+      markSignedIn();
       stubFetch(async (url) => {
         if (String(url).includes('/auth/refresh')) {
           return jsonResponse(successEnvelope(sessionPayload({ access_token: 'refreshed-access' })));
@@ -636,8 +706,8 @@ describe('createStaffAuthClient (real)', () => {
       await expect(client.authenticatedDataRequest(makeRequest)).resolves.toBe('ok');
     });
 
-    (hasSessionStorage ? it : it.skip)('does not loop -- a second 401 after the one retry becomes SESSION_EXPIRED', async () => {
-      sessionStorage.setItem('descon.staffRefreshToken', 'stored-refresh');
+    (hasLocalStorage ? it : it.skip)('does not loop -- a second 401 after the one retry becomes SESSION_EXPIRED', async () => {
+      markSignedIn();
       stubFetch(async (url) => {
         if (String(url).includes('/auth/login')) return jsonResponse(successEnvelope(sessionPayload()), { status: 201 });
         if (String(url).includes('/users/profile')) return profileResponse();
@@ -695,8 +765,8 @@ describe('createStaffAuthClient (real)', () => {
   });
 
   describe('stale request / epoch races', () => {
-    (hasSessionStorage ? it : it.skip)('sign-out while a restore is pending: the stale restore must not revive the session', async () => {
-      sessionStorage.setItem('descon.staffRefreshToken', 'stored-refresh');
+    (hasLocalStorage ? it : it.skip)('sign-out while a restore is pending: the stale restore must not revive the session', async () => {
+      markSignedIn();
       let resolveRefresh: (value: Response) => void;
       stubFetch(async (url) => {
         if (String(url).includes('/auth/refresh')) {
@@ -714,10 +784,10 @@ describe('createStaffAuthClient (real)', () => {
       resolveRefresh!(jsonResponse(successEnvelope(sessionPayload())));
       await expect(restorePromise).rejects.toBeTruthy();
 
-      expect(sessionStorage.getItem('descon.staffRefreshToken')).toBeNull();
+      expect(localStorage.getItem(SIGNED_IN_FLAG)).toBeNull();
     });
 
-    (hasSessionStorage ? it : it.skip)('sign-out while a sign-in is pending: the stale sign-in must not persist credentials', async () => {
+    (hasLocalStorage ? it : it.skip)('sign-out while a sign-in is pending: the stale sign-in must not persist credentials', async () => {
       let resolveLogin: (value: Response) => void;
       stubFetch(async (url) => {
         if (String(url).includes('/auth/login')) {
@@ -735,11 +805,11 @@ describe('createStaffAuthClient (real)', () => {
       resolveLogin!(jsonResponse(successEnvelope(sessionPayload()), { status: 201 }));
       await expect(signInPromise).rejects.toBeTruthy();
 
-      expect(sessionStorage.getItem('descon.staffRefreshToken')).toBeNull();
+      expect(localStorage.getItem(SIGNED_IN_FLAG)).toBeNull();
     });
 
-    (hasSessionStorage ? it : it.skip)('a new sign-in while an old refresh is pending: the stale refresh must not overwrite the fresh credentials', async () => {
-      sessionStorage.setItem('descon.staffRefreshToken', 'old-refresh');
+    (hasLocalStorage ? it : it.skip)('a new sign-in while an old refresh is pending: the stale refresh must not overwrite the fresh credentials', async () => {
+      markSignedIn();
       let resolveRefresh: (value: Response) => void;
       stubFetch(async (url) => {
         if (String(url).includes('/auth/refresh')) {
@@ -752,7 +822,6 @@ describe('createStaffAuthClient (real)', () => {
             successEnvelope(
               sessionPayload({
                 access_token: 'new-access',
-                refresh_token: 'new-refresh',
                 user: { id: 'staff-2', email: 'hr@descon.com', role: 'executive' },
               })
             ),
@@ -769,7 +838,7 @@ describe('createStaffAuthClient (real)', () => {
       const restorePromise = client.restoreSession(); // starts the old refresh
       const session = await client.signIn({ email: 'hr@descon.com', password: 'Passw0rd!' });
       expect(session.staffId).toBe('staff-2');
-      expect(sessionStorage.getItem('descon.staffRefreshToken')).toBe('new-refresh');
+      expect(localStorage.getItem(SIGNED_IN_FLAG)).toBe('1');
 
       // The old refresh finally resolves with a *different* (stale) session.
       resolveRefresh!(
@@ -777,7 +846,6 @@ describe('createStaffAuthClient (real)', () => {
           successEnvelope(
             sessionPayload({
               access_token: 'stale-access',
-              refresh_token: 'stale-refresh',
               user: { id: 'staff-1', email: 'admin@descon.com', role: 'super_user' },
             })
           )
@@ -785,11 +853,11 @@ describe('createStaffAuthClient (real)', () => {
       );
       await expect(restorePromise).rejects.toBeTruthy();
 
-      expect(sessionStorage.getItem('descon.staffRefreshToken')).toBe('new-refresh');
+      expect(localStorage.getItem(SIGNED_IN_FLAG)).toBe('1');
     });
 
-    (hasSessionStorage ? it : it.skip)('an old request (a 401-triggered refresh inside authenticatedRequest) finishing after signOut already owns the client never revives the session', async () => {
-      sessionStorage.setItem('descon.staffRefreshToken', 'old-refresh');
+    (hasLocalStorage ? it : it.skip)('an old request (a 401-triggered refresh inside authenticatedRequest) finishing after signOut already owns the client never revives the session', async () => {
+      markSignedIn();
       let resolveRefresh: (value: Response) => void;
       let logoutCalled = false;
       stubFetch(async (url) => {
@@ -815,10 +883,10 @@ describe('createStaffAuthClient (real)', () => {
       await client.signOut();
       expect(logoutCalled).toBe(false); // no access token existed yet to revoke
 
-      resolveRefresh!(jsonResponse(successEnvelope(sessionPayload({ refresh_token: 'revived-refresh' }))));
+      resolveRefresh!(jsonResponse(successEnvelope(sessionPayload())));
       await expect(requestPromise).rejects.toBeTruthy();
 
-      expect(sessionStorage.getItem('descon.staffRefreshToken')).toBeNull();
+      expect(localStorage.getItem(SIGNED_IN_FLAG)).toBeNull();
     });
   });
 });

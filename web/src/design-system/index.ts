@@ -15,6 +15,7 @@ export * from './HelperText';
 export * from './IconButton';
 export * from './Input';
 export * from './Label';
+export * from './MultiSelect';
 export * from './LoadingState';
 export * from './OfflineState';
 export * from './OtpField';

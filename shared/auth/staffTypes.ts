@@ -122,6 +122,12 @@ export interface StaffAuthClient {
   restoreSession(): Promise<StaffSession | null>;
   signOut(): Promise<void>;
   /**
+   * Calls `listener` when another tab of this browser signs out, after
+   * forgetting this tab's own access token; returns the unsubscribe. Clients
+   * with no shared browser sign-in (the mock) leave it out.
+   */
+  onSignedOutElsewhere?(listener: () => void): () => void;
+  /**
    * Runs a bearer-authenticated call through this client's managed session:
    * attaches the current access token, and on a 401 performs one shared
    * (deduped) refresh and retries the request exactly once -- never more,

@@ -11,12 +11,14 @@ import {
   EmptyState,
   ErrorState,
   LoadingState,
+  MultiSelect,
   Pagination,
   Select,
   ValidationMessage,
   toast,
 } from '../../../../design-system';
-import { formatDate } from '../../../../../../shared/i18n/locale';
+import { formatDate, formatNumber } from '../../../../../../shared/i18n/locale';
+import { interpolate } from '../../../../../../shared/i18n/interpolate';
 import type { TranslationKey } from '../../../../../../shared/i18n/translations';
 import { staffActorLabel, staffRoleLabel } from '../../../../../../shared/staffActors/staffActor';
 import { TEAM_ACCESS_ERROR_KEYS } from '../../../../../../shared/adminTeamAccess/errorMessages';
@@ -80,21 +82,27 @@ function changeFrom(access: TeamMemberAccess, initial: Draft, draft: Draft): Tea
     if (value !== initial.levels[code]) levels[code] = value === '' ? null : value;
   }
   if (Object.keys(levels).length > 0) change.levels = levels;
-  if (draft.scopeKind !== initial.scopeKind) {
-    // The countries or campaigns on offer belong to the old kind: choose them after saving.
-    change.scopeKind = draft.scopeKind === '' ? null : draft.scopeKind;
-    return change;
-  }
+
+  // A new scope type is saved first, with the countries or campaigns ticked
+  // for it; the list of the type it leaves is not sent.
+  const kindChanged = draft.scopeKind !== initial.scopeKind;
+  if (kindChanged) change.scopeKind = draft.scopeKind === '' ? null : draft.scopeKind;
+  const kind = effectiveScopeKind(access, draft);
 
   const countryOptions = access.countryOptions.map((country) => country.code);
-  if (!sameSet(draft.countryCodes, initial.countryCodes)) {
+  if (kind === 'countries' && (kindChanged || !sameSet(draft.countryCodes, initial.countryCodes))) {
     change.countryCodes = draft.countryCodes.filter((code) => countryOptions.includes(code));
   }
   const campaignOptions = access.campaignOptions.map((campaign) => campaign.id);
-  if (!sameSet(draft.campaignIds, initial.campaignIds)) {
+  if (kind === 'campaigns' && (kindChanged || !sameSet(draft.campaignIds, initial.campaignIds))) {
     change.campaignIds = draft.campaignIds.filter((id) => campaignOptions.includes(id));
   }
   return change;
+}
+
+/** The scope type the person has in the draft: their own, else their tier's. */
+function effectiveScopeKind(access: TeamMemberAccess, draft: Draft): ScopeKind {
+  return draft.scopeKind || access.scopeKind.tier;
 }
 
 function coverageText(member: TeamMember, t: Translate): string {
@@ -157,8 +165,8 @@ function MemberList({ selectedId, onSelect }: { selectedId?: string; onSelect: (
 }
 
 function ScopeChecklist({ access, draft, onChange }: { access: TeamMemberAccess; draft: Draft; onChange: (draft: Draft) => void }) {
-  const { t } = useLanguage();
-  const kind = access.member.scopeKind;
+  const { t, language } = useLanguage();
+  const kind = effectiveScopeKind(access, draft);
   if (kind === 'all') return <p className="text-sm text-text-secondary">{t('adminTeamAccessCoversAll')}</p>;
 
   const isCountries = kind === 'countries';
@@ -171,45 +179,34 @@ function ScopeChecklist({ access, draft, onChange }: { access: TeamMemberAccess;
     ? access.member.countries.filter((country) => !optionValues.includes(country.code)).map((country) => country.name)
     : access.member.campaigns.filter((campaign) => !optionValues.includes(campaign.id)).map((campaign) => campaign.name);
 
-  const toggle = (value: string, checked: boolean) => {
-    const next = checked ? [...selected, value] : selected.filter((item) => item !== value);
-    onChange(isCountries ? { ...draft, countryCodes: next } : { ...draft, campaignIds: next });
-  };
+  const countLabel = (count: number) =>
+    interpolate(t(isCountries ? 'adminTeamAccessCountriesSelected' : 'adminTeamAccessCampaignsSelected'), {
+      count: formatNumber(count, language),
+    });
 
   return (
-    <fieldset>
-      <legend className="text-sm font-medium text-text-primary">
-        {t(isCountries ? 'adminTeamAccessCountries' : 'adminTeamAccessCampaigns')}
-      </legend>
-      {options.length === 0 ? (
-        <p className="mt-2 text-sm text-text-secondary">{t('adminTeamAccessNoScopeOptions')}</p>
-      ) : (
-        <div className="mt-2 flex flex-wrap gap-2">
-          {options.map((option) => (
-            <label
-              key={option.value}
-              className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1 text-sm has-[:disabled]:cursor-not-allowed has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
-                selected.includes(option.value) ? 'border-brand bg-brand/10 text-text-primary' : 'border-border text-text-secondary'
-              }`}
-            >
-              <input
-                className="h-3.5 w-3.5 accent-brand"
-                type="checkbox"
-                checked={selected.includes(option.value)}
-                disabled={!access.editable}
-                onChange={(event) => toggle(option.value, event.target.checked)}
-              />
-              {option.label}
-            </label>
-          ))}
-        </div>
-      )}
+    <div className="sm:max-w-md">
+      <MultiSelect
+        key={kind}
+        fieldSize="sm"
+        label={t(isCountries ? 'adminTeamAccessCountries' : 'adminTeamAccessCampaigns')}
+        options={options}
+        value={selected}
+        onChange={(next) => onChange(isCountries ? { ...draft, countryCodes: next } : { ...draft, campaignIds: next })}
+        disabled={!access.editable}
+        placeholder={t(isCountries ? 'adminTeamAccessChooseCountries' : 'adminTeamAccessChooseCampaigns')}
+        countLabel={countLabel}
+        searchPlaceholder={t(isCountries ? 'adminTeamAccessSearchCountries' : 'adminTeamAccessSearchCampaigns')}
+        noMatchText={t('adminTeamAccessNoMatch')}
+        emptyText={t('adminTeamAccessNoScopeOptions')}
+        clearLabel={t('adminTeamAccessClear')}
+      />
       {heldElsewhere.length > 0 ? (
         <p className="mt-2 text-xs text-text-secondary">
           {t('adminTeamAccessAlsoCovers')} {heldElsewhere.join(', ')}
         </p>
       ) : null}
-    </fieldset>
+    </div>
   );
 }
 
@@ -265,7 +262,7 @@ function MemberAccess({ memberId }: { memberId: string }) {
   const dirty = Object.keys(change).length > 0;
   const personalEditable = access.modules.filter((row) => row.editable && draft.levels[row.code] !== '');
 
-  const scopeHelpKey = SCOPE_HELP_KEYS[draft.scopeKind || access.scopeKind.tier];
+  const scopeHelpKey = SCOPE_HELP_KEYS[effectiveScopeKind(access, draft)];
 
   const resetToTier = () => {
     const levels = { ...draft.levels };
@@ -292,11 +289,7 @@ function MemberAccess({ memberId }: { memberId: string }) {
         </h3>
         {access.scopeKind.editable ? <ScopeKindPicker access={access} draft={draft} onChange={setDraft} /> : null}
         {scopeHelpKey ? <p className="text-xs text-text-secondary">{t(scopeHelpKey)}</p> : null}
-        {draft.scopeKind === initial.scopeKind ? (
-          <ScopeChecklist access={access} draft={draft} onChange={setDraft} />
-        ) : (
-          <p className="text-sm text-text-secondary">{t('adminTeamAccessScopeKindChanged')}</p>
-        )}
+        <ScopeChecklist access={access} draft={draft} onChange={setDraft} />
       </section>
 
       <section aria-labelledby="team-access-modules">

@@ -105,6 +105,7 @@ describe("TeamAccessPage", () => {
     renderPage();
 
     fireEvent.change(await screen.findByRole("combobox", { name: "Documents" }), { target: { value: "none" } });
+    fireEvent.click(screen.getByRole("button", { name: "Campaigns" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Qatar November (QA-1)" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -114,6 +115,27 @@ describe("TeamAccessPage", () => {
         campaignIds: ["campaign-qa"],
       })
     );
+  });
+
+  it("lists campaigns in a searchable dropdown, in the order given (newest first)", async () => {
+    vi.mocked(adminTeamAccessClient.getAccess).mockResolvedValue(
+      access({
+        campaignOptions: [
+          { id: "campaign-new", code: "SA-2", name: "Saudi December" },
+          { id: "campaign-qa", code: "QA-1", name: "Qatar November" },
+        ],
+      }),
+    );
+    renderPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Campaigns" }));
+    const list = screen.getByRole("group", { name: "Campaigns" });
+    expect(within(list).getAllByRole("checkbox").map((box) => box.closest("label")?.textContent)).toEqual([
+      "Saudi December (SA-2)",
+      "Qatar November (QA-1)",
+    ]);
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search campaigns" }), { target: { value: "qatar" } });
+    expect(within(list).getAllByRole("checkbox")).toHaveLength(1);
   });
 
   it("puts every level set for the person back to the role default", async () => {
@@ -148,26 +170,50 @@ describe("TeamAccessPage", () => {
 
     expect(await screen.findByText("View only")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "Qatar November (QA-1)" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Campaigns" })).toBeDisabled();
   });
 
-  it("lets a developer change the scope type, saving it alone", async () => {
-    vi.mocked(adminTeamAccessClient.getAccess).mockResolvedValue(access({ scopeKind: { own: null, tier: "campaigns", editable: true } }));
+  it("shows the new scope type's choices at once and saves them with it", async () => {
+    vi.mocked(adminTeamAccessClient.getAccess).mockResolvedValue(
+      access({
+        scopeKind: { own: null, tier: "campaigns", editable: true },
+        countryOptions: [{ code: "sa", name: "Saudi Arabia" }, { code: "qa", name: "Qatar" }],
+      }),
+    );
     vi.mocked(adminTeamAccessClient.updateAccess).mockResolvedValue(access());
     renderPage();
 
     const picker = await screen.findByRole("combobox", { name: "Scope type" });
     expect(picker).toHaveValue("");
     expect(within(picker).getAllByRole("option").map((option) => option.textContent)).toEqual(["Chosen campaigns", "All countries", "Chosen countries"]);
+    fireEvent.click(screen.getByRole("button", { name: "Campaigns" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Qatar November (QA-1)" }));
     fireEvent.change(picker, { target: { value: "countries" } });
 
-    expect(screen.getByText("Save first, then choose the countries or campaigns for the new scope type.")).toBeInTheDocument();
     expect(screen.getByText("Sees only candidates in the countries ticked below.")).toBeInTheDocument();
-    expect(screen.queryByRole("checkbox", { name: "Qatar November (QA-1)" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Campaigns" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Countries" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Saudi Arabia" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    await waitFor(() => expect(adminTeamAccessClient.updateAccess).toHaveBeenCalledWith("member-1", { scopeKind: "countries" }));
+    await waitFor(() =>
+      expect(adminTeamAccessClient.updateAccess).toHaveBeenCalledWith("member-1", { scopeKind: "countries", countryCodes: ["sa"] }),
+    );
+  });
+
+  it("hides the choices when the scope type is set to all countries", async () => {
+    vi.mocked(adminTeamAccessClient.getAccess).mockResolvedValue(access({ scopeKind: { own: null, tier: "campaigns", editable: true } }));
+    vi.mocked(adminTeamAccessClient.updateAccess).mockResolvedValue(access());
+    renderPage();
+
+    const picker = await screen.findByRole("combobox", { name: "Scope type" });
+    expect(screen.getByRole("button", { name: "Campaigns" })).toBeInTheDocument();
+    fireEvent.change(picker, { target: { value: "all" } });
+
+    expect(screen.queryByRole("button", { name: "Campaigns" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(adminTeamAccessClient.updateAccess).toHaveBeenCalledWith("member-1", { scopeKind: "all" }));
   });
 
   it("offers the scope type only to a developer", async () => {

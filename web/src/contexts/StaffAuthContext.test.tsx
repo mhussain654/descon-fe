@@ -162,6 +162,31 @@ describe('StaffAuthProvider', () => {
     expect(signOutSpy).toHaveBeenCalled();
   });
 
+  it('signs this tab out, without calling the server again, when another tab signs out', async () => {
+    let signedOutElsewhere: () => void = () => undefined;
+    const unsubscribe = vi.fn();
+    const client = buildFakeClient({
+      onSignedOutElsewhere: (listener) => {
+        signedOutElsewhere = listener;
+        return unsubscribe;
+      },
+    });
+    const { queryClient, unmount } = renderWithProviders(client);
+    const clearSpy = vi.spyOn(queryClient, 'clear');
+    await flushRestore();
+    act(() => screen.getByRole('button', { name: 'login' }).click());
+    expect(screen.getByText('status:authenticated')).toBeInTheDocument();
+
+    act(() => signedOutElsewhere());
+
+    expect(screen.getByText('status:unauthenticated')).toBeInTheDocument();
+    expect(screen.getByText('staff:none')).toBeInTheDocument();
+    expect(clearSpy).toHaveBeenCalled();
+    expect(client.signOut).not.toHaveBeenCalled();
+    unmount();
+    expect(unsubscribe).toHaveBeenCalled();
+  });
+
   it('throws when useStaffAuth is used outside StaffAuthProvider', () => {
     function Bare() {
       useStaffAuth();

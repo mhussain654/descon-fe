@@ -118,6 +118,19 @@ export function StaffAuthProvider({ client, children }: { client: StaffAuthClien
     [client, queryClient]
   );
 
+  // Signing out in one tab signs out every tab of the browser: they share
+  // one sign-in cookie, so this tab's session ended too.
+  useEffect(() => {
+    if (!client.onSignedOutElsewhere) return undefined;
+    return client.onSignedOutElsewhere(() => {
+      generationRef.current += 1;
+      setSession(null);
+      setStatus('unauthenticated');
+      setSessionExpired(false);
+      queryClient.clear();
+    });
+  }, [client, queryClient]);
+
   const acknowledgeSessionExpired = useCallback(() => setSessionExpired(false), []);
 
   const hasPermission = useCallback(
