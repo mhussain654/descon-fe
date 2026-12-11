@@ -311,7 +311,6 @@ export function CandidatePicker({ onStarted }: { onStarted?: () => void }) {
             noMatchText={t('adminDocumentDownloadsTypesNoMatch')}
             emptyText={t('adminDocumentDownloadsTypesEmpty')}
             clearLabel={t('adminDocumentDownloadsTypesClear')}
-            helperText={t('adminDocumentDownloadsTypesHint')}
           />
         </div>
       </Card>

@@ -171,7 +171,6 @@ describe("DocumentDownloadsPage", () => {
     await renderPage({ page: { documentTypes } });
     const field = screen.getByRole("button", { name: "Document types" });
     expect(field).toHaveTextContent("All document types");
-    expect(screen.getByText("Only these go in the ZIP, for every candidate. None chosen includes all types.")).toBeInTheDocument();
 
     fireEvent.click(field);
     fireEvent.change(screen.getByPlaceholderText("Search document types"), { target: { value: "pp" } });
