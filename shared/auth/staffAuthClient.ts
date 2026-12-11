@@ -75,6 +75,8 @@ export const MOCK_STAFF_ACCOUNTS: MockStaffAccount[] = [
       'manage_app_notification_settings',
       'download_candidate_documents',
       'delete_candidate_document_zips',
+      'view_bulk_stage_updates',
+      'bulk_update_workflow_stage',
     ],
   },
   {

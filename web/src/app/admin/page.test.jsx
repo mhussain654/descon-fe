@@ -180,8 +180,10 @@ describe("AdminCandidateListPage", () => {
       expect(screen.getByText("+923001234567")).toBeInTheDocument();
       expect(screen.getByText("DES-000123")).toBeInTheDocument();
       expect(screen.getByText("2026-11-26-QATAR")).toBeInTheDocument();
-      // Country and craft render together in one text node ("Qatar · Electrician"), not as separate nodes.
-      expect(screen.getByText("Qatar · Electrician")).toBeInTheDocument();
+      // Craft has its own column; the assignment cell shows the country under the project.
+      expect(screen.getByRole("columnheader", { name: "Craft" })).toBeInTheDocument();
+      expect(screen.getByRole("cell", { name: "Electrician" })).toBeInTheDocument();
+      expect(screen.getByText("Qatar")).toBeInTheDocument();
       // The phone-only summary under the name carries the registration number, country and craft.
       expect(screen.getByText(/^\S+ · Qatar · Electrician$/)).toBeInTheDocument();
       expect(screen.getByText("Qatar Infrastructure")).toBeInTheDocument();
@@ -482,6 +484,25 @@ describe("AdminCandidateListPage", () => {
 
       fireEvent.change(select, { target: { value: "short_code" } });
       await waitFor(() => expect(adminCandidateClient.listCandidates.mock.calls.at(-1)[0].smsSender).toBe("short_code"));
+    });
+
+    it("filters by craft under Advanced filters, and opens them for a craft in the URL", async () => {
+      adminCandidateClient.listCandidates.mockResolvedValue(listResult([]));
+      adminCandidateClient.getCrafts.mockResolvedValue([{ code: "mason", name: "Mason" }, { code: "welder", name: "Welder" }]);
+      const { unmount } = renderAt("/admin", await signInAs(HR));
+
+      const toggle = await screen.findByRole("button", { name: "Advanced filters" });
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
+      fireEvent.click(toggle);
+      const select = screen.getByRole("combobox", { name: "Craft" });
+      await waitFor(() => expect(within(select).getAllByRole("option").map((option) => option.textContent)).toEqual(["All crafts", "Mason", "Welder"]));
+      fireEvent.change(select, { target: { value: "welder" } });
+      await waitFor(() => expect(adminCandidateClient.listCandidates.mock.calls.at(-1)[0].craftCode).toBe("welder"));
+      unmount();
+
+      renderAt("/admin?craft=mason", await signInAs(HR));
+      expect(await screen.findByRole("button", { name: "Advanced filters" })).toHaveAttribute("aria-expanded", "true");
+      await waitFor(() => expect(screen.getByRole("combobox", { name: "Craft" })).toHaveValue("mason"));
     });
 
     it("keeps an SMS sender from the URL, opens Advanced filters for it, and ignores an unknown one", async () => {

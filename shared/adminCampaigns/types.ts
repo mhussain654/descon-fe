@@ -23,6 +23,11 @@ export interface Campaign {
   createdAt: string;
   /** Candidates in the campaign, when listed. */
   candidateCount?: number;
+  /**
+   * The running campaign only: the stages of its country's process, in order
+   * (absent for a campaign with no country). Stage lists and filters show only these.
+   */
+  stageCodes?: string[];
 }
 
 export interface CampaignCreateInput {

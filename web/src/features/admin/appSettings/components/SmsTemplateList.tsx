@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useCampaignStageCodes } from '../../campaigns/hooks/useCampaigns';
 import { Info, MessageSquare, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useLanguage } from '../../../../contexts/LanguageContext';
 import { useStaffAuth } from '../../../../contexts/StaffAuthContext';
@@ -6,7 +7,7 @@ import { Badge, Button, Card, ConfirmDialog, Dialog, DialogContent, EmptyState, 
 import { formatDate } from '../../../../../../shared/i18n/locale';
 import type { TranslationKey } from '../../../../../../shared/i18n/translations';
 import { smsMessageLabel } from '../../../../../../shared/adminCandidateSms/messageLabels';
-import { ORDERED_WORKFLOW_STAGE_CODES, workflowStageLabelKey } from '../../../../../../shared/adminCandidates/workflowStageLabels';
+import { workflowStageLabelKey } from '../../../../../../shared/adminCandidates/workflowStageLabels';
 import { CUSTOM_SMS_VARIABLE_SETS, customSmsVariableSet, type CustomSmsVariableSet } from '../../../../../../shared/adminAppSettings/types';
 import type { SmsTemplate } from '../../../../lib/admin-app-settings-client';
 import { useSmsTemplates } from '../hooks/useSmsTemplates';
@@ -133,6 +134,7 @@ function EditMode({ template, onDone }: { template?: SmsTemplate; onDone: () => 
   const [templateIdUr, setTemplateIdUr] = useState(template?.templateIdUr ?? '');
   const [enabled, setEnabled] = useState(template?.enabled ?? false);
   const [stageCode, setStageCode] = useState(template?.workflowStageCode ?? '');
+  const stageCodes = useCampaignStageCodes(stageCode || undefined);
   const [variableSet, setVariableSet] = useState<CustomSmsVariableSet>(customSmsVariableSet(template?.variables ?? []));
   const [confirmDelete, setConfirmDelete] = useState(false);
   const update = useUpdateSmsTemplate();
@@ -214,7 +216,7 @@ function EditMode({ template, onDone }: { template?: SmsTemplate; onDone: () => 
               onChange={(event) => setStageCode(event.target.value)}
               options={[
                 { value: '', label: t('adminSmsTemplatesManualOnly') },
-                ...ORDERED_WORKFLOW_STAGE_CODES.map((code) => ({ value: code, label: stageLabel(code, t) })),
+                ...stageCodes.map((code) => ({ value: code, label: stageLabel(code, t) })),
               ]}
             />
             <Select

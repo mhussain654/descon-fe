@@ -4,6 +4,7 @@ import { useStaffAuth } from '../../../../contexts/StaffAuthContext';
 import { adminCampaignClient } from '../../../../lib/admin-campaigns-client';
 import type { Campaign, CampaignCreateInput, CampaignError } from '../../../../lib/admin-campaigns-client';
 import { adminCampaignQueries } from '../../../../../../shared/queryKeys/adminCampaignQueries';
+import { campaignStageCodes } from '../../../../../../shared/adminCandidates/workflowStageLabels';
 
 /** Active campaigns (the Test campaign first, then the newest) with their candidate counts. */
 export function useCampaigns({ includeRetired = false }: { includeRetired?: boolean } = {}) {
@@ -23,6 +24,11 @@ export function useRunningCampaign() {
     enabled: !!session,
     staleTime: 60_000,
   });
+}
+
+/** The stages a stage list or filter offers under the running campaign (see campaignStageCodes); `selected` stays listed. */
+export function useCampaignStageCodes(selected?: string): string[] {
+  return campaignStageCodes(useRunningCampaign().data, selected);
 }
 
 /**
