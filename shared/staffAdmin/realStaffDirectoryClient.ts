@@ -3,6 +3,7 @@
 //   GET   /api/v1/users
 //   POST  /api/v1/users
 //   PATCH /api/v1/users/{id}
+//   PATCH /api/v1/users/{user_id}/password
 //   GET   /api/v1/admin/staff_roles
 //
 // Authentication goes through StaffAuthClient.authenticatedDataRequest, not
@@ -144,6 +145,17 @@ export function createStaffDirectoryClient(options: RealStaffDirectoryClientOpti
         apiClient.patch<{ user: StaffMemberResponse; message: string }>(
           `/users/${encodeURIComponent(staffId)}`,
           { user: { role } },
+          { headers: { Authorization: `Bearer ${token}`, 'X-Locale': getLocale() } }
+        )
+      );
+      return toStaffMember(data.user);
+    },
+
+    async changeStaffPassword(staffId: string, password: string, passwordConfirmation: string): Promise<StaffMember> {
+      const data = await authedRequest((token) =>
+        apiClient.patch<{ user: StaffMemberResponse; message: string }>(
+          `/users/${encodeURIComponent(staffId)}/password`,
+          { user: { password, password_confirmation: passwordConfirmation } },
           { headers: { Authorization: `Bearer ${token}`, 'X-Locale': getLocale() } }
         )
       );

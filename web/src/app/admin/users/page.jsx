@@ -19,6 +19,7 @@ import {
   FilterChip,
   Input,
   LoadingState,
+  PasswordInput,
   SearchField,
   Select,
   StatTile,
@@ -91,7 +92,8 @@ function StaffUsersContent() {
   const roles = useAssignableRoles(t, language);
   const roleName = (code) => roles.find((role) => role.code === code)?.name ?? staffRoleLabel(code, t);
   const roleRank = (code) => roles.find((role) => role.code === code)?.rank ?? staffRoleRank(code);
-  const { session } = useStaffAuth();
+  const { session, hasPermission } = useStaffAuth();
+  const canChangePasswords = hasPermission("change_staff_passwords");
   const queryClient = useQueryClient();
 
   const [query, setQuery] = useState("");
@@ -105,6 +107,7 @@ function StaffUsersContent() {
   const [pendingDowngrade, setPendingDowngrade] = useState(null);
   const [suspendTarget, setSuspendTarget] = useState(null);
   const [nameDialogMember, setNameDialogMember] = useState(null);
+  const [passwordDialogMember, setPasswordDialogMember] = useState(null);
 
   const filters = useMemo(
     () => ({ query: query.trim() || undefined, role: roleFilter ?? undefined, status: statusFilter ?? undefined, sort: sort || undefined }),
@@ -146,6 +149,18 @@ function StaffUsersContent() {
     },
   });
 
+  const passwordMutation = useMutation({
+    mutationFn: ({ staffId, password, passwordConfirmation }) =>
+      staffDirectoryClient.changeStaffPassword(staffId, password, passwordConfirmation),
+    onSuccess: () => {
+      toast.success(t("staffAdminPasswordChangedToast"));
+      setPasswordDialogMember(null);
+      passwordMutation.reset();
+    },
+    // The password is in the mutation's variables: drop them as soon as the dialog closes.
+    gcTime: 0,
+  });
+
   const statusMutation = useMutation({
     mutationFn: ({ staffId, status }) => staffDirectoryClient.updateStaffStatus(staffId, status),
     onSuccess: () => {
@@ -182,6 +197,11 @@ function StaffUsersContent() {
     setNameDialogMember(member);
   }
 
+  function openPasswordDialog(member) {
+    passwordMutation.reset();
+    setPasswordDialogMember(member);
+  }
+
   function openSuspendConfirm(member) {
     statusMutation.reset();
     setSuspendTarget(member);
@@ -195,6 +215,7 @@ function StaffUsersContent() {
   const inviteError = inviteMutation.isError ? describeStaffAdminError(inviteMutation.error, t) : null;
   const roleError = roleMutation.isError ? describeStaffAdminError(roleMutation.error, t) : null;
   const statusError = statusMutation.isError ? describeStaffAdminError(statusMutation.error, t) : null;
+  const passwordError = passwordMutation.isError ? describeStaffAdminError(passwordMutation.error, t) : null;
   const nameError = nameMutation.isError ? describeStaffAdminError(nameMutation.error, t) : null;
 
   const columns = [
@@ -240,6 +261,12 @@ function StaffUsersContent() {
             <Button variant="outline" size="sm" onClick={() => openRoleDialog(member)}>
               {t("staffAdminChangeRole")}
             </Button>
+            {/* Someone still invited sets their own password from the invitation. */}
+            {canChangePasswords && member.status !== "invited" ? (
+              <Button variant="outline" size="sm" onClick={() => openPasswordDialog(member)}>
+                {t("staffAdminChangePassword")}
+              </Button>
+            ) : null}
             {member.status === "suspended" ? (
               <Button variant="outline" size="sm" onClick={() => activate(member)} loading={statusMutation.isPending}>
                 {t("staffAdminActivate")}
@@ -365,6 +392,20 @@ function StaffUsersContent() {
         onSave={(name) => nameMutation.mutate({ staffId: nameDialogMember.id, name })}
         isSubmitting={nameMutation.isPending}
         error={nameError}
+        t={t}
+      />
+      <PasswordDialog
+        key={`password-${passwordDialogMember?.id ?? "closed"}`}
+        member={passwordDialogMember}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPasswordDialogMember(null);
+            passwordMutation.reset();
+          }
+        }}
+        onSave={(input) => passwordMutation.mutate({ staffId: passwordDialogMember.id, ...input })}
+        isSubmitting={passwordMutation.isPending}
+        error={passwordError}
         t={t}
       />
       <RoleDialog
@@ -526,8 +567,9 @@ function InviteDialog({ open, onOpenChange, onInvite, isSubmitting, error, canCr
           ) : null}
           {direct ? (
             <>
-              <Input
-                type="password"
+              <PasswordInput
+                showLabel={t("staffAdminShowPassword")}
+                hideLabel={t("staffAdminHidePassword")}
                 autoComplete="new-password"
                 label={t("staffAdminPasswordLabel")}
                 value={password}
@@ -537,8 +579,9 @@ function InviteDialog({ open, onOpenChange, onInvite, isSubmitting, error, canCr
                 disabled={isSubmitting}
                 required
               />
-              <Input
-                type="password"
+              <PasswordInput
+                showLabel={t("staffAdminShowPassword")}
+                hideLabel={t("staffAdminHidePassword")}
                 autoComplete="new-password"
                 label={t("staffAdminPasswordConfirmationLabel")}
                 value={passwordConfirmation}
@@ -604,6 +647,74 @@ function NameDialog({ member, onOpenChange, onSave, isSubmitting, error, t }) {
               </Button>
               <Button type="submit" variant="primary" loading={isSubmitting}>
                 {t("save")}
+              </Button>
+            </DialogFooter>
+          </form>
+        ) : null}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Set a new password for a staff member. Keyed by member, so it always opens empty. */
+function PasswordDialog({ member, onOpenChange, onSave, isSubmitting, error, t }) {
+  const [password, setPassword] = useState("");
+  const [passwordConfirmation, setPasswordConfirmation] = useState("");
+  const [mistake, setMistake] = useState(null);
+
+  const submit = (event) => {
+    event.preventDefault();
+    if (password.length < MIN_PASSWORD_LENGTH) return setMistake({ field: "password", message: t("staffAdminPasswordTooShort") });
+    if (password !== passwordConfirmation) return setMistake({ field: "password_confirmation", message: t("staffAdminPasswordMismatch") });
+    setMistake(null);
+    onSave({ password, passwordConfirmation });
+  };
+
+  const shown = mistake ?? error;
+  const messageFor = (field) => (shown?.field === field ? shown.message : undefined);
+
+  return (
+    <Dialog open={!!member} onOpenChange={onOpenChange}>
+      <DialogContent
+        title={t("staffAdminChangePassword")}
+        description={member ? `${member.email} · ${t("staffAdminChangePasswordDescription")}` : undefined}
+        closeLabel={t("dsClose")}
+      >
+        {member ? (
+          <form className="space-y-4" onSubmit={submit}>
+            <PasswordInput
+              showLabel={t("staffAdminShowPassword")}
+              hideLabel={t("staffAdminHidePassword")}
+              autoComplete="new-password"
+              label={t("staffAdminNewPasswordLabel")}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              helperText={t("staffAdminPasswordHelp")}
+              errorMessage={messageFor("password")}
+              disabled={isSubmitting}
+              autoFocus
+              required
+            />
+            <PasswordInput
+              showLabel={t("staffAdminShowPassword")}
+              hideLabel={t("staffAdminHidePassword")}
+              autoComplete="new-password"
+              label={t("staffAdminPasswordConfirmationLabel")}
+              value={passwordConfirmation}
+              onChange={(event) => setPasswordConfirmation(event.target.value)}
+              errorMessage={messageFor("password_confirmation")}
+              disabled={isSubmitting}
+              required
+            />
+            {shown && !["password", "password_confirmation"].includes(shown.field) ? (
+              <ValidationMessage tone="error">{shown.message}</ValidationMessage>
+            ) : null}
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
+                {t("dsDialogCancel")}
+              </Button>
+              <Button type="submit" variant="primary" loading={isSubmitting}>
+                {t("staffAdminChangePassword")}
               </Button>
             </DialogFooter>
           </form>

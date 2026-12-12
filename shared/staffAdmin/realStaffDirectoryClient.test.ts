@@ -177,6 +177,25 @@ describe('createStaffDirectoryClient (real)', () => {
       expect((await client.listStaff())[0].name).toBeNull();
     });
 
+    it('sends a new password to its own endpoint', async () => {
+      let seenUrl = '';
+      let seenInit: RequestInit | undefined;
+      stubFetch(async (url, init) => {
+        seenUrl = String(url);
+        seenInit = init as RequestInit;
+        return jsonResponse(successEnvelope({ user: staffPayload({}), message: 'ok' }));
+      });
+      const { client } = buildClient();
+
+      await client.changeStaffPassword('staff-1', 'BrandNewPass456!', 'BrandNewPass456!');
+
+      expect(seenUrl).toMatch(/\/users\/staff-1\/password$/);
+      expect(seenInit?.method).toBe('PATCH');
+      expect(JSON.parse(seenInit?.body as string)).toEqual({
+        user: { password: 'BrandNewPass456!', password_confirmation: 'BrandNewPass456!' },
+      });
+    });
+
     it('sends only the role field on a role update', async () => {
       let seenUrl = '';
       let seenInit: RequestInit | undefined;

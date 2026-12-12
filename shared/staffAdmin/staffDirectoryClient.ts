@@ -180,6 +180,16 @@ export function createMockStaffDirectoryClient(options: MockStaffDirectoryClient
       return updated;
     },
 
+    async changeStaffPassword(staffId: string) {
+      await wait();
+
+      const existing = staff.find((member) => member.id === staffId);
+      if (!existing) {
+        throw { status: 404, code: 'HTTP_4XX', serverCode: 'staff_not_found' } satisfies ApiError;
+      }
+      return existing;
+    },
+
     async updateStaffStatus(staffId: string, status: StaffStatus) {
       await wait();
 

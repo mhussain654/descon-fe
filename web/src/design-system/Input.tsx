@@ -18,11 +18,13 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   errorMessage?: string;
   leadingIcon?: ReactNode;
   trailingIcon?: ReactNode;
+  /** A control inside the field's end, such as show/hide password. Takes the place of trailingIcon. */
+  trailingAction?: ReactNode;
 }
 
 /** Base text field: label, input, helper text and validation message wired together with the right aria attributes. */
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
-  { id, label, requirementText, helperText, helperSize, errorMessage, leadingIcon, trailingIcon, disabled, ...props },
+  { id, label, requirementText, helperText, helperSize, errorMessage, leadingIcon, trailingIcon, trailingAction, disabled, ...props },
   ref
 ) {
   const generatedId = useId();
@@ -55,10 +57,12 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
             'disabled:cursor-not-allowed disabled:opacity-50',
             hasError ? 'border-danger' : 'border-border',
             leadingIcon ? 'ps-10' : undefined,
-            trailingIcon ? 'pe-10' : undefined
+            trailingAction ? 'pe-12' : trailingIcon ? 'pe-10' : undefined
           )}
         />
-        {trailingIcon ? (
+        {trailingAction ? (
+          <span className="absolute end-1 flex">{trailingAction}</span>
+        ) : trailingIcon ? (
           <span className="pointer-events-none absolute end-3 flex text-text-tertiary">{trailingIcon}</span>
         ) : null}
       </div>

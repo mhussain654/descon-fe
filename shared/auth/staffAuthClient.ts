@@ -77,6 +77,7 @@ export const MOCK_STAFF_ACCOUNTS: MockStaffAccount[] = [
       'delete_candidate_document_zips',
       'view_bulk_stage_updates',
       'bulk_update_workflow_stage',
+      'change_staff_passwords',
     ],
   },
   {

@@ -49,6 +49,8 @@ export interface StaffDirectoryClient {
   inviteStaff(input: StaffInviteInput): Promise<StaffMember>;
   updateStaffName(staffId: string, name: string): Promise<StaffMember>;
   updateStaffRole(staffId: string, role: string): Promise<StaffMember>;
+  /** Sets somebody else's password and signs them out everywhere (`change_staff_passwords`). */
+  changeStaffPassword(staffId: string, password: string, passwordConfirmation: string): Promise<StaffMember>;
   listAssignableRoles(): Promise<StaffRoleOption[]>;
   updateStaffStatus(staffId: string, status: StaffStatus): Promise<StaffMember>;
 }

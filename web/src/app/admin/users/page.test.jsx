@@ -15,6 +15,7 @@ vi.mock("../../../lib/staff-directory-client", () => ({
     updateStaffName: vi.fn(),
     updateStaffRole: vi.fn(),
     updateStaffStatus: vi.fn(),
+    changeStaffPassword: vi.fn(),
     listAssignableRoles: vi.fn(),
   },
 }));
@@ -307,6 +308,78 @@ describe("StaffUsersPage", () => {
 
     fireEvent.click(within(tableRowFor("hr@descon.com")).getByRole("button", { name: "Change role" }));
     expect(screen.queryByRole("option", { name: "Developer" })).not.toBeInTheDocument();
+  });
+
+  describe("changing a password", () => {
+    const changeButton = (email) => within(tableRowFor(email)).queryByRole("button", { name: "Change password" });
+
+    function fill(password, confirmation = password) {
+      fireEvent.change(screen.getByLabelText(/^New password/), { target: { value: password } });
+      fireEvent.change(screen.getByLabelText(/^Confirm password/), { target: { value: confirmation } });
+      fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Change password" }));
+    }
+
+    beforeEach(() => {
+      staffDirectoryClient.changeStaffPassword.mockReset();
+      staffDirectoryClient.listStaff.mockResolvedValue(seedStaff());
+    });
+
+    it("is offered only with the permission, and not for someone still invited", async () => {
+      const { unmount } = await renderUsersPage(await signInAs(DEVELOPER));
+      expect(changeButton("hr@descon.com")).toBeInTheDocument();
+      expect(changeButton("zara.zaidi@descon.com")).toBeInTheDocument();
+      expect(changeButton("hamza.haroon@descon.com")).not.toBeInTheDocument();
+      unmount();
+
+      await renderUsersPage(await signInAs(ADMIN));
+      expect(changeButton("hr@descon.com")).not.toBeInTheDocument();
+    });
+
+    it("checks the password before sending it, then closes", async () => {
+      staffDirectoryClient.changeStaffPassword.mockResolvedValue(seedStaff()[1]);
+      await renderUsersPage(await signInAs(DEVELOPER));
+      fireEvent.click(changeButton("hr@descon.com"));
+
+      fill("short");
+      expect(screen.getByText("The password must be at least 12 characters.")).toBeInTheDocument();
+      fill("BrandNewPass456!", "Different456!");
+      expect(screen.getByText("The passwords do not match.")).toBeInTheDocument();
+      expect(staffDirectoryClient.changeStaffPassword).not.toHaveBeenCalled();
+
+      fill("BrandNewPass456!");
+      await waitFor(() =>
+        expect(staffDirectoryClient.changeStaffPassword).toHaveBeenCalledWith("staff_hr_1", "BrandNewPass456!", "BrandNewPass456!")
+      );
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    });
+
+    it("shows and hides the typed password, each field on its own", async () => {
+      await renderUsersPage(await signInAs(DEVELOPER));
+      fireEvent.click(changeButton("hr@descon.com"));
+      const [first, second] = [screen.getByLabelText(/^New password/), screen.getByLabelText(/^Confirm password/)];
+      expect(first).toHaveAttribute("type", "password");
+
+      fireEvent.click(screen.getAllByRole("button", { name: "Show password" })[0]);
+      expect(first).toHaveAttribute("type", "text");
+      expect(second).toHaveAttribute("type", "password");
+
+      fireEvent.click(screen.getByRole("button", { name: "Hide password" }));
+      expect(first).toHaveAttribute("type", "password");
+    });
+
+    it("keeps the dialog open with the server's reason when it is refused", async () => {
+      staffDirectoryClient.changeStaffPassword.mockRejectedValue({
+        status: 422,
+        code: "HTTP_4XX",
+        errors: [{ code: "validation_failed", field: "user", message: "A developer account cannot be changed here." }],
+      });
+      await renderUsersPage(await signInAs(DEVELOPER));
+      fireEvent.click(changeButton("hr@descon.com"));
+      fill("BrandNewPass456!");
+
+      expect(await screen.findByText("A developer account cannot be changed here.")).toBeInTheDocument();
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+    });
   });
 
   it("shows each member's name, and lets staff rename a member", async () => {
