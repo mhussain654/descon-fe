@@ -26,7 +26,7 @@ vi.mock('../../../../contexts/StaffAuthContext', () => ({
 }));
 
 const EXECUTIVE = ['manage_candidate_documents'];
-const APPROVER = [...EXECUTIVE, 'approve_candidate_documents', 'manage_workflow'];
+const APPROVER = [...EXECUTIVE, 'approve_candidate_documents', 'manage_workflow', 'bulk_approve_candidate_documents'];
 const client = vi.mocked(adminDocumentApprovalsClient);
 
 const READY = {
@@ -197,6 +197,13 @@ describe('DocumentReviewsWorkspace', () => {
 
   it('hides Approve all candidates from an approver who may not move stages', async () => {
     staff.permissions = APPROVER.filter((permission) => permission !== 'manage_workflow');
+    renderPage('/admin/document-reviews?tab=ready');
+    await screen.findByRole('link', { name: 'Ahmed Ali' });
+    expect(screen.queryByRole('button', { name: 'Approve 5 candidates' })).not.toBeInTheDocument();
+  });
+
+  it('hides Approve N candidates from an approver without Bulk document approval', async () => {
+    staff.permissions = APPROVER.filter((permission) => permission !== 'bulk_approve_candidate_documents');
     renderPage('/admin/document-reviews?tab=ready');
     await screen.findByRole('link', { name: 'Ahmed Ali' });
     expect(screen.queryByRole('button', { name: 'Approve 5 candidates' })).not.toBeInTheDocument();

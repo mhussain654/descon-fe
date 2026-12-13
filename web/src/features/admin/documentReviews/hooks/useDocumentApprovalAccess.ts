@@ -20,7 +20,7 @@ export function useDocumentApprovalAccess() {
     canReviewBankDetails: hasPermission('manage_payments') || isReviewer,
     /** Without it, a reviewer marks the bank details ready instead. */
     canVerifyBankDetails: hasPermission('manage_payments') || isApprover,
-    /** "Approve all candidates" also moves them to their next stage. */
-    canApproveAllCandidates: isApprover && hasPermission('manage_workflow'),
+    /** "Approve N candidates": its own access (Super User at first), and it also moves them to their next stage. */
+    canApproveAllCandidates: isApprover && hasPermission('manage_workflow') && hasPermission('bulk_approve_candidate_documents'),
   };
 }
