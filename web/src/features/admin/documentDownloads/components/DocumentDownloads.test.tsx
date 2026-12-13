@@ -145,10 +145,9 @@ describe("DocumentDownloadsPage", () => {
 
   it("offers only the running campaign's country stages", async () => {
     await renderPage({ runningCampaign: { id: "camp-1", stageCodes: ["registered", "verified", "qvc_appointment_booked"] } });
-    await waitFor(() => expect(screen.getByRole("option", { name: "QVC Appointment Booked" })).toBeInTheDocument());
-
-    const stages = within(screen.getByLabelText("Stage")).getAllByRole("option").map((option) => option.getAttribute("value"));
-    expect(stages).toEqual(["", "registered", "verified", "qvc_appointment_booked"]);
+    // Every stage is listed until the running campaign loads, so wait for the list to narrow.
+    const stageValues = () => within(screen.getByLabelText("Stage")).getAllByRole("option").map((option) => option.getAttribute("value"));
+    await waitFor(() => expect(stageValues()).toEqual(["", "registered", "verified", "qvc_appointment_booked"]));
   });
 
   it("filters by craft, stage and document status", async () => {
