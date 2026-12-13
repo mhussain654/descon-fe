@@ -22,6 +22,8 @@ interface BankDetailResponse {
   rejection_reason?: string | null;
   reviewed_at?: string | null;
   reviewed_by?: { id: string; role: string; name: string | null } | null;
+  checked_at?: string | null;
+  checked_by?: { id: string; role: string; name: string | null } | null;
 }
 
 export interface RealAdminBankDetailsClientOptions {
@@ -42,6 +44,8 @@ function toBankDetail(data: BankDetailResponse): AdminBankDetail {
     rejectionReason: data.rejection_reason ?? undefined,
     reviewedAt: data.reviewed_at ?? undefined,
     reviewedBy: toStaffActorRef(data.reviewed_by),
+    checkedAt: data.checked_at ?? undefined,
+    checkedBy: toStaffActorRef(data.checked_by),
   };
 }
 
@@ -50,6 +54,7 @@ const SERVER_CODE_TO_ERROR: Partial<Record<string, AdminBankDetailErrorCode>> = 
   rejection_reason_required: 'VALIDATION_FAILED',
   rejection_reason_invalid: 'VALIDATION_FAILED',
   document_already_reviewed: 'ALREADY_REVIEWED',
+  document_already_checked: 'ALREADY_REVIEWED',
   candidate_bank_detail_not_found: 'NOT_FOUND',
   idempotency_conflict: 'IDEMPOTENCY_CONFLICT',
   idempotency_in_progress: 'RATE_LIMITED',
@@ -128,6 +133,7 @@ export function createAdminBankDetailsClient(options: RealAdminBankDetailsClient
       }
     },
 
+    check: (candidateId, idempotencyKey) => decide(candidateId, '/check', {}, idempotencyKey),
     verify: (candidateId, idempotencyKey) => decide(candidateId, '/verification', {}, idempotencyKey),
     reject: (candidateId, reason, idempotencyKey) => decide(candidateId, '/rejection', { rejection: { reason } }, idempotencyKey),
   };

@@ -25,7 +25,7 @@ vi.mock("../../../../lib/candidate-import-client", () => ({
   },
 }));
 
-const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "hr@descon.com" && !account.locked && !account.suspended);
+const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "admin@descon.com");
 const FINANCE = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "finance@descon.com");
 
 async function signInAs(account) {
@@ -66,15 +66,15 @@ describe("CandidateImportPage", () => {
     sessionStorage.clear();
   });
 
-  it("allows a staff member with manage_candidates to reach the import screen", async () => {
-    const client = await signInAs(HR);
+  it("allows a staff member with import_candidates to reach the import screen", async () => {
+    const client = await signInAs(ADMIN);
     renderAt("/admin/candidates/import", client);
 
     expect(await screen.findByRole("heading", { name: "Import candidates" })).toBeInTheDocument();
     expect(screen.getByText("Upload a CSV file to register multiple candidates at once.")).toBeInTheDocument();
   });
 
-  it("redirects a staff member without manage_candidates to the forbidden route", async () => {
+  it("redirects a staff member without import_candidates to the forbidden route", async () => {
     const client = await signInAs(FINANCE);
     renderAt("/admin/candidates/import", client);
 
@@ -89,8 +89,8 @@ describe("CandidateImportPage", () => {
     await waitFor(() => expect(screen.getByText("Login stub")).toBeInTheDocument());
   });
 
-  it("shows the import navigation item only for staff with manage_candidates", async () => {
-    const withPermission = await signInAs(HR);
+  it("shows the import navigation item only for staff with import_candidates", async () => {
+    const withPermission = await signInAs(ADMIN);
     renderAt("/admin", withPermission);
     expect(await screen.findByText("Candidates dashboard stub")).toBeInTheDocument();
 
@@ -99,10 +99,17 @@ describe("CandidateImportPage", () => {
     expect(screen.getByRole("link", { name: "Import candidates" })).toBeInTheDocument();
   });
 
-  it("never renders the import navigation item for staff lacking manage_candidates", async () => {
+  it("never renders the import navigation item for staff lacking import_candidates", async () => {
     const withoutPermission = await signInAs(FINANCE);
     renderAt("/admin", withoutPermission);
     expect(await screen.findByText("Candidates dashboard stub")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Import candidates" })).not.toBeInTheDocument();
+  });
+
+  it("keeps an Executive, who edits candidates but does not import them, out", async () => {
+    const executive = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "hr@descon.com");
+    renderAt("/admin/candidates/import", await signInAs(executive));
+
+    await waitFor(() => expect(screen.getByText("Forbidden stub")).toBeInTheDocument());
   });
 });

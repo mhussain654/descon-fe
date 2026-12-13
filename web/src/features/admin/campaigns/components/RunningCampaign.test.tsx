@@ -26,11 +26,11 @@ const QATAR = {
 };
 const TEST = { id: 'campaign-test', code: 'TEST', name: 'Test campaign', kind: 'test' as const, country: null, active: true, createdAt: '2026-11-26T00:00:00Z', candidateCount: 1 };
 
-const FINANCE = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'finance@descon.com' && !account.locked && !account.suspended)!;
+const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'admin@descon.com')!;
 
 async function providers() {
   const client = createMockStaffAuthClient({ delayMs: 0 });
-  await client.signIn({ email: FINANCE.email, password: MOCK_STAFF_PASSWORD });
+  await client.signIn({ email: ADMIN.email, password: MOCK_STAFF_PASSWORD });
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return function Providers({ children }: { children: ReactNode }) {
     return (

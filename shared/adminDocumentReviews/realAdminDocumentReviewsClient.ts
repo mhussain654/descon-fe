@@ -3,6 +3,7 @@
 //   GET  /api/v1/admin/document_submissions
 //   GET  /api/v1/admin/document_submissions/:id
 //   POST /api/v1/admin/candidate_documents/:id/access
+//   POST /api/v1/admin/candidate_documents/:id/checks
 //   POST /api/v1/admin/candidate_documents/:id/verifications
 //   POST /api/v1/admin/candidate_documents/:id/rejections
 //
@@ -67,6 +68,7 @@ interface ReviewSummaryResponse {
   pending_review: number;
   verified: number;
   rejected: number;
+  checked?: number;
   required_total: number;
   review_state: string;
 }
@@ -99,6 +101,8 @@ interface SubmissionDocumentResponse {
   rejection_reason?: string;
   rejected_automatically?: boolean;
   reviewer?: ReviewerResponse | null;
+  checked_at?: string;
+  checked_by?: ReviewerResponse | null;
   issued_on?: string;
   expires_on?: string;
   compliance_status?: string;
@@ -111,6 +115,7 @@ interface QueueSummaryResponse {
   rejected: number;
   expired_pcc: number;
   near_expiry_pcc: number;
+  awaiting_check?: number;
 }
 
 interface SubmissionDetailResponse extends QueueItemResponse {
@@ -234,6 +239,7 @@ function toReviewSummary(raw: unknown): ReviewSummary {
     pendingReview: toNumber(value.pending_review),
     verified: toNumber(value.verified),
     rejected: toNumber(value.rejected),
+    checked: toNumber(value.checked),
     requiredTotal: toNumber(value.required_total),
     reviewState: toReviewState(value.review_state),
   };
@@ -270,6 +276,8 @@ function toSubmissionDocument(raw: unknown): SubmissionDocument | null {
     rejectionReason: typeof value.rejection_reason === 'string' ? value.rejection_reason : undefined,
     rejectedAutomatically: value.rejected_automatically === true,
     reviewer: toReviewerInfo(value.reviewer),
+    checkedAt: typeof value.checked_at === 'string' ? value.checked_at : undefined,
+    checkedBy: toReviewerInfo(value.checked_by),
     issuedOn: typeof value.issued_on === 'string' ? value.issued_on : undefined,
     expiresOn: typeof value.expires_on === 'string' ? value.expires_on : undefined,
     complianceStatus: toComplianceStatus(value.compliance_status),
@@ -357,6 +365,7 @@ function toQueueSummary(raw: unknown): DocumentReviewQueueSummary {
     rejected: toNumber(value.rejected),
     expiredPcc: toNumber(value.expired_pcc),
     nearExpiryPcc: toNumber(value.near_expiry_pcc),
+    awaitingCheck: toNumber(value.awaiting_check),
   };
 }
 
@@ -381,6 +390,7 @@ const SERVER_CODE_TO_ERROR: Record<string, AdminDocumentReviewErrorCode> = {
   document_attachment_missing: 'DOCUMENT_ATTACHMENT_MISSING',
   document_not_pending_review: 'DOCUMENT_NOT_PENDING_REVIEW',
   document_already_reviewed: 'DOCUMENT_ALREADY_REVIEWED',
+  document_already_checked: 'DOCUMENT_ALREADY_CHECKED',
   rejection_reason_required: 'REJECTION_REASON_REQUIRED',
   rejection_reason_invalid: 'REJECTION_REASON_INVALID',
   idempotency_conflict: 'IDEMPOTENCY_CONFLICT',
@@ -433,6 +443,34 @@ export function createAdminDocumentReviewsClient(
   options: RealAdminDocumentReviewsClientOptions
 ): AdminDocumentReviewsClient {
   const { apiClient, staffAuthClient, getLocale } = options;
+
+  /** Approving and marking ready take the same optional dates. */
+  async function acceptDocument(
+    resource: 'verifications' | 'checks',
+    documentId: string,
+    idempotencyKey: string,
+    dates?: VerifyDocumentDates
+  ): Promise<ReviewDecisionResult> {
+    try {
+      const body = dates?.issuedOn || dates?.expiresOn ? { issued_on: dates.issuedOn, expires_on: dates.expiresOn } : undefined;
+      const data = await staffAuthClient.authenticatedDataRequest((token) =>
+        apiClient.post<ReviewDecisionResponse>(
+          `/admin/candidate_documents/${encodeURIComponent(documentId)}/${resource}`,
+          body,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              'X-Locale': getLocale(),
+              'Idempotency-Key': idempotencyKey,
+            },
+          }
+        )
+      );
+      return toReviewDecisionResult(data);
+    } catch (error) {
+      throw toReviewError(error);
+    }
+  }
 
   return {
     async getQueue(filters: DocumentReviewQueueFilters, page: DocumentReviewQueuePage): Promise<DocumentReviewQueueResult> {
@@ -492,27 +530,9 @@ export function createAdminDocumentReviewsClient(
       }
     },
 
-    async verifyDocument(documentId: string, idempotencyKey: string, dates?: VerifyDocumentDates): Promise<ReviewDecisionResult> {
-      try {
-        const body = dates?.issuedOn || dates?.expiresOn ? { issued_on: dates.issuedOn, expires_on: dates.expiresOn } : undefined;
-        const data = await staffAuthClient.authenticatedDataRequest((token) =>
-          apiClient.post<ReviewDecisionResponse>(
-            `/admin/candidate_documents/${encodeURIComponent(documentId)}/verifications`,
-            body,
-            {
-              headers: {
-                Authorization: `Bearer ${token}`,
-                'X-Locale': getLocale(),
-                'Idempotency-Key': idempotencyKey,
-              },
-            }
-          )
-        );
-        return toReviewDecisionResult(data);
-      } catch (error) {
-        throw toReviewError(error);
-      }
-    },
+    verifyDocument: (documentId, idempotencyKey, dates) => acceptDocument('verifications', documentId, idempotencyKey, dates),
+
+    checkDocument: (documentId, idempotencyKey, dates) => acceptDocument('checks', documentId, idempotencyKey, dates),
 
     async rejectDocument(documentId: string, reason: string, idempotencyKey: string): Promise<ReviewDecisionResult> {
       try {

@@ -326,7 +326,7 @@ function StaffShellContent({ children }: { children: ReactNode }) {
         {
           href: '/admin/training-settings',
           labelKey: 'staffNavTraining',
-          visible: hasPermission('manage_training_settings'),
+          visible: hasPermission('edit_training_videos'),
           icon: GraduationCap,
         },
         {
@@ -355,9 +355,10 @@ function StaffShellContent({ children }: { children: ReactNode }) {
           icon: Database,
         },
         {
-          href: '/admin/candidates/import',
+          // Staff who only see past imports land on the history.
+          href: hasPermission('import_candidates') ? '/admin/candidates/import' : '/admin/candidates/import/history',
           labelKey: 'staffNavCandidateImport',
-          visible: hasPermission('manage_candidates'),
+          visible: hasPermission('import_candidates') || hasPermission('view_candidate_imports'),
           icon: FileUp,
         },
       ],

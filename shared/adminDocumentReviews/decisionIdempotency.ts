@@ -9,7 +9,8 @@
 // surface as a confusing idempotency_conflict instead of just starting a
 // new attempt.
 
-export type ReviewDecisionAction = 'verified' | 'rejected';
+/** `checked` marks a document ready for approval (two-step approval). */
+export type ReviewDecisionAction = 'verified' | 'checked' | 'rejected';
 
 export interface DecisionSelection {
   documentId: string;

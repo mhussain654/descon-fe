@@ -5,7 +5,7 @@ import { CandidateImportForm } from "../../../../features/admin/candidate-import
 export default function CandidateImportPage() {
   return (
     <StaffShell>
-      <RequireStaffAuth permission="manage_candidates">
+      <RequireStaffAuth permission="import_candidates">
         <CandidateImportForm />
       </RequireStaffAuth>
     </StaffShell>

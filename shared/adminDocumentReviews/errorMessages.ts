@@ -16,6 +16,7 @@ export const ADMIN_DOCUMENT_REVIEW_ERROR_KEYS: Record<AdminDocumentReviewErrorCo
   DOCUMENT_ATTACHMENT_MISSING: 'adminDocumentReviewAttachmentMissingError',
   DOCUMENT_NOT_PENDING_REVIEW: 'adminDocumentReviewNotPendingError',
   DOCUMENT_ALREADY_REVIEWED: 'adminDocumentReviewAlreadyReviewedError',
+  DOCUMENT_ALREADY_CHECKED: 'adminDocumentReviewAlreadyCheckedError',
   REJECTION_REASON_REQUIRED: 'adminDocumentReviewRejectionReasonRequiredError',
   REJECTION_REASON_INVALID: 'adminDocumentReviewRejectionReasonInvalidError',
   IDEMPOTENCY_CONFLICT: 'adminDocumentReviewIdempotencyConflictError',

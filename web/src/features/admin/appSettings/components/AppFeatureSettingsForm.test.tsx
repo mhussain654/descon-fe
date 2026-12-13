@@ -34,7 +34,7 @@ async function renderForm() {
 }
 
 function settings(overrides: Record<string, unknown> = {}) {
-  const allOn = { cardPayment: true, voucherPayment: true, progressSms: true, automaticCalls: true, bulkCalls: true, documentOcr: true, documentIdentityCheck: true, accessScoping: true };
+  const allOn = { cardPayment: true, voucherPayment: true, progressSms: true, automaticCalls: true, bulkCalls: true, documentOcr: true, documentIdentityCheck: true, accessScoping: true, documentApproval: true };
   return {
     enabled: allOn,
     serverReady: { ...allOn, documentOcr: false },

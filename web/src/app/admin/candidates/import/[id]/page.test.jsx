@@ -24,7 +24,7 @@ vi.mock("../../../../../lib/candidate-import-client", () => ({
   },
 }));
 
-const HR = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "hr@descon.com" && !account.locked && !account.suspended);
+const ADMIN = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "admin@descon.com");
 const FINANCE = MOCK_STAFF_ACCOUNTS.find((account) => account.email === "finance@descon.com");
 
 async function signInAs(account) {
@@ -81,16 +81,16 @@ describe("CandidateImportDetailPage", () => {
     sessionStorage.clear();
   });
 
-  it("allows a staff member with manage_candidates to reach the import detail screen", async () => {
+  it("allows a staff member with view_candidate_imports to reach the import detail screen", async () => {
     candidateImportClient.getImportBatch.mockResolvedValue(batchPayload());
-    const client = await signInAs(HR);
+    const client = await signInAs(ADMIN);
     renderAt("/admin/candidates/import/import-1", client);
 
     expect(await screen.findByText("Import details")).toBeInTheDocument();
     expect(candidateImportClient.getImportBatch).toHaveBeenCalledWith("import-1");
   });
 
-  it("redirects a staff member without manage_candidates to the forbidden route", async () => {
+  it("redirects a staff member without view_candidate_imports to the forbidden route", async () => {
     const client = await signInAs(FINANCE);
     renderAt("/admin/candidates/import/import-1", client);
 

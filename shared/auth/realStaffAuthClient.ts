@@ -56,6 +56,7 @@ interface UserProfilePayload {
   photo_url?: string | null;
   role: string;
   permissions: string[];
+  document_approval_enabled?: boolean;
 }
 
 /** Not a credential: only whether this browser holds a staff sign-in cookie worth trying. */
@@ -207,6 +208,7 @@ export function createStaffAuthClient({ apiClient }: RealStaffAuthClientOptions)
       photoUrl: data.photo_url ?? null,
       role: data.role,
       permissions: data.permissions,
+      documentApprovalEnabled: data.document_approval_enabled === true,
       expiresAt,
     };
   }

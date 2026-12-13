@@ -85,7 +85,7 @@ describe('StaffShell sidebar navigation', () => {
     expect(screen.queryByRole('link', { name: 'Finance payments' })).not.toBeInTheDocument();
   });
 
-  it('shows the Training nav link under the Administration section for a staff member with manage_training_settings', async () => {
+  it('shows the Training nav link under the Administration section for a staff member with edit_training_videos', async () => {
     await renderShellAs(ADMIN);
 
     expect(await screen.findByRole('link', { name: 'Training' })).toHaveAttribute('href', '/admin/training-settings');
@@ -115,7 +115,7 @@ describe('StaffShell sidebar navigation', () => {
     expect(await screen.findByRole('link', { name: 'App notifications' })).toHaveAttribute('href', '/admin/app-notifications');
   });
 
-  it('never renders the Training nav link for a staff member without manage_training_settings', async () => {
+  it('never renders the Training nav link for a staff member without edit_training_videos', async () => {
     await renderShellAs(MPS);
 
     expect(await screen.findByText('page content')).toBeInTheDocument();

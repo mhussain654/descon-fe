@@ -78,7 +78,7 @@ interface PreviewResponse {
   } | null;
 }
 
-type RawField = { name: string; type: string; required?: boolean; values?: string[]; default?: string };
+export type RawBulkStageField = { name: string; type: string; required?: boolean; values?: string[]; default?: string };
 
 interface CandidatesMeta {
   pagination?: { page?: number; total_pages?: number };
@@ -87,7 +87,7 @@ interface CandidatesMeta {
   next_stages?: RawStage[];
   to_stage?: RawStage;
   totals?: { candidate_count?: number; movable_count?: number; held_count?: number };
-  form?: { fields?: RawField[] };
+  form?: { fields?: RawBulkStageField[] };
   limits?: { max_candidates?: number };
 }
 
@@ -108,7 +108,7 @@ const optionalStage = (raw: RawStage) => (raw?.code ? stage(raw) : undefined);
 const nextStage = (raw: RawStage): NextStage => ({ ...stage(raw), actionType: raw?.action_type ?? '', count: raw?.count ?? 0 });
 const optional = (value?: string | null) => value || undefined;
 
-function toField(raw: RawField): BulkStageField {
+export function toBulkStageField(raw: RawBulkStageField): BulkStageField {
   return {
     name: raw.name,
     type: FIELD_TYPES.includes(raw.type as BulkFieldType) ? (raw.type as BulkFieldType) : 'unknown',
@@ -264,7 +264,7 @@ export function createAdminBulkStageUpdatesClient(options: RealAdminBulkStageUpd
           movableCount: meta.totals?.movable_count ?? 0,
           heldCount: meta.totals?.held_count ?? 0,
         },
-        fields: (meta.form?.fields ?? []).map(toField),
+        fields: (meta.form?.fields ?? []).map(toBulkStageField),
         maxCandidates: meta.limits?.max_candidates ?? MAX_CANDIDATES,
       };
     },

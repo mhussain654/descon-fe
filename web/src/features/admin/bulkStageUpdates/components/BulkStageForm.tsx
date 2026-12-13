@@ -34,23 +34,38 @@ interface BulkStageFormProps {
   onNoteChange: (note: string) => void;
 }
 
-/** The values set for every moved candidate, and an optional note for their history. */
-export function BulkStageForm({ fields, values, note, showErrors, onChange, onNoteChange }: BulkStageFormProps) {
+type BulkStageFieldsProps = Pick<BulkStageFormProps, 'fields' | 'values' | 'showErrors' | 'onChange'> & {
+  /** Marks only the optional values ("Optional"), for a form where most are required. */
+  plainLabels?: boolean;
+  /** Shorter labels, per value, where a heading already says what they belong to. */
+  labelKeys?: Partial<Record<string, TranslationKey>>;
+  /** A message naming what to fill in, per value; "Fill this in." otherwise. */
+  requiredMessageKeys?: Partial<Record<string, TranslationKey>>;
+};
+
+/** One input per value, labelled; shared with "Approve all candidates", which takes no note. */
+export function BulkStageFields({ fields, values, showErrors, onChange, plainLabels = false, labelKeys = {}, requiredMessageKeys = {} }: BulkStageFieldsProps) {
   const { t } = useLanguage();
   const missing = new Set(showErrors ? missingFields(fields, values) : []);
-  const label = (field: BulkStageField) => t(bulkFieldLabelKey(field.name) as TranslationKey);
+  const requirementText = (field: BulkStageField) => {
+    if (!field.required) return t('adminBulkStageOptional');
+    return plainLabels ? undefined : t('adminBulkStageRequired');
+  };
+  const errorMessage = (field: BulkStageField) =>
+    missing.has(field.name) ? t(requiredMessageKeys[field.name] ?? 'adminBulkStageFieldRequiredError') : undefined;
+  const label = (field: BulkStageField) => t(labelKeys[field.name] ?? (bulkFieldLabelKey(field.name) as TranslationKey));
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <>
       {fields.map((field) =>
         field.type === 'enum' ? (
           <Select
             key={field.name}
             label={label(field)}
-            requirementText={field.required ? t('adminBulkStageRequired') : t('adminBulkStageOptional')}
+            requirementText={requirementText(field)}
             value={values[field.name] ?? ''}
             onChange={(event) => onChange(field.name, event.target.value)}
-            errorMessage={missing.has(field.name) ? t('adminBulkStageFieldRequiredError') : undefined}
+            errorMessage={errorMessage(field)}
             options={[
               { value: '', label: t('adminBulkStageChoose') },
               ...field.values.map((value) => ({ value, label: bulkValueLabel(value, t) })),
@@ -61,13 +76,24 @@ export function BulkStageForm({ fields, values, note, showErrors, onChange, onNo
             key={field.name}
             type={inputType(field)}
             label={label(field)}
-            requirementText={field.required ? t('adminBulkStageRequired') : t('adminBulkStageOptional')}
+            requirementText={requirementText(field)}
             value={values[field.name] ?? ''}
             onChange={(event) => onChange(field.name, event.target.value)}
-            errorMessage={missing.has(field.name) ? t('adminBulkStageFieldRequiredError') : undefined}
+            errorMessage={errorMessage(field)}
           />
         )
       )}
+    </>
+  );
+}
+
+/** The values set for every moved candidate, and an optional note for their history. */
+export function BulkStageForm({ fields, values, note, showErrors, onChange, onNoteChange }: BulkStageFormProps) {
+  const { t } = useLanguage();
+
+  return (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <BulkStageFields fields={fields} values={values} showErrors={showErrors} onChange={onChange} />
       <div className="sm:col-span-2">
         <Input
           label={t('adminBulkStageNoteLabel')}

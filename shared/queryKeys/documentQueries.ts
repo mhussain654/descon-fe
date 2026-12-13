@@ -15,6 +15,7 @@
 // entirely on every logout (candidate or staff), so cross-staff-session
 // leakage is already structurally prevented at the QueryClient level.
 import type { Language } from '../i18n/translations';
+import type { ReadyFilters } from '../adminDocumentApprovals/types';
 import type { DocumentReviewQueueFilters, DocumentReviewQueuePage } from '../adminDocumentReviews/types';
 
 export const documentQueries = {
@@ -31,6 +32,12 @@ export const documentQueries = {
 
   /** Matches every `staffQueue(...)` key regardless of filters/page/locale -- for invalidation after a decision, where every open queue view (any filter, any locale tab) needs to refetch, not just the currently-viewed one. */
   staffQueueAll: () => ['documents', 'staffQueue'] as const,
+
+  /** Candidates ready for approval. Under `staffQueue`, so whatever refreshes the queue (any decision) refreshes this and the tab's number too. */
+  staffReadyForApproval: (filters: ReadyFilters, page: number, size: number, locale: Language) =>
+    ['documents', 'staffQueue', 'readyForApproval', filters, page, size, locale] as const,
+
+  staffApprovalBatch: (batchId: string, locale: Language) => ['documents', 'staffApprovalBatch', batchId, locale] as const,
 
   staffSubmission: (submissionId: string, locale: Language) =>
     ['documents', 'staffSubmission', submissionId, locale] as const,

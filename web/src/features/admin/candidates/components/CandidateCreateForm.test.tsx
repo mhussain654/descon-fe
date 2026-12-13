@@ -23,6 +23,9 @@ vi.mock('../../campaigns/hooks/useCampaigns', () => ({
   useCreateCampaign: () => ({ mutate: vi.fn(), isPending: false, isError: false, error: null }),
 }));
 
+// The campaign field offers "New campaign" to staff who create campaigns.
+vi.mock("../../../../contexts/StaffAuthContext", () => ({ useStaffAuth: () => ({ hasPermission: () => true }) }));
+
 vi.mock("../../../../lib/admin-candidates-client", () => ({
   adminCandidateClient: {
     getCandidate: vi.fn(),
