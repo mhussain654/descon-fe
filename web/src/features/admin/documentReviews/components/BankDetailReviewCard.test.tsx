@@ -9,7 +9,7 @@ import { adminBankDetailsClient } from '../../../../lib/admin-bank-details-clien
 import { BankDetailReviewCard } from './BankDetailReviewCard';
 
 vi.mock('../../../../lib/admin-bank-details-client', () => ({
-  adminBankDetailsClient: { get: vi.fn(), requestProofAccess: vi.fn(), verify: vi.fn(), reject: vi.fn() },
+  adminBankDetailsClient: { get: vi.fn(), requestProofAccess: vi.fn(), check: vi.fn(), verify: vi.fn(), reject: vi.fn() },
 }));
 
 const FINANCE = MOCK_STAFF_ACCOUNTS.find((account) => account.email === 'finance@descon.com')!;
@@ -30,8 +30,17 @@ function bankDetail(overrides: Record<string, unknown> = {}) {
 
 let lastQueryClient: QueryClient;
 
-async function renderCard(account: { email: string }) {
-  const client = createMockStaffAuthClient({ delayMs: 0 });
+async function renderCard(account: { email: string }, twoStep?: { permissions: string[] }) {
+  const mockClient = createMockStaffAuthClient({ delayMs: 0 });
+  const client = twoStep
+    ? {
+        ...mockClient,
+        restoreSession: async () => {
+          const session = await mockClient.restoreSession();
+          return session ? { ...session, documentApprovalEnabled: true, permissions: twoStep.permissions } : session;
+        },
+      }
+    : mockClient;
   await client.signIn({ email: account.email, password: MOCK_STAFF_PASSWORD });
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   lastQueryClient = queryClient;
@@ -96,6 +105,51 @@ describe('BankDetailReviewCard', () => {
       expect(adminBankDetailsClient.reject).toHaveBeenCalledWith('candidate-1', 'The IBAN does not match the cheque.', expect.any(String))
     );
     expect(await screen.findByText(/The IBAN does not match the cheque\./)).toBeInTheDocument();
+  });
+
+  describe('with two-step approval', () => {
+    const REVIEWER = { permissions: ['manage_candidate_documents'] };
+    const APPROVER = { permissions: ['manage_candidate_documents', 'approve_candidate_documents'] };
+    const marked = { checkedAt: '2026-12-12T09:00:00Z', checkedBy: { id: 's', role: 'executive', name: 'Imran' } };
+
+    it('lets a reviewer who does not approve mark the bank details ready, never verify them', async () => {
+      vi.mocked(adminBankDetailsClient.get).mockResolvedValue(bankDetail());
+      vi.mocked(adminBankDetailsClient.check).mockResolvedValue(bankDetail(marked));
+      await renderCard(HR, REVIEWER);
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Mark ready' }));
+      await screen.findByText('Mark these bank details ready for approval?');
+      const buttons = screen.getAllByRole('button', { name: 'Mark ready' });
+      fireEvent.click(buttons[buttons.length - 1]);
+
+      expect(await screen.findByText('Marked ready by Imran (Executive)')).toBeInTheDocument();
+      expect(adminBankDetailsClient.check).toHaveBeenCalledWith('candidate-1', expect.stringMatching(/^admin-bank-detail-checked-/));
+      expect(screen.getByText('Ready for approval')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Mark ready' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Verify' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Reject' })).toBeInTheDocument();
+    });
+
+    it('keeps the confirmation open with the reason when marking ready fails', async () => {
+      vi.mocked(adminBankDetailsClient.get).mockResolvedValue(bankDetail());
+      vi.mocked(adminBankDetailsClient.check).mockRejectedValue({ code: 'ALREADY_REVIEWED', message: 'Already marked ready.' });
+      await renderCard(HR, REVIEWER);
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Mark ready' }));
+      await screen.findByText('Mark these bank details ready for approval?');
+      const buttons = screen.getAllByRole('button', { name: 'Mark ready' });
+      fireEvent.click(buttons[buttons.length - 1]);
+
+      expect(await screen.findByText('Already marked ready.')).toBeInTheDocument();
+    });
+
+    it('shows an approver who marked them ready, and lets them verify', async () => {
+      vi.mocked(adminBankDetailsClient.get).mockResolvedValue(bankDetail(marked));
+      await renderCard(HR, APPROVER);
+
+      expect(await screen.findByText('Marked ready by Imran (Executive)')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Verify' })).toBeInTheDocument();
+    });
   });
 
   it('says when the candidate has not added bank details', async () => {

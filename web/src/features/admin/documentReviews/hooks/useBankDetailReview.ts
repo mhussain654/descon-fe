@@ -21,10 +21,10 @@ export function useAdminBankDetail(candidateId: string | undefined, enabled: boo
   });
 }
 
-type Decision = { action: 'verified' } | { action: 'rejected'; reason: string };
+type Decision = { action: 'checked' } | { action: 'verified' } | { action: 'rejected'; reason: string };
 
 /**
- * Verify/reject for the bank details. A retry of the same decision (same
+ * Mark ready/verify/reject for the bank details. A retry of the same decision (same
  * reason) reuses its Idempotency-Key, so a request that reached the server
  * before the network failed is never applied twice.
  */
@@ -35,9 +35,9 @@ export function useBankDetailDecision(candidateId: string | undefined) {
 
   const mutation = useMutation<AdminBankDetail, AdminBankDetailError, { decision: Decision; key: string }>({
     mutationFn: ({ decision, key }) =>
-      decision.action === 'verified'
-        ? adminBankDetailsClient.verify(candidateId as string, key)
-        : adminBankDetailsClient.reject(candidateId as string, decision.reason, key),
+      decision.action === 'rejected'
+        ? adminBankDetailsClient.reject(candidateId as string, decision.reason, key)
+        : adminBankDetailsClient[decision.action === 'verified' ? 'verify' : 'check'](candidateId as string, key),
     onSuccess: (bankDetail) => {
       lastAttempt.current = null;
       if (candidateId) queryClient.setQueryData(bankDetailKey(candidateId, language), bankDetail);

@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useLanguage } from '../../../../contexts/LanguageContext';
+import { useStaffAuth } from '../../../../contexts/StaffAuthContext';
 import { Button, Dialog, DialogContent, DialogFooter, HelperText, Input, Label, Select, ValidationMessage } from '../../../../design-system';
 import { useCountries } from '../../candidates/hooks/useReferenceData';
 import type { Campaign } from '../../../../lib/admin-campaigns-client';
@@ -18,10 +19,12 @@ interface CampaignSelectFieldProps {
 
 /**
  * Required campaign for an import or a new candidate: pick an active campaign,
- * or create one in a pop-up and use it straight away.
+ * or, for staff who create campaigns, make one in a pop-up and use it straight
+ * away.
  */
 export function CampaignSelectField({ value, onChange, errorMessage, helperText, disabled }: CampaignSelectFieldProps) {
   const { t } = useLanguage();
+  const { hasPermission } = useStaffAuth();
   const campaigns = useCampaigns();
   const [creating, setCreating] = useState(false);
   const selectId = useId();
@@ -31,9 +34,11 @@ export function CampaignSelectField({ value, onChange, errorMessage, helperText,
     <div>
       <div className="mb-1.5 flex items-center justify-between gap-3 [&>label]:mb-0">
         <Label htmlFor={selectId}>{t('adminCampaignFieldLabel')}</Label>
-        <Button type="button" variant="soft" size="sm" leadingIcon={<Plus className="h-4 w-4" aria-hidden="true" />} onClick={() => setCreating(true)} disabled={disabled}>
-          {t('adminCampaignNewAction')}
-        </Button>
+        {hasPermission('create_campaigns') ? (
+          <Button type="button" variant="soft" size="sm" leadingIcon={<Plus className="h-4 w-4" aria-hidden="true" />} onClick={() => setCreating(true)} disabled={disabled}>
+            {t('adminCampaignNewAction')}
+          </Button>
+        ) : null}
       </div>
       <Select
         id={selectId}

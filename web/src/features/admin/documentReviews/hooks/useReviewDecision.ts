@@ -12,6 +12,7 @@ import {
   type DecisionIdempotencyKeyState,
   type ReviewDecisionAction,
 } from '../../../../../../shared/adminDocumentReviews/decisionIdempotency';
+import type { TranslationKey } from '../../../../../../shared/i18n/translations';
 import { documentQueries } from '../../../../../../shared/queryKeys/documentQueries';
 
 /**
@@ -24,9 +25,16 @@ import { documentQueries } from '../../../../../../shared/queryKeys/documentQuer
 const TERMINAL_ERROR_CODES = new Set<AdminDocumentReviewError['code']>([
   'DOCUMENT_NOT_PENDING_REVIEW',
   'DOCUMENT_ALREADY_REVIEWED',
+  'DOCUMENT_ALREADY_CHECKED',
   'CANDIDATE_DOCUMENT_NOT_FOUND',
   'DOCUMENT_SUBMISSION_NOT_FOUND',
 ]);
+
+const SUCCESS_TOAST_KEYS: Record<ReviewDecisionAction, TranslationKey> = {
+  verified: 'adminDocumentReviewVerifySuccessToast',
+  checked: 'adminDocumentReviewMarkReadySuccessToast',
+  rejected: 'adminDocumentReviewRejectSuccessToast',
+};
 
 interface ConfirmTarget {
   documentId: string;
@@ -38,7 +46,7 @@ interface DecisionVariables {
   action: ReviewDecisionAction;
   reason: string;
   idempotencyKey: string;
-  /** Only meaningful for a 'verified' action on an OCR-supported document type (MPS-404). */
+  /** Only meaningful for a 'verified' or 'checked' action on an OCR-supported document type (MPS-404). */
   issuedOn: string;
   expiresOn: string;
 }
@@ -53,8 +61,15 @@ interface DecisionVariables {
  * caller from the loaded detail) is used only to invalidate
  * `staffCandidateSummary` after a decision -- optional because a caller
  * that hasn't loaded the detail yet simply skips that invalidation.
+ *
+ * `acceptAction`: what the positive button does -- approve, or (two-step
+ * approval, for staff who do not approve) mark ready.
  */
-export function useReviewDecision(submissionId: string, candidateId?: string) {
+export function useReviewDecision(
+  submissionId: string,
+  candidateId?: string,
+  acceptAction: Exclude<ReviewDecisionAction, 'rejected'> = 'verified'
+) {
   const { t, language } = useLanguage();
   const queryClient = useQueryClient();
   const [confirmTarget, setConfirmTarget] = useState<ConfirmTarget | null>(null);
@@ -99,12 +114,12 @@ export function useReviewDecision(submissionId: string, candidateId?: string) {
 
   const mutation = useMutation<ReviewDecisionResult, AdminDocumentReviewError, DecisionVariables>({
     mutationFn: ({ documentId, action, reason: rejectionReason, idempotencyKey, issuedOn: confirmedIssuedOn, expiresOn: confirmedExpiresOn }) =>
-      action === 'verified'
-        ? adminDocumentReviewsClient.verifyDocument(documentId, idempotencyKey, {
+      action === 'rejected'
+        ? adminDocumentReviewsClient.rejectDocument(documentId, rejectionReason, idempotencyKey)
+        : adminDocumentReviewsClient[action === 'verified' ? 'verifyDocument' : 'checkDocument'](documentId, idempotencyKey, {
             issuedOn: confirmedIssuedOn || undefined,
             expiresOn: confirmedExpiresOn || undefined,
-          })
-        : adminDocumentReviewsClient.rejectDocument(documentId, rejectionReason, idempotencyKey),
+          }),
     onSuccess: (result, variables) => {
       seedSubmissionCache(result);
       // Background reconciliation on top of the immediate cache seed above
@@ -114,9 +129,7 @@ export function useReviewDecision(submissionId: string, candidateId?: string) {
       // it never re-introduces the flicker the seed just avoided.
       invalidateReviewData();
       toast.success(
-        variables.action === 'verified'
-          ? t('adminDocumentReviewVerifySuccessToast')
-          : t('adminDocumentReviewRejectSuccessToast')
+        t(SUCCESS_TOAST_KEYS[variables.action])
       );
       setConfirmTarget(null);
       setReason('');
@@ -152,9 +165,9 @@ export function useReviewDecision(submissionId: string, candidateId?: string) {
       setIssuedOn('');
       setExpiresOn('');
       setIdempotencyState(EMPTY_DECISION_IDEMPOTENCY_KEY_STATE);
-      setConfirmTarget({ documentId, action: 'verified' });
+      setConfirmTarget({ documentId, action: acceptAction });
     },
-    [mutation]
+    [mutation, acceptAction]
   );
 
   const openRejectConfirm = useCallback(
@@ -185,8 +198,8 @@ export function useReviewDecision(submissionId: string, candidateId?: string) {
 
     const { documentId, action } = confirmTarget;
     const trimmedReason = action === 'rejected' ? reason.trim() : '';
-    const confirmedIssuedOn = action === 'verified' ? issuedOn : '';
-    const confirmedExpiresOn = action === 'verified' ? expiresOn : '';
+    const confirmedIssuedOn = action !== 'rejected' ? issuedOn : '';
+    const confirmedExpiresOn = action !== 'rejected' ? expiresOn : '';
     const selection = {
       documentId,
       action,

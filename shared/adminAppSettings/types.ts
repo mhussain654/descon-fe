@@ -23,7 +23,8 @@ export type AppFeatureSwitch =
   | 'bulkCalls'
   | 'documentOcr'
   | 'documentIdentityCheck'
-  | 'accessScoping';
+  | 'accessScoping'
+  | 'documentApproval';
 
 export const APP_FEATURE_SWITCHES: readonly AppFeatureSwitch[] = [
   'cardPayment',
@@ -34,6 +35,7 @@ export const APP_FEATURE_SWITCHES: readonly AppFeatureSwitch[] = [
   'documentOcr',
   'documentIdentityCheck',
   'accessScoping',
+  'documentApproval',
 ];
 
 /** Who did it: role and name (Users::ActorReference). */

@@ -1,6 +1,6 @@
 import { SIDE_CODE_LABEL_KEYS } from '../../../../../../shared/candidateDocuments/fileSet';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, UserRound } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, UserRound } from 'lucide-react';
 import { Link } from 'react-router';
 import { useLanguage } from '../../../../contexts/LanguageContext';
 import { useStaffAuth } from '../../../../contexts/StaffAuthContext';
@@ -26,13 +26,14 @@ import { DOCUMENT_STATUS_KEYS, DOCUMENT_STATUS_TONES } from '../../../../../../s
 import { staffActorLabel } from '../../../../../../shared/staffActors/staffActor';
 import type { DocumentExtraction, SubmissionDocument } from '../../../../../../shared/adminDocumentReviews/types';
 import type { TranslationKey } from '../../../../../../shared/i18n/translations';
+import { useDocumentApprovalAccess } from '../hooks/useDocumentApprovalAccess';
 import { useDocumentAccess } from '../hooks/useDocumentAccess';
 import { useDocumentExtraction } from '../hooks/useDocumentExtraction';
 import { useDocumentSubmission } from '../hooks/useDocumentSubmission';
 import { useReviewDecision } from '../hooks/useReviewDecision';
 import { DocumentPreview } from './DocumentPreview';
 import { BankDetailReviewCard } from './BankDetailReviewCard';
-import { useApproveAll } from '../hooks/useApproveAll';
+import { awaitingAcceptance, useApproveAll } from '../hooks/useApproveAll';
 import { useAdminBankDetail } from '../hooks/useBankDetailReview';
 import { interpolate } from '../../../../../../shared/i18n/interpolate';
 
@@ -48,14 +49,14 @@ export interface SubmissionDetailProps {
 /** The full admin submission-detail screen: safe document metadata, secure preview, and verify/reject actions. */
 export function SubmissionDetail({ submissionId, embedded = false }: SubmissionDetailProps) {
   const { t, language } = useLanguage();
-  const { signOut, hasPermission } = useStaffAuth();
+  const { signOut } = useStaffAuth();
+  const { isTwoStep, canApprove, canReviewBankDetails } = useDocumentApprovalAccess();
+  const acceptAction = canApprove ? 'verified' : 'checked';
   const query = useDocumentSubmission(submissionId);
-  const decision = useReviewDecision(submissionId, query.data?.candidate.id);
+  const decision = useReviewDecision(submissionId, query.data?.candidate.id, acceptAction);
   const documentAccess = useDocumentAccess();
   const [preview, setPreview] = useState<{ documentId: string; fileId: string | null } | null>(null);
-  const approveAll = useApproveAll(submissionId, query.data?.candidate.id);
-  // Bank details are reviewed by staff who manage payments, as on BankDetailReviewCard.
-  const canReviewBankDetails = hasPermission('manage_payments');
+  const approveAll = useApproveAll(submissionId, query.data?.candidate.id, acceptAction);
   const bankDetailQuery = useAdminBankDetail(query.data?.candidate.id, Boolean(query.data) && canReviewBankDetails);
   const [approveAllOpen, setApproveAllOpen] = useState(false);
 
@@ -129,19 +130,21 @@ export function SubmissionDetail({ submissionId, embedded = false }: SubmissionD
   if (!detail) return null;
 
   const previewDocument = detail.documents.find((doc) => doc.id === preview?.documentId) ?? null;
-  // Everything still waiting for review: the documents, plus the bank details.
-  const bankDetailPending = canReviewBankDetails && bankDetailQuery.data?.status === 'submitted';
-  const pendingCount = detail.documents.filter((doc) => doc.status === 'pending_review').length + (bankDetailPending ? 1 : 0);
+  // Everything still waiting for this reviewer: the documents, plus the bank details.
+  const bankDetailPending =
+    canReviewBankDetails && bankDetailQuery.data?.status === 'submitted' && (canApprove || !bankDetailQuery.data.checkedAt);
+  const pendingCount = awaitingAcceptance(detail.documents, acceptAction).length + (bankDetailPending ? 1 : 0);
   const approveAllButton =
     pendingCount > 0 ? (
       <div className="flex justify-end">
         <Button type="button" onClick={() => setApproveAllOpen(true)} loading={approveAll.isApproving}>
-          {t('adminDocumentReviewApproveAllAction')}
+          {t(canApprove ? 'adminDocumentReviewApproveAllAction' : 'adminDocumentReviewMarkAllReadyAction')}
         </Button>
       </div>
     ) : null;
+  const isAcceptOpen = decision.confirmTarget?.action === acceptAction;
   const verifyTargetDocument =
-    decision.confirmTarget?.action === 'verified'
+    isAcceptOpen
       ? (detail.documents.find((doc) => doc.id === decision.confirmTarget?.documentId) ?? null)
       : null;
   const decisionError = decision.mutation.error;
@@ -229,6 +232,8 @@ export function SubmissionDetail({ submissionId, embedded = false }: SubmissionD
             <DocumentRow
               key={document.id}
               document={document}
+              isTwoStep={isTwoStep}
+              canApprove={canApprove}
               onPreview={(fileId) => openPreview(document.id, fileId)}
               onVerify={() => decision.openVerifyConfirm(document.id)}
               onReject={() => decision.openRejectConfirm(document.id)}
@@ -259,9 +264,12 @@ export function SubmissionDetail({ submissionId, embedded = false }: SubmissionD
       <ConfirmDialog
         open={approveAllOpen}
         onOpenChange={setApproveAllOpen}
-        title={t('adminDocumentReviewApproveAllConfirmTitle')}
-        description={interpolate(t('adminDocumentReviewApproveAllConfirmDescription'), { count: pendingCount })}
-        confirmLabel={t('adminDocumentReviewApproveAllAction')}
+        title={t(canApprove ? 'adminDocumentReviewApproveAllConfirmTitle' : 'adminDocumentReviewMarkAllReadyConfirmTitle')}
+        description={interpolate(
+          t(canApprove ? 'adminDocumentReviewApproveAllConfirmDescription' : 'adminDocumentReviewMarkAllReadyConfirmDescription'),
+          { count: pendingCount }
+        )}
+        confirmLabel={t(canApprove ? 'adminDocumentReviewApproveAllAction' : 'adminDocumentReviewMarkAllReadyAction')}
         cancelLabel={t('adminDocumentReviewCancelAction')}
         closeLabel={t('dsClose')}
         onConfirm={() => {
@@ -272,11 +280,11 @@ export function SubmissionDetail({ submissionId, embedded = false }: SubmissionD
       />
 
       <ConfirmDialog
-        open={decision.confirmTarget?.action === 'verified'}
+        open={isAcceptOpen}
         onOpenChange={(open) => (!open ? decision.closeConfirm() : undefined)}
-        title={t('adminDocumentReviewVerifyConfirmTitle')}
-        description={t('adminDocumentReviewVerifyConfirmDescription')}
-        confirmLabel={t('adminDocumentReviewVerifyConfirmAction')}
+        title={t(canApprove ? 'adminDocumentReviewVerifyConfirmTitle' : 'adminDocumentReviewMarkReadyConfirmTitle')}
+        description={t(canApprove ? 'adminDocumentReviewVerifyConfirmDescription' : 'adminDocumentReviewMarkReadyConfirmDescription')}
+        confirmLabel={t(canApprove ? 'adminDocumentReviewVerifyConfirmAction' : 'adminDocumentReviewMarkReadyAction')}
         cancelLabel={t('adminDocumentReviewCancelAction')}
         closeLabel={t('dsClose')}
         onConfirm={decision.confirm}
@@ -284,7 +292,7 @@ export function SubmissionDetail({ submissionId, embedded = false }: SubmissionD
       >
         {verifyTargetDocument && supportsOcrExtraction(verifyTargetDocument.requirementCode) ? (
           <OcrDateFields
-            documentId={verifyTargetDocument.id}
+            document={verifyTargetDocument}
             issuedOn={decision.issuedOn}
             expiresOn={decision.expiresOn}
             onIssuedOnChange={decision.setIssuedOn}
@@ -338,7 +346,7 @@ export function SubmissionDetail({ submissionId, embedded = false }: SubmissionD
 }
 
 interface OcrDateFieldsProps {
-  documentId: string;
+  document: SubmissionDocument;
   issuedOn: string;
   expiresOn: string;
   onIssuedOnChange: (value: string) => void;
@@ -367,18 +375,20 @@ const EXTRACTION_STATUS_TONES: Record<DocumentExtraction['status'], 'neutral' | 
  * Extraction failing or still being pending never blocks verification --
  * the inputs work regardless of extraction status.
  */
-function OcrDateFields({ documentId, issuedOn, expiresOn, onIssuedOnChange, onExpiresOnChange, disabled }: OcrDateFieldsProps) {
+function OcrDateFields({ document, issuedOn, expiresOn, onIssuedOnChange, onExpiresOnChange, disabled }: OcrDateFieldsProps) {
   const { t } = useLanguage();
-  const extractionQuery = useDocumentExtraction(documentId, true);
+  const extractionQuery = useDocumentExtraction(document.id, true);
   const [prefilled, setPrefilled] = useState(false);
 
   useEffect(() => {
     const extraction = extractionQuery.data;
     if (prefilled || !extraction) return;
-    if (extraction.issuedOn) onIssuedOnChange(extraction.issuedOn);
-    if (extraction.expiresOn) onExpiresOnChange(extraction.expiresOn);
+    // Dates confirmed when it was marked ready win over what the scanner read.
+    const read = document.checkedAt ? document : extraction;
+    if (read.issuedOn) onIssuedOnChange(read.issuedOn);
+    if (read.expiresOn) onExpiresOnChange(read.expiresOn);
     setPrefilled(true);
-  }, [extractionQuery.data, prefilled, onIssuedOnChange, onExpiresOnChange]);
+  }, [extractionQuery.data, document, prefilled, onIssuedOnChange, onExpiresOnChange]);
 
   const extraction = extractionQuery.data;
 
@@ -416,15 +426,20 @@ function OcrDateFields({ documentId, issuedOn, expiresOn, onIssuedOnChange, onEx
 
 interface DocumentRowProps {
   document: SubmissionDocument;
+  /** Two-step approval is on. */
+  isTwoStep: boolean;
+  /** False: the positive button marks the document ready instead of approving it. */
+  canApprove: boolean;
   /** Previews one file of the document (its first file when null). */
   onPreview: (fileId: string | null) => void;
   onVerify: () => void;
   onReject: () => void;
 }
 
-function DocumentRow({ document, onPreview, onVerify, onReject }: DocumentRowProps) {
+function DocumentRow({ document, isTwoStep, canApprove, onPreview, onVerify, onReject }: DocumentRowProps) {
   const { t, language } = useLanguage();
   const canDecide = document.status === 'pending_review';
+  const isReady = isTwoStep && canDecide && Boolean(document.checkedAt);
   // The system rejected it as not an ID; staff who disagree may still approve it.
   const canOverride = document.status === 'rejected' && document.rejectedAutomatically;
   // A multi-file document (e.g. CNIC front and back) is reviewed as one set:
@@ -434,12 +449,14 @@ function DocumentRow({ document, onPreview, onVerify, onReject }: DocumentRowPro
 
   return (
     <Card>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-medium text-text-primary">{document.name}</h2>
             <Badge tone="neutral">{document.required ? t('dsRequiredField') : t('dsOptionalField')}</Badge>
-            <Badge tone={DOCUMENT_STATUS_TONES[document.status]}>{t(DOCUMENT_STATUS_KEYS[document.status] as TranslationKey)}</Badge>
+            <Badge tone={isReady ? 'success' : DOCUMENT_STATUS_TONES[document.status]}>
+              {t(isReady ? 'adminDocumentReviewTabReady' : (DOCUMENT_STATUS_KEYS[document.status] as TranslationKey))}
+            </Badge>
           </div>
           <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
             {isMultiFile ? null : (
@@ -462,6 +479,12 @@ function DocumentRow({ document, onPreview, onVerify, onReject }: DocumentRowPro
               <dt className="text-text-tertiary">{t('adminDocumentReviewUploadedAtLabel')}</dt>
               <dd className="text-text-primary">{formatDate(document.uploadedAt, language, { dateStyle: 'medium', timeStyle: 'short' })}</dd>
             </div>
+            {document.checkedBy && !isReady ? (
+              <div>
+                <dt className="text-text-tertiary">{t('adminDocumentReviewCheckedByLabel')}</dt>
+                <dd className="text-text-primary">{staffActorLabel(document.checkedBy, t)}</dd>
+              </div>
+            ) : null}
             {document.reviewer ? (
               <div>
                 {/* "Approved by" for a verified document, "Reviewed by" for a rejected one: the reviewer's name and translated role, never the raw reviewer id. */}
@@ -507,26 +530,36 @@ function DocumentRow({ document, onPreview, onVerify, onReject }: DocumentRowPro
           ) : null}
         </div>
 
-        <div className="flex shrink-0 flex-wrap gap-2">
-          {isMultiFile ? null : (
-            <Button variant="outline" size="sm" onClick={() => onPreview(document.files[0]?.id ?? null)}>
-              {t('adminDocumentReviewPreviewAction')}
-            </Button>
-          )}
-          {canDecide ? (
-            <>
+        <div className="flex shrink-0 flex-col gap-2 sm:items-end">
+          <div className="flex flex-wrap items-center gap-2">
+            {isMultiFile ? null : (
+              <Button variant="outline" size="sm" onClick={() => onPreview(document.files[0]?.id ?? null)}>
+                {t('adminDocumentReviewPreviewAction')}
+              </Button>
+            )}
+            {canDecide ? (
+              <>
+                {canApprove || !isReady ? (
+                  <Button variant="primary" size="sm" onClick={onVerify}>
+                    {t(canApprove ? 'adminDocumentReviewVerifyAction' : 'adminDocumentReviewMarkReadyAction')}
+                  </Button>
+                ) : null}
+                <Button variant="destructive" size="sm" onClick={onReject}>
+                  {t('adminDocumentReviewRejectAction')}
+                </Button>
+              </>
+            ) : null}
+            {canOverride ? (
               <Button variant="primary" size="sm" onClick={onVerify}>
-                {t('adminDocumentReviewVerifyAction')}
+                {t(canApprove ? 'adminDocumentReviewApproveAnywayAction' : 'adminDocumentReviewMarkReadyAnywayAction')}
               </Button>
-              <Button variant="destructive" size="sm" onClick={onReject}>
-                {t('adminDocumentReviewRejectAction')}
-              </Button>
-            </>
-          ) : null}
-          {canOverride ? (
-            <Button variant="primary" size="sm" onClick={onVerify}>
-              {t('adminDocumentReviewApproveAnywayAction')}
-            </Button>
+            ) : null}
+          </div>
+          {isReady && document.checkedBy ? (
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-success-emphasis">
+              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {interpolate(t('adminDocumentReviewMarkedReadyBy'), { name: staffActorLabel(document.checkedBy, t) })}
+            </p>
           ) : null}
         </div>
       </div>

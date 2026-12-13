@@ -118,7 +118,7 @@ describe('createAdminDocumentReviewsClient (real)', () => {
           craft: { code: 'welder', name: 'Welder' },
         },
         submittedAt: '2026-08-20T10:00:00Z',
-        review: { pendingReview: 1, verified: 2, rejected: 0, requiredTotal: 3, reviewState: 'partially_reviewed' },
+        review: { pendingReview: 1, verified: 2, rejected: 0, checked: 0, requiredTotal: 3, reviewState: 'partially_reviewed' },
       });
       expect(capturedUrl).toContain('/admin/document_submissions?');
       expect(capturedUrl).toContain('filter%5Bstatus%5D=partially_reviewed');
@@ -130,7 +130,7 @@ describe('createAdminDocumentReviewsClient (real)', () => {
         jsonResponse(
           successEnvelope([queueItemResponse()], {
             pagination: { page: 1, per_page: 20, total_count: 1, total_pages: 1 },
-            summary: { pending_review: 3, partially_reviewed: 2, verified: 5, rejected: 2, expired_pcc: 1, near_expiry_pcc: 4 },
+            summary: { pending_review: 3, partially_reviewed: 2, verified: 5, rejected: 2, expired_pcc: 1, near_expiry_pcc: 4, awaiting_check: 6 },
           })
         )
       );
@@ -138,7 +138,7 @@ describe('createAdminDocumentReviewsClient (real)', () => {
 
       const result = await client.getQueue({}, {});
 
-      expect(result.summary).toEqual({ pendingReview: 3, partiallyReviewed: 2, verified: 5, rejected: 2, expiredPcc: 1, nearExpiryPcc: 4 });
+      expect(result.summary).toEqual({ pendingReview: 3, partiallyReviewed: 2, verified: 5, rejected: 2, expiredPcc: 1, nearExpiryPcc: 4, awaitingCheck: 6 });
     });
 
     it('falls back to zero counts when meta.summary is missing or malformed', async () => {
@@ -147,7 +147,7 @@ describe('createAdminDocumentReviewsClient (real)', () => {
 
       const result = await client.getQueue({}, {});
 
-      expect(result.summary).toEqual({ pendingReview: 0, partiallyReviewed: 0, verified: 0, rejected: 0, expiredPcc: 0, nearExpiryPcc: 0 });
+      expect(result.summary).toEqual({ pendingReview: 0, partiallyReviewed: 0, verified: 0, rejected: 0, expiredPcc: 0, nearExpiryPcc: 0, awaitingCheck: 0 });
     });
 
     it('sends the bearer token and X-Locale header', async () => {
@@ -379,6 +379,33 @@ describe('createAdminDocumentReviewsClient (real)', () => {
     });
   });
 
+  describe('checkDocument', () => {
+    it('marks the document ready and reads who did it and when', async () => {
+      let captured: { url: string; body?: unknown } | undefined;
+      stubFetch(async (url, init) => {
+        captured = { url: String(url), body: init?.body };
+        return jsonResponse(
+          successEnvelope({
+            document: submissionDocumentResponse({
+              status: 'pending_review',
+              checked_at: '2026-12-12T09:00:00Z',
+              checked_by: { id: 'staff-2', role: 'executive', name: 'Bilal' },
+            }),
+            submission: { id: 'submission-1', review: { pending_review: 1, verified: 0, rejected: 0, checked: 1, required_total: 1, review_state: 'pending_review' } },
+          })
+        );
+      });
+
+      const result = await buildClient().checkDocument('doc-1', 'idem-key-1', { issuedOn: '2020-01-01', expiresOn: '2030-01-01' });
+
+      expect(captured?.url).toContain('/admin/candidate_documents/doc-1/checks');
+      expect(captured?.body).toBe(JSON.stringify({ issued_on: '2020-01-01', expires_on: '2030-01-01' }));
+      expect(result.document.checkedAt).toBe('2026-12-12T09:00:00Z');
+      expect(result.document.checkedBy).toEqual(expect.objectContaining({ role: 'executive', name: 'Bilal' }));
+      expect(result.submission.review.checked).toBe(1);
+    });
+  });
+
   describe('verifyDocument', () => {
     it('sends the Idempotency-Key header and maps the decision result', async () => {
       let capturedHeaders: Record<string, string> | undefined;
@@ -402,7 +429,7 @@ describe('createAdminDocumentReviewsClient (real)', () => {
       expect(result.document.status).toBe('verified');
       expect(result.submission).toEqual({
         id: 'submission-1',
-        review: { pendingReview: 0, verified: 1, rejected: 0, requiredTotal: 1, reviewState: 'verified' },
+        review: { pendingReview: 0, verified: 1, rejected: 0, checked: 0, requiredTotal: 1, reviewState: 'verified' },
       });
     });
 

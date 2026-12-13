@@ -56,6 +56,22 @@ describe('createAdminBankDetailsClient (real)', () => {
     expect(result).toMatchObject({ status: 'rejected', rejectionReason: 'The IBAN does not match the cheque.', reviewedBy: { role: 'executive' } });
   });
 
+  it('marks the bank details ready and maps who did', async () => {
+    let seenUrl = '';
+    globalThis.fetch = (async (url: string) => {
+      seenUrl = String(url);
+      return json(
+        envelope({ ...payload, status: 'submitted', checked_at: '2026-12-12T09:00:00Z', checked_by: { id: 'u-2', role: 'executive', name: 'Imran' } }),
+        201
+      );
+    }) as typeof fetch;
+
+    const result = await client().check('candidate-1', 'key-3');
+
+    expect(seenUrl).toBe('http://example.test/api/v1/admin/candidates/candidate-1/bank_details/check');
+    expect(result).toMatchObject({ status: 'submitted', checkedAt: '2026-12-12T09:00:00Z', checkedBy: { name: 'Imran' } });
+  });
+
   it('maps a missing reason to a field error', async () => {
     globalThis.fetch = (async () =>
       json({ errors: [{ code: 'rejection_reason_required', message: 'Enter a reason.', field: 'rejection.reason' }] }, 422)) as typeof fetch;

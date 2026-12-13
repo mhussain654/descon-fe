@@ -1,12 +1,12 @@
 import { StaffShell } from "../../components/staff-shell";
 import { RequireStaffAuth } from "../../../features/staffAuth/RequireStaffAuth";
-import { DocumentReviewQueue } from "../../../features/admin/documentReviews/components/DocumentReviewQueue";
+import { DocumentReviewsWorkspace } from "../../../features/admin/documentReviews/components/DocumentReviewsWorkspace";
 
 export default function DocumentReviewsPage() {
   return (
     <StaffShell>
       <RequireStaffAuth permission="manage_candidate_documents">
-        <DocumentReviewQueue />
+        <DocumentReviewsWorkspace />
       </RequireStaffAuth>
     </StaffShell>
   );

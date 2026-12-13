@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RegisteredDateRangeInputs } from '../../shared/RegisteredDateRangeInputs';
-import { Clock, FileCheck2 } from 'lucide-react';
+import { Clock } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
 import { useLanguage } from '../../../../contexts/LanguageContext';
 import { useStaffAuth } from '../../../../contexts/StaffAuthContext';
@@ -34,7 +34,9 @@ import {
   REVIEW_STATE_TONES,
 } from '../../../../../../shared/adminDocumentReviews/statusLabels';
 import type {
+  DocumentReviewQueueFilters,
   DocumentReviewQueueItem,
+  DocumentReviewQueuePage,
   DocumentReviewQueueSummary,
   QueueStatusFilter,
 } from '../../../../../../shared/adminDocumentReviews/types';
@@ -74,15 +76,40 @@ import { useDocumentReviewQueue } from '../hooks/useDocumentReviewQueue';
 import { DEFAULT_PAGE_SIZE, readQueueStateFromSearchParams, writeQueueStateToSearchParams } from '../queueUrlState';
 import { ListFilterHeader } from '../../shared/ListFilterHeader';
 
-/** The full admin document-review queue screen: filters, table and pagination, all backed by the URL. */
-export function DocumentReviewQueue() {
+interface DocumentReviewQueueProps {
+  /** The Document reviews tab it is shown in, kept in the URL; left out when the page has no tabs. */
+  tab?: 'check' | 'all';
+}
+
+/**
+ * The admin document-review queue: filters, table and pagination, all backed
+ * by the URL. The To check tab always lists documents nobody has marked ready,
+ * so it has no status filter or counts.
+ */
+export function DocumentReviewQueue({ tab }: DocumentReviewQueueProps) {
   const { t, language } = useLanguage();
   const { signOut } = useStaffAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
-  const { filters, page } = readQueueStateFromSearchParams(searchParams);
+  const isToCheck = tab === 'check';
+  const urlState = readQueueStateFromSearchParams(searchParams);
+  const { page } = urlState;
+  const filters = useMemo<DocumentReviewQueueFilters>(
+    () => (isToCheck ? { ...urlState.filters, status: ['awaiting_check'] } : urlState.filters),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- urlState is rebuilt from searchParams on each render
+    [isToCheck, searchParams]
+  );
 
   const query = useDocumentReviewQueue(filters, page);
+
+  const showInUrl = useCallback(
+    (nextFilters: DocumentReviewQueueFilters, nextPage: DocumentReviewQueuePage) => {
+      const params = writeQueueStateToSearchParams(isToCheck ? { ...nextFilters, status: undefined } : nextFilters, nextPage);
+      if (tab) params.set('tab', tab);
+      setSearchParams(params);
+    },
+    [isToCheck, setSearchParams, tab]
+  );
 
   // See CandidateImportForm.tsx's identical comment -- a confirmed-dead
   // session or a deactivated account must end the local session so
@@ -99,9 +126,9 @@ export function DocumentReviewQueue() {
     (patch: Partial<typeof filters>, resetPage = true) => {
       const nextFilters = { ...filters, ...patch };
       const nextPage = resetPage ? { ...page, number: 1 } : page;
-      setSearchParams(writeQueueStateToSearchParams(nextFilters, nextPage));
+      showInUrl(nextFilters, nextPage);
     },
-    [filters, page, setSearchParams]
+    [filters, page, showInUrl]
   );
 
   const [candidateIdDraft, setCandidateIdDraft] = useDebouncedUrlFilter(
@@ -125,16 +152,17 @@ export function DocumentReviewQueue() {
     setCandidateIdDraft('');
     setProjectDraft('');
     setCountryDraft('');
-    setSearchParams(new URLSearchParams());
+    setSearchParams(tab ? { tab } : {});
   };
 
   const hasActiveFilters =
     Boolean(
       filters.candidatePublicId || filters.projectCode || filters.countryCode || filters.submittedFrom || filters.submittedTo || filters.registeredFrom || filters.registeredTo
     ) ||
-    (filters.status ?? []).length !== 2 ||
-    !(filters.status ?? []).includes('pending_review') ||
-    !(filters.status ?? []).includes('partially_reviewed');
+    (!isToCheck &&
+      ((filters.status ?? []).length !== 2 ||
+        !(filters.status ?? []).includes('pending_review') ||
+        !(filters.status ?? []).includes('partially_reviewed')));
 
   const columns: DataTableColumn<DocumentReviewQueueItem>[] = [
     {
@@ -194,23 +222,10 @@ export function DocumentReviewQueue() {
   const documentTotal = SUMMARY_ROWS.reduce((total, row) => total + (query.data?.summary?.[row.key] ?? 0), 0);
 
   return (
-    <div className="mx-auto max-w-[1400px] px-4 py-5 sm:px-6 sm:py-6">
-      <div className="admin-page-hero relative mb-5 overflow-hidden rounded-2xl bg-brand shadow-md">
-        <div aria-hidden="true" className="absolute -right-14 -top-20 h-52 w-52 rounded-full border-[28px] border-white/10" />
-        <div aria-hidden="true" className="absolute -bottom-16 right-40 h-36 w-36 rounded-full bg-white/5" />
-        <div className="relative flex items-center gap-4 px-6 py-7 lg:px-8">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white">
-            <FileCheck2 className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <div className="max-w-2xl">
-            <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-white/70">{t('adminDocumentReviewEyebrow')}</p>
-            <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">{t('adminDocumentReviewQueueTitle')}</h1>
-            <p className="mt-1 text-sm leading-6 text-white/80">{t('adminDocumentReviewSubtitle')}</p>
-          </div>
-        </div>
-      </div>
+    <div>
+      {isToCheck ? <p className="mb-4 text-sm text-text-secondary">{t('adminDocumentReviewToCheckIntro')}</p> : null}
 
-      {query.data?.summary ? (
+      {query.data?.summary && !isToCheck ? (
         <Card noPadding className="mb-5 p-4 sm:p-5">
           <div className="mb-3 flex items-end justify-between gap-4">
             <div>
@@ -284,13 +299,15 @@ export function DocumentReviewQueue() {
             onToggle: () => setShowAdvancedFilters((value) => !value),
           }}
         />
-        <div className="flex flex-wrap gap-2">
-          {FILTERABLE_QUEUE_STATUSES.map((status) => (
-            <FilterChip key={status} selected={(filters.status ?? []).includes(status)} onClick={() => toggleStatus(status)}>
-              {t(QUEUE_STATUS_KEYS[status] as TranslationKey)}
-            </FilterChip>
-          ))}
-        </div>
+        {isToCheck ? null : (
+          <div className="flex flex-wrap gap-2">
+            {FILTERABLE_QUEUE_STATUSES.map((status) => (
+              <FilterChip key={status} selected={(filters.status ?? []).includes(status)} onClick={() => toggleStatus(status)}>
+                {t(QUEUE_STATUS_KEYS[status] as TranslationKey)}
+              </FilterChip>
+            ))}
+          </div>
+        )}
         {showAdvancedFilters ? <div className="mt-4 grid grid-cols-1 gap-4 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-3">
           <Input
             label={t('adminDocumentReviewFilterCandidateIdLabel')}
@@ -339,7 +356,7 @@ export function DocumentReviewQueue() {
         query={query}
         columns={columns}
         page={page}
-        onPageChange={(number) => setSearchParams(writeQueueStateToSearchParams(filters, { ...page, number }))}
+        onPageChange={(number) => showInUrl(filters, { ...page, number })}
         hasActiveFilters={hasActiveFilters}
         t={t}
       />

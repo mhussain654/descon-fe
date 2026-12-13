@@ -22,9 +22,15 @@ export interface PaymentSummaryRow {
   count: number;
 }
 
-export type RequiresAttentionCode = 'rejected_documents' | 'failed_payment' | 'overdue_qvc' | 'callback_required';
+export type RequiresAttentionCode =
+  | 'rejected_documents'
+  | 'failed_payment'
+  | 'overdue_qvc'
+  | 'callback_required'
+  /** Sent only while two-step document approval is on. */
+  | 'documents_ready_for_approval';
 
-/** One cross-source exception count -- rejected documents, failed payments, overdue QVC appointments, or calls awaiting a callback. */
+/** One cross-source exception count -- rejected documents, failed payments, overdue QVC appointments, calls awaiting a callback, or candidates whose documents are ready for approval. */
 export interface RequiresAttentionRow {
   code: RequiresAttentionCode;
   count: number;

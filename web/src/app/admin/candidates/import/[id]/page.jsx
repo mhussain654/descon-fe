@@ -5,7 +5,7 @@ import { CandidateImportDetail } from "../../../../../features/admin/candidate-i
 export default function CandidateImportDetailPage({ params }) {
   return (
     <StaffShell>
-      <RequireStaffAuth permission="manage_candidates">
+      <RequireStaffAuth permission="view_candidate_imports">
         <CandidateImportDetail importId={params.id} />
       </RequireStaffAuth>
     </StaffShell>

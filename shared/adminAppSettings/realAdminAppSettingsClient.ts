@@ -36,6 +36,7 @@ const SWITCH_FIELDS: Record<AppFeatureSwitch, string> = {
   documentOcr: 'document_ocr',
   documentIdentityCheck: 'document_identity_check',
   accessScoping: 'access_scoping',
+  documentApproval: 'document_approval',
 };
 
 type AdminAppSettingsResponse = Record<string, unknown> & {

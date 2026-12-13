@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router";
 import { ArrowLeft, UserRound } from "lucide-react";
 import { useLanguage } from "../../../../contexts/LanguageContext";
 import { useStaffAuth } from "../../../../contexts/StaffAuthContext";
@@ -47,7 +48,11 @@ type Section = (typeof SECTIONS)[number][0];
 export function CandidateWorkspace({ candidateId }: { candidateId: string }) {
   const { t, language } = useLanguage();
   const { hasPermission, signOut } = useStaffAuth();
-  const [section, setSection] = useState<Section>("overview");
+  // A link may open the Documents tab (`?tab=documents`), e.g. from Ready for approval.
+  const [searchParams] = useSearchParams();
+  const [section, setSection] = useState<Section>(
+    searchParams.get("tab") === "documents" ? "documents" : "overview",
+  );
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const query = useCandidateDetail(candidateId);
   useEffect(() => {

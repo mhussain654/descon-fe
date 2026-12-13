@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { LanguageProvider } from '../../../../contexts/LanguageContext';
 import { trainingVideosClient } from '../../../../lib/training-videos-client';
@@ -8,6 +8,11 @@ import { TrainingSettingPage } from './TrainingSettingPage';
 vi.mock('../../../../lib/training-videos-client', () => ({ trainingVideosClient: {
   list: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn(),
 } }));
+
+const staff = vi.hoisted(() => ({ permissions: [] as string[] }));
+vi.mock('../../../../contexts/StaffAuthContext', () => ({
+  useStaffAuth: () => ({ hasPermission: (permission: string) => staff.permissions.includes(permission) }),
+}));
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -19,6 +24,7 @@ const video = { id: 4, title_en: 'Airport preparation', title_ur: 'ہوائی ا
 
 describe('Training videos admin page', () => {
   beforeEach(() => {
+    staff.permissions = ['manage_training_settings', 'edit_training_videos'];
     vi.mocked(trainingVideosClient.list).mockReset().mockResolvedValue([video]);
     vi.mocked(trainingVideosClient.create).mockReset();
     vi.mocked(trainingVideosClient.update).mockReset().mockResolvedValue({ ...video, published: true });
@@ -30,6 +36,44 @@ describe('Training videos admin page', () => {
     expect(await screen.findByText('Airport preparation')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
     await waitFor(() => expect(trainingVideosClient.update).toHaveBeenCalledWith(4, { published: true }));
+  });
+
+  it('saves the titles, descriptions and order of a video', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    const form = within(screen.getByRole('form', { name: 'Edit Airport preparation' }));
+    fireEvent.change(form.getByLabelText('English title'), { target: { value: ' At the airport ' } });
+    fireEvent.change(form.getByLabelText('English description'), { target: { value: 'What to carry' } });
+    fireEvent.change(form.getByLabelText('Display order'), { target: { value: '3' } });
+    fireEvent.click(form.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() =>
+      expect(trainingVideosClient.update).toHaveBeenCalledWith(4, {
+        title_en: 'At the airport', title_ur: video.title_ur, description_en: 'What to carry', description_ur: '', position: 3,
+      })
+    );
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Edit Airport preparation' })).toBeNull());
+  });
+
+  it('will not save an order that is not a whole number, and keeps the form open when saving fails', async () => {
+    vi.mocked(trainingVideosClient.update).mockRejectedValue(new Error('down'));
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    const form = within(screen.getByRole('form', { name: 'Edit Airport preparation' }));
+    fireEvent.change(form.getByLabelText('Display order'), { target: { value: '-1' } });
+    expect(form.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+
+    fireEvent.change(form.getByLabelText('Display order'), { target: { value: '2' } });
+    fireEvent.click(form.getByRole('button', { name: 'Save changes' }));
+    expect(await form.findByText('Could not save the video. Please try again.')).toBeInTheDocument();
+    expect(form.getByLabelText('Display order')).toHaveValue(2);
+  });
+
+  it('gives staff with only the edit permission no upload, publish or delete', async () => {
+    staff.permissions = ['edit_training_videos'];
+    renderPage();
+    expect(await screen.findByRole('button', { name: 'Edit' })).toBeInTheDocument();
+    for (const name of ['Upload video', 'Publish', 'Delete']) expect(screen.queryByRole('button', { name })).toBeNull();
   });
 
   it('requires a local MP4 under 250 MiB before requesting an upload', async () => {

@@ -107,6 +107,7 @@ describe('createStaffAuthClient (real)', () => {
         photoUrl: null,
         role: 'super_user',
         permissions: ['manage_staff_users', 'manage_candidate_documents'],
+        documentApprovalEnabled: false,
         expiresAt: expect.any(String),
       });
       expect(session).not.toHaveProperty('accessToken');

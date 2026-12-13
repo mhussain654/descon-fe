@@ -9,7 +9,7 @@ import { CandidateImportHistoryList } from "../../../../../features/admin/candid
 export default function CandidateImportHistoryPage() {
   return (
     <StaffShell>
-      <RequireStaffAuth permission="manage_candidates">
+      <RequireStaffAuth permission="view_candidate_imports">
         <CandidateImportHistoryList />
       </RequireStaffAuth>
     </StaffShell>

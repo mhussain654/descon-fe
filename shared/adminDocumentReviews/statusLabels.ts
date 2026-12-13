@@ -60,15 +60,17 @@ export const QUEUE_STATUS_FILTER_ONLY_KEYS: Record<QueueStatusFilterOnly, string
   rejected: 'rejected',
   expired_pcc: 'candidateDocumentsPccExpired',
   near_expiry_pcc: 'candidateDocumentsPccNearExpiry',
+  awaiting_check: 'adminDocumentReviewTabToCheck',
 };
 
 export const QUEUE_STATUS_FILTER_ONLY_TONES: Record<QueueStatusFilterOnly, StatusTone> = {
   rejected: 'danger',
   expired_pcc: 'danger',
   near_expiry_pcc: 'warning',
+  awaiting_check: 'info',
 };
 
-/** The staff compliance-summary chip row filters by every queue status, including the 3 filter-only ones the review-state badge itself never shows (ticket: "Filter chips for these states"). */
+/** The staff compliance-summary chip row filters by every queue status, including the 3 filter-only ones the review-state badge itself never shows (ticket: "Filter chips for these states"). `awaiting_check` is the To check tab, not a chip. */
 export const FILTERABLE_QUEUE_STATUSES: readonly QueueStatusFilter[] = [
   ...FILTERABLE_REVIEW_STATES,
   'rejected',

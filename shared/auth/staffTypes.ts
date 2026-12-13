@@ -69,6 +69,8 @@ export interface StaffSession {
   role: string;
   /** Effective permission codes for this session (see staffPermissions.ts for how these are currently derived, pending real backend support). */
   permissions: string[];
+  /** Documents need an approver's final decision (the App Settings switch). Absent reads as off. */
+  documentApprovalEnabled?: boolean;
   /** ISO 8601 timestamp. */
   expiresAt: string;
 }

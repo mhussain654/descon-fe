@@ -25,6 +25,7 @@ function settingPayload() {
     document_ocr_enabled: true,
     document_identity_check_enabled: false,
     access_scoping_enabled: true,
+    document_approval_enabled: true,
     voucher_due_days: 15,
     voucher_grace_days: 2,
     server_ready: {
@@ -87,6 +88,7 @@ describe('createAdminAppSettingsClient (real)', () => {
       documentOcr: true,
       documentIdentityCheck: false,
       accessScoping: true,
+      documentApproval: true,
     });
     expect(settings.serverReady.progressSms).toBe(false);
     expect([settings.voucherDueDays, settings.voucherGraceDays]).toEqual([15, 2]);

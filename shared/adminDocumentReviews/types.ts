@@ -29,6 +29,8 @@ export interface ReviewSummary {
   pendingReview: number;
   verified: number;
   rejected: number;
+  /** Marked ready for approval and not decided yet (also counted in pendingReview). */
+  checked: number;
   requiredTotal: number;
   reviewState: ReviewDisplayState;
 }
@@ -85,6 +87,9 @@ export interface SubmissionDocument {
   rejectedAutomatically: boolean;
   /** Present once the document has been reviewed (verified or rejected). */
   reviewer?: ReviewerInfo;
+  /** Two-step approval: when and by whom it was marked ready for approval. */
+  checkedAt?: string;
+  checkedBy?: ReviewerInfo;
   /** Present for police_character (PCC) documents, and for an OCR-supported document type (MPS-404) once HR has confirmed a value through the verify action. */
   issuedOn?: string;
   expiresOn?: string;
@@ -116,6 +121,8 @@ export interface DocumentReviewQueueSummary {
   rejected: number;
   expiredPcc: number;
   nearExpiryPcc: number;
+  /** Candidates with a document nobody has marked ready for approval yet. */
+  awaitingCheck: number;
 }
 
 export interface DocumentReviewQueueResult {
@@ -131,7 +138,7 @@ export interface DocumentReviewQueueResult {
  * `'changes_required'` there; PCC-expiry state is a separate document-level
  * concept from review state).
  */
-export type QueueStatusFilter = ReviewState | 'rejected' | 'expired_pcc' | 'near_expiry_pcc';
+export type QueueStatusFilter = ReviewState | 'rejected' | 'expired_pcc' | 'near_expiry_pcc' | 'awaiting_check';
 
 /** By submission time: oldest first (the backend default, so whoever has waited longest is reviewed first) or newest first. */
 export type DocumentReviewQueueSort = 'submitted_at' | '-submitted_at';
@@ -202,6 +209,7 @@ export type AdminDocumentReviewErrorCode =
   | 'DOCUMENT_ATTACHMENT_MISSING'
   | 'DOCUMENT_NOT_PENDING_REVIEW'
   | 'DOCUMENT_ALREADY_REVIEWED'
+  | 'DOCUMENT_ALREADY_CHECKED'
   | 'REJECTION_REASON_REQUIRED'
   | 'REJECTION_REASON_INVALID'
   | 'IDEMPOTENCY_CONFLICT'
@@ -231,6 +239,8 @@ export interface AdminDocumentReviewsClient {
   /** `fileId` picks one file of a multi-file document; without it the backend serves the representative file. */
   requestDocumentAccess(documentId: string, fileId?: string): Promise<DocumentAccess>;
   verifyDocument(documentId: string, idempotencyKey: string, dates?: VerifyDocumentDates): Promise<ReviewDecisionResult>;
+  /** Two-step approval: marks the document ready for approval. */
+  checkDocument(documentId: string, idempotencyKey: string, dates?: VerifyDocumentDates): Promise<ReviewDecisionResult>;
   rejectDocument(documentId: string, reason: string, idempotencyKey: string): Promise<ReviewDecisionResult>;
   getExtraction(documentId: string): Promise<DocumentExtraction>;
 }

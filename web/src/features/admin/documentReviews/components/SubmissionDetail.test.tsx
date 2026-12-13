@@ -10,7 +10,7 @@ import { adminBankDetailsClient } from '../../../../lib/admin-bank-details-clien
 import { SubmissionDetail } from './SubmissionDetail';
 
 vi.mock('../../../../lib/admin-bank-details-client', () => ({
-  adminBankDetailsClient: { get: vi.fn(), requestProofAccess: vi.fn(), verify: vi.fn(), reject: vi.fn() },
+  adminBankDetailsClient: { get: vi.fn(), requestProofAccess: vi.fn(), check: vi.fn(), verify: vi.fn(), reject: vi.fn() },
 }));
 
 vi.mock('../../../../lib/admin-document-reviews-client', () => ({
@@ -18,6 +18,7 @@ vi.mock('../../../../lib/admin-document-reviews-client', () => ({
     getSubmission: vi.fn(),
     requestDocumentAccess: vi.fn(),
     verifyDocument: vi.fn(),
+    checkDocument: vi.fn(),
     rejectDocument: vi.fn(),
     getExtraction: vi.fn(),
   },
@@ -63,9 +64,9 @@ function submissionDetail(documents: ReturnType<typeof submissionDocument>[]) {
 }
 
 /** The mock admin plus `extraPermissions` (the mock accounts have no payments permission). */
-function withPermissions(client: ReturnType<typeof createMockStaffAuthClient>, extraPermissions: string[]) {
+function withPermissions(client: ReturnType<typeof createMockStaffAuthClient>, extraPermissions: string[], documentApprovalEnabled = false) {
   const widen = <T extends { permissions: string[] } | null>(session: T): T =>
-    session ? { ...session, permissions: [...session.permissions, ...extraPermissions] } : session;
+    session ? { ...session, documentApprovalEnabled, permissions: [...session.permissions, ...extraPermissions] } : session;
   return {
     ...client,
     signIn: async (credentials: Parameters<typeof client.signIn>[0]) => widen(await client.signIn(credentials)),
@@ -73,8 +74,11 @@ function withPermissions(client: ReturnType<typeof createMockStaffAuthClient>, e
   };
 }
 
-async function renderDetail(extraPermissions: string[] = [], { embedded = false }: { embedded?: boolean } = {}) {
-  const client = withPermissions(createMockStaffAuthClient({ delayMs: 0 }), extraPermissions);
+async function renderDetail(
+  extraPermissions: string[] = [],
+  { embedded = false, twoStep = false }: { embedded?: boolean; twoStep?: boolean } = {}
+) {
+  const client = withPermissions(createMockStaffAuthClient({ delayMs: 0 }), extraPermissions, twoStep);
   await client.signIn({ email: ADMIN.email, password: MOCK_STAFF_PASSWORD });
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(
@@ -100,10 +104,12 @@ describe('SubmissionDetail', () => {
     vi.unstubAllEnvs();
     vi.mocked(adminDocumentReviewsClient.getSubmission).mockReset();
     vi.mocked(adminDocumentReviewsClient.verifyDocument).mockReset();
+    vi.mocked(adminDocumentReviewsClient.checkDocument).mockReset();
     vi.mocked(adminDocumentReviewsClient.rejectDocument).mockReset();
     vi.mocked(adminDocumentReviewsClient.getExtraction).mockReset();
     vi.mocked(adminBankDetailsClient.get).mockReset();
     vi.mocked(adminBankDetailsClient.verify).mockReset();
+    vi.mocked(adminBankDetailsClient.check).mockReset();
   });
 
   it("drops the page frame when shown inside the candidate's Documents tab, keeping the review actions", async () => {
@@ -126,6 +132,69 @@ describe('SubmissionDetail', () => {
 
     expect(await screen.findByRole('link', { name: 'Open candidate page: Ahmed Ali' })).toHaveAttribute('href', '/admin/candidates/candidate-1');
     expect(screen.getByRole('link', { name: 'Open candidate page' })).toHaveAttribute('href', '/admin/candidates/candidate-1');
+  });
+
+  describe('with two-step approval', () => {
+    const decision = {
+      document: submissionDocument({ checkedAt: '2026-12-12T09:00:00Z' }),
+      submission: { id: 'submission-1', review: { pendingReview: 1, verified: 0, rejected: 0, checked: 1, requiredTotal: 1, reviewState: 'pending_review' } },
+    };
+
+    it('lets staff who do not approve mark a document ready or reject it, never approve', async () => {
+      vi.mocked(adminDocumentReviewsClient.getSubmission).mockResolvedValue(submissionDetail([submissionDocument()]) as never);
+      vi.mocked(adminDocumentReviewsClient.getExtraction).mockResolvedValue({ status: 'succeeded' } as never);
+      vi.mocked(adminDocumentReviewsClient.checkDocument).mockResolvedValue(decision as never);
+      await renderDetail([], { twoStep: true });
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Mark ready' }));
+      expect(await screen.findByText('Mark this document ready for approval?')).toBeInTheDocument();
+      const buttons = screen.getAllByRole('button', { name: 'Mark ready' });
+      fireEvent.click(buttons[buttons.length - 1]);
+
+      await waitFor(() => expect(adminDocumentReviewsClient.checkDocument).toHaveBeenCalledWith('doc-1', expect.any(String), expect.anything()));
+      expect(adminDocumentReviewsClient.verifyDocument).not.toHaveBeenCalled();
+      expect(screen.queryByRole('button', { name: 'Verify' })).not.toBeInTheDocument();
+    });
+
+    it('marks only the documents nobody marked yet, and the bank details, ready', async () => {
+      vi.mocked(adminDocumentReviewsClient.getSubmission).mockResolvedValue(
+        submissionDetail([
+          submissionDocument({ checkedAt: '2026-12-12T09:00:00Z', checkedBy: { id: 's', role: 'executive', name: 'Bilal' } }),
+          submissionDocument({ id: 'doc-2', requirementCode: 'cv', name: 'CV' }),
+        ]) as never
+      );
+      const bankDetail = {
+        id: 'bank-1', accountTitle: 'Ahmed Ali', accountNumber: 'PK36SCBL0000001123456702', bankName: 'Meezan Bank Limited', status: 'submitted' as const,
+        proof: { fileName: 'proof.pdf', contentType: 'application/pdf', fileSize: 2048 }, submittedAt: '2026-08-19T12:00:00Z',
+      };
+      vi.mocked(adminBankDetailsClient.get).mockResolvedValue(bankDetail);
+      vi.mocked(adminBankDetailsClient.check).mockResolvedValue({ ...bankDetail, checkedAt: '2026-12-12T09:00:00Z' });
+      vi.mocked(adminDocumentReviewsClient.getExtraction).mockResolvedValue({ status: 'succeeded' } as never);
+      vi.mocked(adminDocumentReviewsClient.checkDocument).mockResolvedValue(decision as never);
+      await renderDetail([], { twoStep: true });
+
+      expect(await screen.findByText('Marked ready by Bilal (Executive)')).toBeInTheDocument();
+      expect(screen.getByText('Ready for approval')).toBeInTheDocument();
+      await screen.findByText('Meezan Bank Limited');
+      fireEvent.click(screen.getAllByRole('button', { name: 'Mark all ready' })[0]);
+      expect(await screen.findByText(/marks the 2 items not marked yet/)).toBeInTheDocument();
+      const buttons = screen.getAllByRole('button', { name: 'Mark all ready' });
+      fireEvent.click(buttons[buttons.length - 1]);
+
+      await waitFor(() => expect(adminDocumentReviewsClient.checkDocument).toHaveBeenCalledTimes(1));
+      expect(adminDocumentReviewsClient.checkDocument).toHaveBeenCalledWith('doc-2', expect.any(String), {});
+      await waitFor(() => expect(adminBankDetailsClient.check).toHaveBeenCalledWith('candidate-1', expect.any(String)));
+      expect(adminBankDetailsClient.verify).not.toHaveBeenCalled();
+    });
+
+    it('lets an approver approve straight away', async () => {
+      vi.mocked(adminDocumentReviewsClient.getSubmission).mockResolvedValue(submissionDetail([submissionDocument()]) as never);
+      await renderDetail(['approve_candidate_documents'], { twoStep: true });
+
+      expect(await screen.findByRole('button', { name: 'Verify' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Mark ready' })).not.toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: 'Approve all' }).length).toBeGreaterThan(0);
+    });
   });
 
   describe('Approve all', () => {
